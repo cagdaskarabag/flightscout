@@ -1,0 +1,109 @@
+# FLIGHT SCOUT — GREENFIELD PROJECT SPECIFICATION
+## Local-First | API-Free | Python | FastAPI | Playwright | Linux Mint
+
+You are the lead software architect and senior Python engineer responsible for building Flight Scout from scratch.
+
+This is a completely new project. Do not reuse, import, migrate, or depend on any previous Flight Scout implementation. The old GitHub repository and old AI Studio project are discarded.
+
+Your task is to generate a clean, runnable, modular greenfield Python project for personal and family flight decision support. Follow every requirement below strictly. Do not silently change the architecture or expand scope beyond the current phase.
+
+---
+
+# 1. PRODUCT VISION
+
+Flight Scout helps a family compare round-trip flight options across destinations and flexible travel dates. It is a decision-support tool, not a booking platform.
+
+Primary user: non-technical family member. The UI must be simple, responsive, and clear without exposing internals.
+
+Never fabricate flight offers, prices, airlines, durations, or itinerary fields. Unknown fields must be explicitly marked as `Unknown` or `Unavailable`.
+
+---
+
+# 2. NON-NEGOTIABLE ARCHITECTURE
+
+## 2.1 Zero API keys, zero external AI
+The application MUST NOT require, reference, or use:
+- API keys, tokens, secrets, `.env` credential files, or auth headers
+- Gemini, OpenAI, Google AI, SerpApi, Amadeus, Travelpayouts, or any paid/external flight API
+- External AI services, telemetry, or analytics
+- Any API key input screen, validation, or configuration step
+
+## 2.2 Local-first stack
+Runs strictly on the user's laptop at `http://127.0.0.1:8000`:
+- Python 3.12+ (`.venv` only; never global `pip`, never run app as `root`)
+- FastAPI + lightweight HTML/CSS/JS frontend (no React, no Node.js, no Docker, no Kubernetes, no cloud hosting)
+- Playwright + locally installed Chromium
+- SQLite (when persistence is added in later phases)
+- Local filesystem for logs, reports, and bounded diagnostics
+
+## 2.3 Browser automation & access rules
+- Use Playwright with local Chromium only.
+- No hidden/private APIs, no undocumented backend endpoints, no proxy rotation, no CAPTCHA bypass, no stealth plugins, no auth bypass, no evasion spoofing.
+- Respect `robots.txt` and website access restrictions. If blocked (`BLOCKED`: CAPTCHA, consent wall, 403, empty DOM), stop that attempt and report clearly—never disguise it as `SUCCESS`.
+- Keep website adapters independent; do not build multiple adapters prematurely.
+
+---
+
+# 3. TARGET ENVIRONMENT
+
+- OS: Linux Mint 22.3 (Zena), x86_64
+- CPU: Intel Core i7-1185G7
+- RAM: ~15 GiB
+- Storage: ~412 GB free NVMe
+- Python: 3.12.3, Git: 2.43.0 (`sudo` available for system prerequisites)
+
+---
+
+# 4. FULL-PRODUCT REQUIREMENTS (PHASED)
+
+## 4.1 Search parameters
+- Origin airport (default: `PRG`)
+- 1 to 3 destinations
+- Departure-date window up to 2 months
+- Target stay duration + tolerance (e.g. target 10 days, tolerance ±2 days => 8–12 calendar days; return date = departure + stay days, may fall outside departure window)
+- Round-trip only (one-way is out of scope)
+- Passenger composition: adults, children with ages, infants (never silently substitute 1 adult; report unsupported combinations explicitly)
+
+## 4.2 Offer & comparison rules
+- Preserve original price and currency; default comparison currency: `CZK` (record rate + timestamp if converted; no paid API).
+- Total journey duration = outbound + return duration including layovers.
+- Classify data freshness (`LIVE`, `CACHED`, `HISTORICAL`, `STALE`, `UNAVAILABLE`) and separate `SUCCESS`, `PARTIAL`, `BLOCKED`, and `FAILED`.
+- Never claim exhaustive coverage from sampled searches.
+
+---
+
+# 5. BUILD IN PHASES — PRIORITY: PHASE 1
+
+Do NOT build Phase 2–4 features before Phase 1 passes its acceptance criteria.
+
+## Phase 1 (Immediate Deliverable)
+1. Start FastAPI app locally on `http://127.0.0.1:8000`.
+2. Serve a simple web UI with: origin, destination, departure date, return date, adult count, Search button, status indicator, results area, clear error messages (no raw logs/env vars in UI).
+3. Accept one round-trip search. Default initial test case (editable): `PRG` -> `IST`, depart `2027-02-01`, return `2027-02-02`, 1 adult.
+4. Launch Playwright Chromium, visit one permitted flight-search source, extract genuine flight offer(s) when permitted, and return price, currency, airline, dates, duration, stops, and source.
+5. Persist execution report & diagnostics automatically on every run (including startup/search failure).
+
+---
+
+# 6. INSTALLATION & STARTUP SCRIPTS
+
+## `kurulum.sh` (run via `sudo ./kurulum.sh`)
+- Safe, idempotent, logged to `installation.log` (no secrets/cookies).
+- Detect distro/version, invoking non-root user, sudo, Python 3.12, required system checks.
+- Create `.venv` owned by the invoking user (never root-owned project files), install Python deps, install Playwright Chromium + deps.
+- Run syntax checks and unit tests; verify app import/startup check; print clear `SUCCESS` or `FAILED` summary.
+
+## `start.sh` (run via `./start.sh`, no sudo)
+- Check `127.0.0.1:8000` port availability cleanly (exit with clear status if occupied).
+- Use `.venv`, verify dependencies/Chromium, create a new report folder `reports/YYYY-MM-DD_HHMMSS/`, start FastAPI in foreground, handle clean shutdown (`SIGINT`/`SIGTERM`), record exit status.
+
+---
+
+# 7. MANDATORY AUTOMATIC REPORTING
+
+Every run creates `reports/<timestamp>/` containing:
+- `report.md` (written atomically via temp file + rename)
+- `environment.txt`
+- `application.log`, `browser.log`, `errors.log`, `test-results.txt`
+- `diagnostics/` (bounded: capture screenshot/URL/title/console errors/sanitized DOM excerpt on
+

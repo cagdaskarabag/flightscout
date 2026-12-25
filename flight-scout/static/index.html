@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flight Scout — Option A (Local Decision Support)</title>
+    <link rel="stylesheet" href="/static/css/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div>
+          <h1>Flight Scout</h1>
+          <p class="subtitle">Local family flight decision support — zero API keys, zero scraping</p>
+        </div>
+        <div id="statusBadge" class="status-pill status-idle">Ready (Localhost Only)</div>
+      </div>
+    </header>
+
+    <main class="container">
+      <nav class="tabs" aria-label="Primary Sections">
+        <button class="tab-btn active" data-tab="search">1. Search &amp; Link Batches</button>
+        <button class="tab-btn" data-tab="import">2. Smart Import</button>
+        <button class="tab-btn" data-tab="results">3. Compare &amp; Rankings</button>
+        <button class="tab-btn" data-tab="history">4. History &amp; Sources</button>
+      </nav>
+
+      <div id="bannerArea" class="banner-area" hidden></div>
+
+      <!-- TAB 1: SEARCH & PRIORITIZED DEEP-LINK GROUPS -->
+      <section id="tab-search" class="tab-panel active">
+        <div class="card">
+          <h2>Plan Round-Trip Search</h2>
+          <p class="hint">
+            You search in your normal browser using prioritized small batches. Flight Scout tracks
+            theoretical combinations separately from link-represented and manually researched dates.
+          </p>
+          <form id="searchForm" class="form-grid">
+            <label>
+              Origin (IATA)
+              <input id="origin" type="text" maxlength="3" value="PRG" required />
+            </label>
+            <label>
+              Destinations (1–3 comma-separated IATA)
+              <input id="destinations" type="text" value="IST" placeholder="IST, FCO, BCN" required />
+            </label>
+            <label>
+              Departure Window Start
+              <input id="windowStart" type="date" required />
+            </label>
+            <label>
+              Departure Window End
+              <input id="windowEnd" type="date" required />
+            </label>
+            <label>
+              Target Stay (days)
+              <input id="targetStay" type="number" min="1" max="60" value="7" required />
+            </label>
+            <label>
+              Stay Tolerance (± days)
+              <input id="stayTolerance" type="number" min="0" max="10" value="2" required />
+            </label>
+            <label>
+              Adults
+              <input id="adults" type="number" min="1" max="9" value="2" required />
+            </label>
+            <label>
+              Children Ages (comma-separated, 2–17)
+              <input id="childAges" type="text" placeholder="e.g. 6, 9" />
+            </label>
+            <label>
+              Infants (lap / seat)
+              <div class="inline-pair">
+                <input id="infantsLap" type="number" min="0" max="4" value="0" aria-label="Infants on lap" />
+                <input id="infantsSeat" type="number" min="0" max="4" value="0" aria-label="Infants in seat" />
+              </div>
+            </label>
+            <label>
+              Value per Hour (CZK)
+              <input id="valuePerHour" type="number" min="0" max="10000" step="50" value="400" />
+            </label>
+            <fieldset class="source-checks full-width">
+              <legend>Deep-Link Sources</legend>
+              <label class="checkbox-label"><input type="checkbox" value="Google Flights" checked /> Google Flights</label>
+              <label class="checkbox-label"><input type="checkbox" value="Skyscanner" checked /> Skyscanner</label>
+              <label class="checkbox-label"><input type="checkbox" value="KAYAK" /> KAYAK</label>
+            </fieldset>
+            <div class="full-width actions-row">
+              <button type="submit" class="btn btn-primary">Generate Prioritized Search Batches</button>
+              <button type="button" id="openImportFromSearchBtn" class="btn btn-secondary">Open Smart Import</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="coverageCard" class="card" hidden>
+          <h2>Coverage Summary (Strictly Honest)</h2>
+          <div id="coverageStats" class="kpi-grid"></div>
+          <p class="disclaimer">
+            Coverage is sampled and import-driven — never exhaustive. Each link encodes exactly one
+            date pair and displays unsupported parameters explicitly.
+          </p>
+          <div class="actions-row">
+            <button type="button" id="copyNextBatchBtn" class="btn btn-primary">Copy Next Batch URLs</button>
+            <button type="button" id="openNextLinkBtn" class="btn btn-secondary">Open Next Unresearched Link</button>
+          </div>
+        </div>
+
+        <div id="batchesContainer"></div>
+      </section>
+
+      <!-- TAB 2: SMART IMPORT -->
+      <section id="tab-import" class="tab-panel">
+        <div class="card">
+          <h2>Smart Import (Multi-Offer Paste or File)</h2>
+          <p class="hint">
+            Paste copied flight results, HTML snippets, CSV, or JSON from your browser. Flight Scout
+            never silently drops unparseable blocks and flags uncertain fields for confirmation.
+          </p>
+          <form id="importForm" class="form-grid">
+            <label>
+              Source Hint
+              <select id="importSource">
+                <option value="auto">Auto-detect</option>
+                <option value="Google Flights">Google Flights</option>
+                <option value="Skyscanner">Skyscanner</option>
+                <option value="KAYAK">KAYAK</option>
+                <option value="Airline Direct">Airline Direct</option>
+                <option value="Generic Text">Generic Text</option>
+              </select>
+            </label>
+            <label>
+              Input Format
+              <select id="importFormat">
+                <option value="auto">Auto-detect</option>
+                <option value="text">Text</option>
+                <option value="html">HTML Snippet</option>
+                <option value="csv">CSV</option>
+                <option value="json">JSON</option>
+              </select>
+            </label>
+            <label>
+              Capture Date
+              <input id="importCaptureDate" type="date" required />
+            </label>
+            <label>
+              Data Origin Classification
+              <select id="importVerification">
+                <option value="USER_ENTERED">User Manual Paste</option>
+                <option value="REAL_CAPTURE_VERIFIED">Genuine Real-World Capture (Verify Source)</option>
+                <option value="UNVERIFIED_FIXTURE">Synthetic Test Fixture</option>
+              </select>
+            </label>
+            <label>
+              Default Origin / Dest (if missing in text)
+              <div class="inline-pair">
+                <input id="importOrigin" type="text" maxlength="3" value="PRG" />
+                <input id="importDest" type="text" maxlength="3" value="IST" />
+              </div>
+            </label>
+            <label>
+              Default Depart / Return (if missing in text)
+              <div class="inline-pair">
+                <input id="importDep" type="date" />
+                <input id="importRet" type="date" />
+              </div>
+            </label>
+            <label class="full-width">
+              Raw Content (separate multiple text offers with a blank line or ---)
+              <textarea id="importContent" rows="8" placeholder="Paste Google Flights / Skyscanner results, CSV, JSON, or HTML snippet here..."></textarea>
+            </label>
+            <label class="full-width">
+              Or Upload Local File (.txt, .html, .csv, .json — max 2 MiB)
+              <input id="importFile" type="file" accept=".txt,.html,.htm,.csv,.json" />
+            </label>
+            <label class="checkbox-label full-width">
+              <input id="recordSourceVerification" type="checkbox" />
+              Log this import as a real-world source verification record (only check for genuine browser captures)
+            </label>
+            <div class="full-width actions-row">
+              <button type="submit" class="btn btn-primary">Parse &amp; Import Offers</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="reconciliationCard" class="card" hidden>
+          <h2>Import Reconciliation</h2>
+          <div id="reconciliationSummary"></div>
+          <div id="importedOffersReview"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: COMPARE & RANKINGS -->
+      <section id="tab-results" class="tab-panel">
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <h2>Scope-Safe Comparisons &amp; CZK Rankings</h2>
+              <p class="hint">
+                UNKNOWN price scopes are excluded from Cheapest &amp; Best Balance. PER_PASSENGER rows
+                are shown separately (never fabricated into family totals).
+              </p>
+            </div>
+            <div class="inline-controls">
+              <label>
+                CZK / hour
+                <input id="rankValuePerHour" type="number" min="0" max="10000" step="50" value="400" />
+              </label>
+              <button type="button" id="refreshRankingsBtn" class="btn btn-secondary">Recalculate</button>
+            </div>
+          </div>
+          <div id="rankingKpis" class="kpi-grid"></div>
+        </div>
+
+        <div class="card">
+          <h3>Cheapest (TOTAL_ITINERARY in CZK)</h3>
+          <div id="tableCheapest"></div>
+        </div>
+        <div class="card">
+          <h3>Fastest (Verified Total Duration incl. Layovers)</h3>
+          <div id="tableFastest"></div>
+        </div>
+        <div class="card">
+          <h3>Best Balance (price_czk + duration_hours × value_per_hour)</h3>
+          <div id="tableBalance"></div>
+        </div>
+        <div class="card">
+          <h3>Per-Passenger Offers (Shown Separately)</h3>
+          <div id="tablePerPax"></div>
+        </div>
+        <div class="card">
+          <h3>Exclusions Explained</h3>
+          <div id="tableExclusions"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: HISTORY, FX & SOURCE VERIFICATIONS -->
+      <section id="tab-history" class="tab-panel">
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <h2>FX Rates (CNB Primary / ECB Fallback / Cached in SQLite)</h2>
+              <p class="hint">Keyless central-bank feeds only. Original price and currency are always preserved.</p>
+            </div>
+            <button type="button" id="refreshFxBtn" class="btn btn-primary">Refresh CNB/ECB Rates</button>
+          </div>
+          <form id="manualFxForm" class="inline-form">
+            <input id="manualFxCur" type="text" maxlength="3" placeholder="EUR" required />
+            <input id="manualFxRate" type="text" placeholder="CZK per 1 unit (e.g. 25.10)" required />
+            <button type="submit" class="btn btn-secondary">Save Manual Rate</button>
+          </form>
+          <div id="fxTable"></div>
+        </div>
+
+        <div class="card">
+          <h2>Comparable Itinerary Matches (Import-Driven History)</h2>
+          <p class="hint">
+            History is research-based and snapshot-driven (no background scraping or autonomous alerts).
+            Approximate matches are NEVER presented as exact price changes.
+          </p>
+          <div id="matchesTable"></div>
+        </div>
+
+        <div class="card">
+          <h2>Real-World Source Verifications</h2>
+          <div id="verificationsTable"></div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/static/js/app.js"></script>
+  </body>
+</html>

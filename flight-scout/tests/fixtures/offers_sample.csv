@@ -1,0 +1,3 @@
+origin,destination,departure_date,return_date,outbound_airline,return_airline,outbound_flight_numbers,return_flight_numbers,outbound_duration_min,return_duration_min,total_journey_duration_min,outbound_stops,return_stops,baggage_info,fare_conditions,price_original,currency_original,price_scope,source_url
+PRG,IST,2027-03-10,2027-03-17,Turkish Airlines,Turkish Airlines,TK1768,TK1769,165,170,335,0,0,CHECKED_INCLUDED,Refundable,18450,CZK,TOTAL_ITINERARY,https://www.google.com/travel/flights
+PRG,SAW,2027-03-10,2027-03-17,Pegasus,Pegasus,PC302,PC301,315,290,605,1,1,CABIN_ONLY,Non-refundable,420,EUR,PER_PASSENGER,javascript:alert(1)

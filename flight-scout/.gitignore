@@ -1,0 +1,24 @@
+# Python virtual environment and bytecode
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local runtime database, reports, and installation logs
+data/
+*.db
+*.db-wal
+*.db-shm
+reports/
+installation.log
+*.tmp
+
+# Never commit credentials or environment files
+.env
+.env.*
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store

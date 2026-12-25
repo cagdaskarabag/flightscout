@@ -1,0 +1,651 @@
+# Role
+
+Act as a **Principal Software Architect, Senior Python Engineer, API Integration Specialist, and Independent Technical Reviewer**.
+
+Your responsibility is to conduct a rigorous, independent technical assessment of the attached Flight Scout project specification.
+
+You are not being asked to implement the application yet. Your task is to determine whether the proposed product and architecture are technically feasible, economically sustainable, secure, and appropriate for the target laptop.
+
+Think like an independent reviewer responsible for preventing wasted development time and unnecessary spending.
+
+# Context
+
+I have attached the updated `flight_scout.txt` project specification.
+
+This is the latest version and supersedes previous Flight Scout specifications.
+
+Treat the attached document as the primary source of truth.
+
+The project is a greenfield application. Previous implementations and repositories are discarded and must not be assumed to exist.
+
+## Target environment
+
+- OS: Linux Mint 22.3 (Zena), x86_64.
+- CPU: Intel Core i7-1185G7.
+- RAM: approximately 15 GiB.
+- Storage: approximately 412 GB free NVMe.
+- Python: 3.12.3.
+- Git: 2.43.0.
+- Execution: strictly on my laptop.
+- Local application address: `http://127.0.0.1:8000`.
+
+## Updated architecture
+
+The current specification adopts Option C:
+
+- Local-first Python application.
+- FastAPI backend.
+- Lightweight HTML/CSS/JavaScript frontend.
+- External flight-search APIs are allowed.
+- API credentials are permitted through local, untracked configuration or environment variables.
+- Credentials must never be hardcoded, logged, or committed.
+- Playwright and Chromium are optional, not required for Phase 1.
+- SQLite is planned for caching, search history, quota tracking, and price snapshots.
+- No cloud hosting, Docker, Kubernetes, React, or Node.js.
+- External AI services are optional and disabled by default.
+
+## Product objective
+
+Flight Scout is a personal and family flight decision-support application, not a booking platform.
+
+The primary user is non-technical. The interface must be simple.
+
+The full product is intended to support:
+
+- Prague (PRG) as the default origin.
+- One to three destinations.
+- Departure-date windows up to two months.
+- User-defined stay duration and tolerance.
+- Round-trip flights only.
+- Adults, children with ages, and infants.
+- Original price and currency preservation.
+- CZK as the default comparison currency.
+- Total journey duration, including layovers.
+- Explicit data freshness and search-status classifications.
+- Genuine flight offers only.
+
+Phase 1 is deliberately smaller:
+
+- One round-trip search.
+- PRG to IST as the initial example.
+- One configured flight-provider adapter.
+- A deterministic offline mock provider for tests.
+- Basic offer normalization.
+- Automatic execution reporting.
+
+# Request
+
+Conduct a complete independent review of the attached specification.
+
+Do not generate application files, write code, install dependencies, or modify the project.
+
+The objective is to evaluate the specification, not execute its implementation instructions.
+
+## 1. Document completeness and consistency
+
+Read the entire attached document.
+
+Identify:
+
+- Missing or incomplete sections.
+- Contradictions.
+- Ambiguous requirements.
+- Outdated assumptions.
+- Requirements that are not supported by an implementation plan.
+- Decisions that are described as final but have not been technically validated.
+
+Check whether the architecture, product requirements, phased implementation, reporting, and installation instructions are consistent.
+
+If the document is incomplete, explicitly identify the affected sections.
+
+## 2. Overall technical feasibility
+
+Determine whether the application can realistically be built and operated on the specified laptop.
+
+Evaluate:
+
+- Whether the proposed stack is appropriate.
+- Whether the architecture is unnecessarily complex or too simplistic.
+- Whether the full product requirements are achievable.
+- Whether Phase 1 provides a valid foundation.
+- Whether the application can operate reliably within the local-only constraint.
+
+Distinguish between theoretical feasibility and practical implementation risk.
+
+## 3. Flight API provider assessment
+
+This is a critical part of the review.
+
+The new specification allows external flight APIs and provides examples including:
+
+- Travelpayouts / Aviasales.
+- SearchApi.
+- HasData.
+- FlightAPI.io.
+- FlightPowers.
+- Equivalent REST/JSON providers.
+
+Do not assume these providers offer equivalent functionality.
+
+Research and compare suitable providers using current official documentation wherever possible.
+
+For each relevant provider, investigate:
+
+- Round-trip search support.
+- Airport and destination coverage.
+- Date flexibility.
+- Passenger composition support.
+- Actual flight offer availability.
+- Price and currency information.
+- Airline and itinerary details.
+- Outbound and return duration.
+- Stops and layovers.
+- Pagination and result limits.
+- API authentication requirements.
+- Free-tier availability.
+- Free-tier restrictions.
+- Rate limits and quotas.
+- Test versus production environments.
+- Pricing after free allowances.
+- Data freshness.
+- Commercial-use restrictions.
+- Terms governing caching and storing returned data.
+
+Clearly distinguish:
+
+1. Free API access.
+2. Free trial credits.
+3. Limited free-tier usage.
+4. Paid usage.
+5. Cached or indicative data.
+6. Genuine live or bookable offers.
+
+Do not describe a provider as free merely because it offers trial credits.
+
+Do not assume that a provider supports the full Flight Scout use case just because it has an endpoint called a flight-search API.
+
+If current pricing, quotas, or capabilities cannot be verified, mark them as unverified.
+
+## 4. API request fan-out and quota feasibility
+
+The project must support flexible dates and multiple destinations.
+
+A single user search may result in multiple API requests.
+
+Calculate the potential request fan-out.
+
+Consider:
+
+- One to three destinations.
+- Departure windows up to two months.
+- Target stay duration and tolerance.
+- Return-date combinations.
+- Passenger combinations.
+- Pagination.
+- Retries.
+- Additional provider requests.
+
+Show explicit calculations using clearly stated assumptions.
+
+Evaluate API consumption for:
+
+- One search session.
+- Three search sessions per day.
+- Four search sessions per day.
+- Thirty days of usage.
+
+Investigate whether the selected provider can search multiple date combinations efficiently or whether each combination requires an independent request.
+
+Evaluate whether caching, request deduplication, sampling, and request budgets can reduce consumption without making the results misleading.
+
+Recommend practical limits for `max_requests_per_run` and daily quota tracking only when supported by provider capabilities and evidence.
+
+Do not invent quotas or assume that a particular free tier is sufficient.
+
+## 5. Provider architecture and abstraction
+
+Evaluate the proposed unified `FlightProvider` adapter interface.
+
+Determine whether it is appropriate for the expected providers.
+
+Consider:
+
+- Different provider request formats.
+- Different response schemas.
+- Inconsistent definitions of price and duration.
+- Authentication differences.
+- Rate-limit behavior.
+- Error handling.
+- Provider-specific capabilities.
+- Data freshness.
+- Normalization.
+- Provider replacement costs.
+
+Assess whether a common abstraction can preserve important provider-specific information without creating excessive complexity.
+
+Recommend a minimal interface suitable for Phase 1.
+
+Do not recommend implementing multiple providers prematurely.
+
+## 6. API data quality and correctness
+
+Evaluate whether the proposed data model is sufficient.
+
+Pay particular attention to:
+
+- Original price and currency.
+- `PER_PASSENGER`, `TOTAL_ITINERARY`, and `UNKNOWN` price scope.
+- Outbound and return journey details.
+- Total duration including layovers.
+- Marketing versus operating airline.
+- Stops.
+- Baggage information, if available.
+- Cached versus live prices.
+- Price snapshots.
+- FX conversion to CZK.
+- FX source and timestamp.
+- Missing or incomplete fields.
+
+Evaluate whether the proposed statuses are well defined:
+
+Freshness:
+- `LIVE`
+- `CACHED`
+- `HISTORICAL`
+- `STALE`
+- `UNAVAILABLE`
+
+Search outcome:
+- `SUCCESS`
+- `PARTIAL`
+- `BLOCKED`
+- `QUOTA_EXCEEDED`
+- `FAILED`
+
+Recommend precise definitions and explain potential ambiguity.
+
+Never allow indicative, cached, or historical data to be presented as a verified live offer.
+
+## 7. Local architecture assessment
+
+Review the proposed components:
+
+| Component | Assessment |
+|---|---|
+| Python 3.12 | |
+| FastAPI | |
+| HTML/CSS/JavaScript | |
+| FlightProvider abstraction | |
+| External API integration | |
+| SQLite | |
+| Local caching | |
+| Quota ledger | |
+| Price snapshots | |
+| Local filesystem reporting | |
+| Optional Playwright | |
+| Shell installation scripts | |
+
+For each component, explain:
+
+- Suitability.
+- Advantages.
+- Limitations.
+- Operational risks.
+- Whether it belongs in Phase 1.
+- Whether a simpler implementation exists.
+
+Do not introduce unnecessary infrastructure.
+
+## 8. Cost and free-tier sustainability
+
+Cost is a primary constraint.
+
+Evaluate the actual recurring cost of the application.
+
+Consider:
+
+- Flight API calls.
+- FX data.
+- Python dependencies.
+- Local database.
+- Local storage.
+- Network usage.
+- Other external services.
+
+Classify each dependency:
+
+- Completely free.
+- Free within a defined quota.
+- Free trial.
+- Paid.
+- Unverified.
+
+The application runs locally, so do not include unnecessary cloud hosting costs.
+
+However, do include any recurring costs associated with external API access.
+
+Determine whether the expected usage can be sustained without payment.
+
+Explain the difference between development feasibility and long-term operating feasibility.
+
+No paid service or subscription is authorized by this review.
+
+## 9. Installation and startup scripts
+
+Review the proposed `kurulum.sh` and `start.sh`.
+
+Pay particular attention to:
+
+- Root versus non-root execution.
+- Safe use of `sudo`.
+- Project ownership.
+- Virtual environment ownership.
+- Dependency installation.
+- Configuration validation.
+- Secret handling.
+- Installation logging.
+- Idempotency.
+- Port checks.
+- Startup failure reporting.
+- Signal handling.
+- Clean shutdown.
+- Report finalization.
+
+Determine whether the proposed installation process is safe and reproducible on Linux Mint.
+
+Identify contradictions or unsafe assumptions.
+
+## 10. Automatic reporting and diagnostics
+
+Review the reporting design:
+
+- Atomic `report.md` writing.
+- `fsync` and `os.replace`.
+- Allowlisted environment metadata.
+- Provider logs.
+- Error logs.
+- Test results.
+- Sanitized diagnostics.
+- Diagnostic size limits.
+- Retention pruning.
+
+Evaluate whether it provides sufficient information to troubleshoot:
+
+- Startup failures.
+- Configuration errors.
+- Authentication failures.
+- Quota exhaustion.
+- Provider errors.
+- Rate limiting.
+- Network failures.
+- Invalid responses.
+- Partial results.
+- Application crashes.
+
+Check whether sensitive information could leak into reports.
+
+Recommend practical improvements without creating an unnecessarily complicated logging system.
+
+## 11. Laptop performance and resource usage
+
+Evaluate whether the specified laptop is sufficient.
+
+Consider:
+
+- FastAPI.
+- HTTP API requests.
+- Concurrent requests.
+- SQLite.
+- Local caching.
+- Report generation.
+- Optional browser automation.
+- Future search history.
+
+Recommend sensible concurrency limits.
+
+Do not invent performance measurements.
+
+Clearly identify what requires benchmarking on the actual laptop.
+
+## 12. Security and reliability
+
+Evaluate:
+
+- API key protection.
+- Local configuration.
+- `.gitignore`.
+- Secret redaction.
+- Localhost-only binding.
+- Input validation.
+- Request limits.
+- Dependency management.
+- Database integrity.
+- Log retention.
+- Backup considerations.
+- Unexpected process termination.
+- Disk usage.
+- External provider availability.
+
+Identify security issues and classify their severity.
+
+The application must never expose its local API or frontend unintentionally to the wider network.
+
+## 13. Positive aspects
+
+Identify the strongest parts of the updated specification.
+
+Consider:
+
+- Local-first architecture.
+- API-first approach.
+- Removal of mandatory browser automation.
+- Provider abstraction.
+- Explicit API request budgets.
+- Credential handling.
+- Offline mock provider.
+- SQLite quota tracking.
+- Honest data freshness classifications.
+- Bounded diagnostics.
+- Non-root execution.
+- Explicit separation of Phase 1 and later phases.
+
+Explain why each is valuable.
+
+Do not manufacture positive feedback.
+
+## 14. Negative aspects and missing decisions
+
+Identify:
+
+- Technical weaknesses.
+- Contradictions.
+- Unverified assumptions.
+- Missing requirements.
+- Unnecessary complexity.
+- Potential cost traps.
+- API limitations.
+- Data-quality risks.
+- Future scalability problems.
+
+For each finding, include:
+
+- Severity: Critical, High, Medium, or Low.
+- Evidence from the specification.
+- Why it matters.
+- Practical consequence.
+- Recommended correction.
+
+Distinguish confirmed problems from potential risks.
+
+## 15. Recommended improvements
+
+Recommend the smallest practical changes that would make the project viable.
+
+Prioritize:
+
+1. Critical blockers.
+2. High-risk architectural decisions.
+3. Important improvements.
+4. Optional enhancements.
+
+For each recommendation, explain:
+
+- What should change.
+- Why.
+- Expected benefit.
+- Complexity impact.
+- Dependencies.
+- How to validate it.
+
+Preserve the project's local-first and cost-conscious principles.
+
+Do not redesign the entire application unless the current architecture is fundamentally unsuitable.
+
+## 16. Phase 1 acceptance criteria
+
+Evaluate whether Phase 1 is sufficient to validate the architecture.
+
+Recommend acceptance criteria covering:
+
+- Clean installation.
+- Non-root execution.
+- FastAPI startup.
+- Configuration validation.
+- Provider adapter initialization.
+- Offline mock-provider tests.
+- Real API integration testing.
+- Authentication and quota errors.
+- Genuine offer normalization.
+- Price and currency correctness.
+- Freshness classification.
+- Automatic reporting.
+- Clean shutdown.
+
+Clearly distinguish:
+
+- Code generated.
+- Static checks executed.
+- Unit tests executed.
+- Integration tests executed.
+- Real API requests executed.
+- Real flight offers successfully retrieved.
+
+Do not claim that a test passed unless it was actually executed.
+
+A successful mock-provider test does not prove that a real provider works.
+
+A successful API authentication test does not prove that genuine flight offers can be retrieved.
+
+# Tone
+
+Be skeptical, direct, analytical, and technically precise.
+
+Do not agree with every architectural decision automatically.
+
+Do not defend previous decisions without evidence.
+
+Do not confuse theoretical capability with practical reliability.
+
+Do not hide important limitations behind vague language.
+
+Do not recommend technologies merely because they are popular.
+
+I prefer discovering problems before implementation rather than spending time building an architecture that cannot meet the requirements.
+
+# Constraints
+
+1. The attached updated specification is the primary source of truth.
+2. Read the entire document.
+3. This is an assessment-only task.
+4. Do not generate project files or write application code.
+5. Do not install dependencies or modify the environment.
+6. Do not assume previous implementations exist.
+7. Do not invent API pricing, quotas, provider capabilities, or test results.
+8. Use current official provider documentation wherever possible.
+9. Clearly separate documented facts, external research, technical conclusions, assumptions, and unresolved questions.
+10. No paid service or subscription is authorized.
+11. Do not expand the MVP.
+12. Do not introduce cloud hosting.
+13. Do not assume Playwright is required.
+14. Do not assume that a free API tier is sufficient without calculating expected consumption.
+15. Do not claim that Phase 1 validates functionality that it does not actually test.
+
+# Format
+
+Produce a detailed Markdown report using this structure:
+
+## Flight Scout — Independent Technical Review
+
+### 1. Executive Summary
+
+### 2. Document Completeness and Consistency
+
+### 3. Overall Feasibility Verdict
+
+### 4. Positive Aspects
+
+### 5. Negative Aspects and Technical Risks
+
+### 6. Flight API Provider Assessment
+
+### 7. API Request Fan-out and Quota Analysis
+
+### 8. Provider Abstraction and Data Model
+
+### 9. Local Architecture Assessment
+
+### 10. Cost and Free-Tier Sustainability
+
+### 11. Installation and Startup Review
+
+### 12. Reporting and Diagnostics Review
+
+### 13. Laptop Performance Assessment
+
+### 14. Security and Reliability
+
+### 15. Critical Blockers
+
+### 16. Missing Information and Open Questions
+
+### 17. Recommended Improvements
+
+### 18. Revised Phase 1 Acceptance Criteria
+
+### 19. Final Recommendation
+
+### 20. Sources and Unverified Claims
+
+Include this technical feasibility matrix:
+
+| Requirement / Component | Feasibility | Severity | Evidence | Limitation / Risk | Recommended Action |
+|---|---|---|---|---|---|
+
+Use feasibility labels:
+
+- Feasible
+- Feasible with limitations
+- High risk
+- Not feasible under current constraints
+- Unverified
+
+Use severity labels:
+
+- Critical
+- High
+- Medium
+- Low
+
+Provide links to authoritative external sources for important claims.
+
+# Final Instruction
+
+Determine whether the updated Flight Scout specification can realistically deliver the intended application on my Linux Mint laptop using a local-first, API-driven architecture.
+
+The central question is not whether Python and FastAPI can run locally. They can.
+
+The central question is whether a suitable flight-data provider can supply the required genuine flight offers, with adequate coverage and acceptable data quality, within a sustainable cost and request budget.
+
+Be rigorous about this question.
+
+Deliver the review only. Do not implement the application, generate files, or begin Phase 1.    

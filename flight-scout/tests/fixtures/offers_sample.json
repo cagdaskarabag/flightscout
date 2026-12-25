@@ -1,0 +1,36 @@
+{
+  "offers": [
+    {
+      "origin_actual": "PRG",
+      "destination_actual": "FCO",
+      "departure_date": "2027-03-15",
+      "return_date": "2027-03-22",
+      "outbound_airline": "Smartwings",
+      "return_airline": "Smartwings",
+      "outbound_flight_numbers": ["QS1040"],
+      "return_flight_numbers": ["QS1041"],
+      "outbound_duration_min": 115,
+      "return_duration_min": 120,
+      "total_journey_duration_min": 235,
+      "layover_included": "YES",
+      "outbound_stops": 0,
+      "return_stops": 0,
+      "baggage_info": "CABIN_ONLY",
+      "fare_conditions": "Non-refundable",
+      "price_original": "9800",
+      "currency_original": "CZK",
+      "price_scope": "TOTAL_ITINERARY",
+      "source_url": "https://www.skyscanner.cz/transport/flights/prg/fco/"
+    },
+    {
+      "origin_actual": "PRG",
+      "destination_actual": "FCO",
+      "departure_date": "2027-03-15",
+      "return_date": "2027-03-22",
+      "outbound_airline": "Lufthansa",
+      "price_original": "310",
+      "currency_original": "EUR",
+      "price_scope": "UNKNOWN"
+    }
+  ]
+}

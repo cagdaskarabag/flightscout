@@ -1,0 +1,167 @@
+Revize edilmiş (Seçenek C — API tabanlı, Playwright zorunluluğu olmayan, API key yasağı kaldırılmış) prompt aşağıda. Bunu `flight_scout.txt` olarak kaydedip inceleme promptunla birlikte gönderebilirsin.
+
+```text
+# FLIGHT SCOUT — GREENFIELD PROJECT SPECIFICATION
+## Local-First | API-Driven | Python | FastAPI | Linux Mint
+
+You are the lead software architect and senior Python engineer responsible for building Flight Scout from scratch.
+
+This is a completely new project. Do not reuse, import, migrate, or depend on any previous Flight Scout implementation. The old GitHub repository and old AI Studio project are discarded.
+
+Your task is to generate a clean, runnable, modular greenfield Python project for personal and family flight decision support. Follow every requirement below strictly. Do not silently change the architecture or expand scope beyond the current phase.
+
+---
+
+# 1. PRODUCT VISION
+
+Flight Scout helps a family compare round-trip flight options across destinations and flexible travel dates. It is a decision-support tool, not a booking platform.
+
+Primary user: non-technical family member. The UI must be simple, responsive, and clear without exposing internals.
+
+Never fabricate flight offers, prices, airlines, durations, or itinerary details. Unknown fields must be explicitly marked as `Unknown` or `Unavailable`.
+
+---
+
+# 2. ARCHITECTURE & DATA ACQUISITION (OPTION C — API-FIRST)
+
+## 2.1 External flight APIs & credentials
+- External flight-search APIs and freemium/paid providers are explicitly ALLOWED behind a unified `FlightProvider` adapter interface (e.g., Travelpayouts/Aviasales cached data, SearchApi, HasData, FlightAPI.io, FlightPowers, or equivalent REST/JSON providers).
+- Provider credentials/API keys are supported ONLY via local configuration (e.g., untracked `config.yaml` or local environment variables) and MUST NEVER be hardcoded, logged in reports/diagnostics, or committed to Git.
+- External AI services are NOT required for core functionality and must remain optional/disabled by default.
+- Enforce explicit request budgets (`max_requests_per_run`, daily quota tracking, and `PROVIDER_QUOTA_EXCEEDED` / `AUTH_ERROR` / `RATE_LIMITED` states).
+
+## 2.2 Local-first stack
+Runs strictly on the user's laptop at `http://127.0.0.1:8000`:
+- Python 3.12+ (`.venv` only; never global `pip`, never run app as `root`)
+- FastAPI + lightweight HTML/CSS/JS frontend (no React, no Node.js, no Docker, no Kubernetes, no cloud hosting)
+- SQLite (local cache, run history, quota ledger, and price snapshots)
+- Local filesystem for logs, reports, and bounded diagnostics
+
+## 2.3 Browser automation policy (NOT required)
+- Playwright and Chromium are NOT required for Phase 1 or core operation.
+- Do NOT implement HTML scraping, stealth plugins, CAPTCHA bypass, proxy rotation, or access-control evasion.
+- Any optional fallback/verification adapter must be explicitly gated and disabled unless verified and permitted.
+
+---
+
+# 3. TARGET ENVIRONMENT
+
+- OS: Linux Mint 22.3 (Zena), x86_64
+- CPU: Intel Core i7-1185G7
+- RAM: ~15 GiB
+- Storage: ~412 GB free NVMe
+- Python: 3.12.3, Git: 2.43.0 (`sudo` available for system prerequisites)
+
+---
+
+# 4. FULL-PRODUCT REQUIREMENTS (PHASED)
+
+## 4.1 Search parameters
+- Origin airport (default: `PRG`)
+- 1 to 3 destinations
+- Departure-date window up to 2 months (with explicit sampling/request budget caps to avoid combinatorial blowup)
+- Target stay duration + tolerance (e.g., target 10 days, tolerance ±2 days => 8–12 calendar days; return date = departure + stay days, may fall outside departure window)
+- Round-trip only (one-way is out of scope)
+- Passenger composition: adults, children with ages, infants (never silently substitute 1 adult; report unsupported combinations explicitly)
+
+## 4.2 Offer, currency & comparison rules
+- Preserve original price and currency (`price_scope`: `PER_PASSENGER` | `TOTAL_ITINERARY` | `UNKNOWN`).
+- Default comparison currency: `CZK`. Keyless public central-bank FX feeds (e.g., CNB / ECB with local cache, rate date, and manual fallback) are allowed; record rate, source, and timestamp.
+- Total journey duration = outbound + return duration including layovers (only compute when both legs are known; otherwise `Unavailable`).
+- Classify freshness (`LIVE`, `CACHED`, `HISTORICAL`, `STALE`, `UNAVAILABLE`) and run status (`SUCCESS`, `PARTIAL`, `BLOCKED`, `QUOTA_EXCEEDED`, `FAILED`). Never label cached/indicative API responses as `LIVE`.
+- Never claim exhaustive coverage from sampled searches.
+
+---
+
+# 5. BUILD IN PHASES — PRIORITY: PHASE 1
+
+Do NOT build Phase 2–4 features before Phase 1 passes its acceptance criteria.
+
+## Phase 1 (Immediate Deliverable)
+1. Start FastAPI app locally on `http://127.0.0.1:8000`.
+2. Serve a simple web UI with: origin, destination, departure date, return date, adult count, provider selector, Search button, status indicator, results area, clear error messages (no raw logs, secrets, or env vars in UI).
+3. Accept one round-trip search. Default initial test case (editable): `PRG` -> `IST`, dynamic future dates (e.g., +60 days outbound, +7 or +10 days return), 1 adult.
+4. Query one configured `FlightProvider` adapter (plus a deterministic offline fixture/mock provider for tests), normalize offers, and return price, currency, airline, dates, duration, stops, freshness, and source.
+5. Persist execution report and bounded diagnostics automatically on every run (including startup or API failure).
+
+---
+
+# 6. INSTALLATION & STARTUP SCRIPTS
+
+## `kurulum.sh`
+- Safe, idempotent, logged to `installation.log` (secrets redacted).
+- Prefer non-root execution invoking `sudo` only for OS packages if needed; if invoked with `sudo`, validate `SUDO_USER` and keep `.venv`, project files, and logs owned by the non-root user.
+- Run syntax checks, strictly offline unit tests, and FastAPI import check; print clear `SUCCESS` or `FAILED` summary.
+
+## `start.sh` (no sudo)
+- Reject root execution; create `reports/YYYY-MM-DD_HHMMSS/` FIRST (before port/venv/config checks) so startup failures are still reported.
+- Check `127.0.0.1:8000` availability cleanly, run Uvicorn in foreground bound strictly to `127.0.0.1:8000` (no `--reload`), handle `SIGINT`/`SIGTERM`, and finalize `report.md` atomically on exit.
+
+---
+
+# 7. MANDATORY AUTOMATIC REPORTING & DIAGNOSTICS
+
+Every run creates `reports/<timestamp>/` containing:
+- `report.md` (atomic write via temp file + `fsync` + `os.replace`)
+- `environment.txt` (allowlisted metadata only; no full `os.environ`)
+- `application.log`, `provider.log`, `errors.log`, `test-results.txt`
+- `diagnostics/` (bounded: enabled on `FAILED`/`PARTIAL`/`BLOCKED`/`QUOTA_EXCEEDED`, sanitized JSON/response excerpts <= 64 KB, total folder cap <= 25 MB, retention pruning; NEVER store API keys, auth headers, cookies, tokens, or PII)
+
+---
+
+# 8. PROJECT STRUCTURE & GIT
+
+```text
+flight-scout/
+├── app/
+│   ├── main.py
+│   ├── config.py
+│   ├── models/
+│   ├── services/
+│   ├── providers/
+│   ├── reporting/
+│   └── utils/
+├── static/
+│   ├── index.html
+│   ├── css/
+│   └── js/
+├── tests/
+├── reports/
+├── config.example.yaml
+├── requirements.txt
+├── kurulum.sh
+├── start.sh
+├── README.md
+└── .gitignore
+```
+
+- `.gitignore`: exclude `.venv/`, `__pycache__/`, `.pytest_cache/`, `*.db`, `config.yaml`, `.env*`, temp files; keep local `reports/` retention separate.
+- Do NOT auto-commit or push to Git.
+
+---
+
+# 9. HONESTY & VERIFICATION RULES
+
+Explicitly separate:
+1. Code generated
+2. Static checks run
+3. Unit tests run (offline fixtures only)
+4. Integration/contract tests run
+5. Local server startup verified
+6. Real API flight search verified
+
+Never claim tests passed or fabricate live flight offers.
+
+---
+
+# 10. IMMEDIATE OUTPUT REQUIRED
+
+First, confirm in 5 short lines: (1) Option C API-first architecture understood, (2) API keys allowed only via local untracked config/env and never logged, (3) Linux Mint + local Python target (no Playwright required), (4) Phase 1 `PRG -> IST` milestone, (5) mandatory `installation.log` + bounded `reports/`.
+
+Then generate the complete Phase 1 project files and end with:
+- File list
+- Architecture summary
+- Install & start commands
+- Executed vs. unexecuted checks (with reasons)
+- Known limitations & Phase 1 acceptance status
+```

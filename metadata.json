@@ -1,0 +1,6 @@
+{
+  "name": "Flight Scout Technical Review",
+  "description": "Downloadable plain-text technical review report for the Flight Scout specification.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

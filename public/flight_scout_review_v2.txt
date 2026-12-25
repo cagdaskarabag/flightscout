@@ -1,0 +1,697 @@
+FLIGHT SCOUT — INDEPENDENT TECHNICAL REVIEW (OPTION C: API-FIRST)
+==================================================================
+
+Document Reviewed: /public/assets/aistudio/flight_scout_a3f76090.txt (168 lines, 8,410 bytes)
+Review Prompt:     /public/assets/aistudio/review_prompt_fb292577.txt (652 lines, 18,029 bytes)
+Review Date:       2026-12-25
+Scope:             Assessment-only (no Flight Scout application code generated or installed)
+
+
+1. Executive Summary
+--------------------
+
+The updated Flight Scout specification (Option C) is a major improvement over a mandatory Playwright/browser-scraping architecture. Dropping forced browser automation, allowing REST/JSON flight APIs behind a unified FlightProvider interface, adding an offline deterministic mock provider, requiring request budgets and quota tracking, and clarifying non-root installation make the local software platform genuinely buildable on the target Linux Mint 22.3 laptop.
+
+However, the central question of this review is NOT whether Python 3.12 and FastAPI can run on an i7-1185G7 laptop—they easily can. The central question is whether a flight-data API can deliver genuine round-trip flight offers with family passenger support, acceptable data quality, and multi-destination flexible-date coverage at a sustainable cost (ideally $0/month, since no paid subscription is authorized).
+
+Key Findings:
+- Amadeus Self-Service API is NOT an option: Its developer portal and free-tier "Flight Offers Search" API were permanently shut down on July 17, 2026 (now Enterprise-only with commercial contracts and IATA/ARC accreditation).
+- Several providers named in the spec are either unsuitable for a zero-traffic personal tool or give only tiny one-time trials—not sustainable free tiers:
+  * Travelpayouts / Aviasales Data API is free ONLY for commercial affiliate partners with traffic (Live Search API requires 50,000+ MAU), serves cached user-search data (48h–7d old), and does not price custom children/infants compositions directly.
+  * FlightAPI.io advertises "20 free credits" on signup, which is a one-time trial—and its /roundtrip endpoint costs 20 credits per call (= literally 1 round-trip query total!), after which plans start at $49/month.
+  * SearchApi offers 100 free searches as a one-time signup trial (not monthly), then starts at $40/month. Notably, it offers a google_flights_calendar endpoint that compresses 2D date-pair sweeps dramatically.
+  * HasData offers a recurring free tier of 1,000 credits/month, but Google Flights consumes 15 credits/request (~66 raw requests/month, or ~33 two-step round-trip searches/month). Paid plans start at $49/month.
+  * FlightPowers (via RapidAPI) offers a recurring free tier of ~50 requests/month, with paid plans starting at $10/month (PRO).
+  * SerpApi (equivalent REST/JSON provider benchmark) offers a recurring free tier of 250 searches/month (identical queries cached free for 1 hour), but full round-trip pairings require 2+ calls via departure_token (~125 round-trip pairs/month maximum).
+  * Duffel offers a free Test Mode (synthetic airline "Duffel Airways ZZ"—not real offers) and enforces a ~1,500:1 look-to-book ratio in Live Mode, making non-booking decision-support tools unsuitable.
+- Third-party Google Flights API reality: SearchApi, HasData, SerpApi, and FlightPowers are scraping-as-a-service APIs over Google Flights. Moving scraping to a vendor removes local Playwright complexity, but upstream Google layout/anti-bot changes remain an external outage and schema-drift risk.
+- Request fan-out kills naive flexible-date search: Scanning 3 destinations x 60 departure days x 5 stay lengths (±2 days) equals 900 date-pair searches per user session—or 1,800 to 3,600 API calls per session with two-step departure_token flows. At 3–4 sessions/day, that reaches 81,000–432,000 calls/month—far exceeding every free tier and even many paid plans.
+- Verdict: Phase 1 (single route PRG -> IST, mock provider + light live verification on a recurring free tier) is FEASIBLE WITH LIMITATIONS. The full product at 3–4 flexible sessions/day with $0/month recurring cost is NOT FEASIBLE under current constraints.
+
+
+2. Document Completeness and Consistency
+----------------------------------------
+
+Inspection of /public/assets/aistudio/flight_scout_a3f76090.txt (168 lines, 8,410 bytes):
+- Completeness status: Structurally complete (no mid-sentence truncation unlike the previous version).
+- Formatting artifact: Lines 1–3 contain a conversational Turkish preamble and an outer Markdown code fence (```text ... ``` closed at line 167). These should be stripped before treating the file as a clean spec document.
+- Instruction conflict with review task: Section 10 (lines 157–166) instructs the reader to generate Phase 1 code. Per the review prompt (Constraints #3–4), Section 10 is evaluated, NOT executed.
+
+Internal Inconsistencies, Gaps & Unvalidated Decisions:
+1. SQLite placement ambiguity (Phase 1 vs. later phases):
+   - Evidence: Sec. 2.1 (line 31) mandates "daily quota tracking"; Sec. 2.2 (line 37) lists SQLite for "local cache, run history, quota ledger, and price snapshots"; Sec. 5 (lines 80–85) omits SQLite and cache from Phase 1 deliverables.
+   - Problem: Without a persisted quota ledger in Phase 1 (SQLite or atomic JSON file), daily quota resets to zero on every restart—making quota enforcement illusory during real API testing.
+2. Exact child ages vs. real provider capabilities:
+   - Evidence: Sec. 4.1 (line 65) requires "adults, children with ages, infants (never silently substitute 1 adult; report unsupported combinations explicitly)".
+   - Problem: Google Flights-based REST APIs accept counts (adults, children [ages 2–11], infants_in_seat, infants_on_lap), NOT exact per-child ages (e.g., age 3 vs. 10, or 12+ counted as adult). Travelpayouts cached endpoints do not price children/infants separately at all. The spec lacks an explicit age-bucket mapping/warning policy.
+3. No single Phase 1 provider chosen:
+   - Evidence: Sec. 2.1 (line 28) names 5 different providers as if interchangeable; Sec. 5 (line 84) says "one configured FlightProvider adapter".
+   - Problem: Travelpayouts (cached affiliate feed, no live return-token step) and SearchApi/HasData/FlightPowers (Google Flights 2-step departure_token) have radically different schemas, billing weights, and passenger models. Designing FlightProvider before picking one concrete real provider risks leaky abstractions or unnecessary speculative complexity.
+4. Error codes vs. run_status mismatch:
+   - Evidence: Sec. 2.1 (line 31) names PROVIDER_QUOTA_EXCEEDED, AUTH_ERROR, RATE_LIMITED; Sec. 4.2 (line 71) names run statuses SUCCESS, PARTIAL, BLOCKED, QUOTA_EXCEEDED, FAILED.
+   - Problem: AUTH_ERROR and RATE_LIMITED have no documented mapping into run_status (e.g., is RATE_LIMITED mapped to BLOCKED, QUOTA_EXCEEDED, or FAILED?).
+5. Missing Phase 1 numeric acceptance criteria:
+   - Evidence: Sec. 5 (line 78) references "before Phase 1 passes its acceptance criteria", and Sec. 9 (lines 143–153) lists verification stages, but explicit pass/fail acceptance thresholds (e.g., max latency, exact error test cases, zero-leak verification, exact quota persistence check) are missing.
+6. Undefined Phase 2–4 breakdown:
+   - Evidence: Line 78 mentions "Phase 2–4 features" without defining what belongs in Phase 2, Phase 3, or Phase 4.
+7. Unspecified config schema & missing-key startup behavior:
+   - Evidence: Sec. 2.1 (line 29) mentions "untracked config.yaml or local environment variables"; Sec. 6 (line 97) checks config before start; Sec. 8 (line 130) lists config.example.yaml.
+   - Problem: Unclear precedence rule (env vars vs. config.yaml?), and unclear whether missing API keys prevent server startup or simply disable live provider while allowing the offline mock provider.
+8. Ambiguous reports/ Git rule:
+   - Evidence: Sec. 8 (line 138): "keep local reports/ retention separate."
+   - Problem: Does not explicitly add reports/ and installation.log to .gitignore! Private search routes/dates/prices could accidentally be committed.
+9. Missing numeric retention policy & runtime test-results.txt semantics:
+   - Evidence: Sec. 7 (lines 107–108) specifies "retention pruning" without max run count/age/total MB across all reports, and mandates test-results.txt inside every runtime report directory even when tests were not executed during start.sh.
+10. Unspecified caching/storage ToS compliance:
+    - Evidence: Sec. 2.2 (line 37) stores local cache and price snapshots in SQLite.
+    - Problem: Does not require checking each provider's terms on caching, retention duration, and non-commercial personal storage.
+11. Outdated/unverified provider list assumptions:
+    - Naming Travelpayouts alongside SearchApi/HasData/FlightAPI.io/FlightPowers implies equivalent REST flight-search functionality. Research confirms they have incompatible data freshness, access barriers, credit models, and passenger support.
+12. Unclear Playwright policy scope:
+    - Sec. 2.3 (line 43) leaves the door open for an "optional fallback/verification adapter", but defines no selection rule or dependency isolation (do NOT put Playwright in requirements.txt for Phase 1).
+13. FX feed dependency unspecified:
+    - Sec. 4.2 (line 69) permits keyless CNB/ECB feeds with local cache and manual fallback, but doesn't specify fallback behavior when offline or when a currency is absent from CNB/ECB (e.g., rare local currencies), nor TTL for cached FX rates.
+
+
+3. Overall Feasibility Verdict
+------------------------------
+
+OVERALL VERDICT: Feasible with limitations (Phase 1 & strictly budgeted calendar-first personal tool)
+                 / Not feasible under current constraints (unbounded full-product 3–4 sessions/day at $0/month)
+
+Nuanced Verdict Breakdown:
+- Local software stack (Python 3.12, FastAPI, vanilla HTML/CSS/JS, SQLite, local reporting, Linux Mint laptop):
+  Verdict: Feasible. Clean, mature, low-overhead, well-matched to the hardware.
+- Phase 1 deliverable (PRG -> IST, 1 date pair, offline mock + 1 low-volume live API adapter, reporting):
+  Verdict: Feasible with limitations. Works on a recurring free tier (e.g., SerpApi 250/mo, HasData ~66 raw req/mo, or FlightPowers ~50 req/mo) IF you strictly limit testing and enforce quota tracking + honest caching.
+- Full product (1–3 destinations, 2-month window, stay ± tolerance, exact child ages, 3–4 sessions/day) at $0/month recurring cost:
+  Verdict: Not feasible under current constraints. No verified free API tier covers that request volume without heavy calendar-endpoint compression, sampling, and far lower daily usage—or moving to a paid subscription (unauthorized by this review).
+
+Theoretical vs. Practical Risk:
+- Theoretically, any REST API can return flight JSON.
+- Practically, the hard bottlenecks are (1) recurring free-tier quotas vs. multi-date fan-out, (2) 2-step departure_token call multipliers, (3) Travelpayouts traffic/affiliate gates, (4) vendor scraping fragility for Google Flights proxy APIs, and (5) price-scope/baggage/age-bucket data quirks.
+
+Technical Feasibility Matrix:
+| Requirement / Component | Feasibility | Severity | Evidence | Limitation / Risk | Recommended Action |
+|---|---|---|---|---|---|
+| Python 3.12 + FastAPI + vanilla HTML/CSS/JS at 127.0.0.1:8000 | Feasible | Low | Spec Sec. 2.2, 3 (lines 34–36, 49–53) | No Node/React build step; careful async HTTP & escaping needed | Keep as specified; bind strictly to 127.0.0.1 |
+| Removing mandatory Playwright/Chromium for Phase 1 | Feasible | Low | Spec Sec. 2.3 (lines 40–43) | Removes sandbox/AppArmor/RAM headaches completely | Keep Playwright OUT of Phase 1 requirements.txt |
+| API credentials via untracked config.yaml / env vars | Feasible with limitations | Medium | Spec Sec. 2.1 (line 29), Sec. 8 (line 138) | Precedence undefined; risk of leaking keys in logs/diagnostics/git | Define explicit precedence, central redactor, chmod 600, .gitignore verification |
+| Offline deterministic mock provider | Feasible | Low | Spec Sec. 5 (line 84) | Cannot prove real provider schemas, auth, quotas, or live fares | Keep for unit/UI/error testing; label clearly SYNTHETIC |
+| Single live flight API at $0/mo (Phase 1, PRG -> IST, light testing) | Feasible with limitations | High | Spec Sec. 2.1, 5; Sec. 6 research | Very tight monthly caps (SerpApi 250/mo, HasData ~66 raw/mo, FlightPowers 50/mo); FlightAPI.io & SearchApi free credits are one-time trials | Pick ONE recurring free-tier provider with explicit quota ledger before coding |
+| Amadeus Self-Service API as free option | Not feasible under current constraints | Critical | External research (July 17, 2026 shutdown) | Self-Service portal and free quotas permanently discontinued; Enterprise-only | Do NOT design around Amadeus Self-Service |
+| Travelpayouts / Aviasales Data API for personal zero-traffic live search | Not feasible under current constraints | High | External research (affiliate/MAU/cache limits) | Requires commercial affiliate traffic (50k+ MAU for Live Search); cached 48h–7d data; no custom child/infant pricing | Do NOT pick as primary personal live-offer provider |
+| Full flexible search (1–3 dests, 2-mo window, ±2d stay, 3–4/day) at $0/mo | Not feasible under current constraints | Critical | Spec Sec. 4.1; Sec. 7 math | 900 date-pairs/session (81k–432k calls/mo naive); exceeds all free tiers and even some $199/mo plans | Redesign around calendar matrix API + max_requests_per_run cap, or reduce scope/frequency |
+| Exact child ages (e.g., 3 vs. 10, 12+) | Feasible with limitations | High | Spec Sec. 4.1 (line 65); Sec. 6 research | Google Flights APIs only accept adults/children(2–11)/infants counts, not arbitrary ages | Map age rules explicitly; warn when unsupported (never silently substitute 1 adult) |
+| Keyless CZK FX conversion (CNB daily.txt / ECB XML) | Feasible | Low | Spec Sec. 4.2 (line 69); external research | Weekend/holiday non-update; offline fallback needed | Use CNB daily.txt (primary for CZK) + ECB fallback + local cache + rate date |
+| SQLite caching, run history, quota ledger, price snapshots | Feasible with limitations | Medium | Spec Sec. 2.2 (line 37), Sec. 2.1 (line 31) | Missing from Phase 1 list; restart resets in-memory quota | Include minimal quota ledger (+ WAL mode) in Phase 1 |
+| kurulum.sh & start.sh safe non-root execution | Feasible with limitations | Medium | Spec Sec. 6 (lines 91–98) | Needs strict SUDO_USER drop if run with sudo; reports/ creation ordering & .gitignore gaps | Create report dir first in start.sh; enforce non-root & offline tests |
+| Bounded automatic reporting & diagnostics | Feasible with limitations | Medium | Spec Sec. 7 (lines 102–108) | Exact retention count/age missing; test-results.txt misleading in runtime runs; secret redaction needed | Add retention count/MB cap, strict secret scrubber, clarify test-results.txt |
+| Unverified provider caching/storage ToS & exact SearchApi calendar credit cost | Unverified | High | Spec Sec. 2.2, 4.2; external docs | Provider ToS clauses on persistent local snapshots and exact paid-plan rate limits vary | Read selected provider's live ToS and billing page before Phase 1 |
+| Laptop hardware capacity (i7-1185G7, 15 GiB RAM, 412 GB NVMe) | Feasible | Low | Spec Sec. 3 (lines 49–53) | No benchmarks run yet; negligible load without Chromium | Measure RSS/latency after Phase 1 build |
+
+
+4. Positive Aspects
+-------------------
+
+1. Dramatic architectural realism (Option C): Removing mandatory Playwright/Chromium scraping eliminates anti-bot arms races, AppArmor sandbox crashes, brittle DOM selectors, and legal/ToS conflicts on the user's laptop.
+2. Provider abstraction (FlightProvider): Isolating third-party REST/JSON schemas behind one adapter contract prevents provider lock-in and makes switching vendors later straightforward.
+3. Explicit request budgets & quota states: Designing max_requests_per_run, daily quota tracking, and QUOTA_EXCEEDED / RATE_LIMITED / AUTH_ERROR states up front prevents accidental credit burnout and surprise bills.
+4. Deterministic offline mock provider: Enables reproducible CI/kurulum.sh tests and full UI/reporting development without burning a single real API credit.
+5. Credential discipline: Prohibiting hardcoded keys, repo commits, and report/diagnostic leaks sets the right security baseline from day one.
+6. Explicit FX clarification: Allowing keyless public central-bank feeds (CNB/ECB) with cached rate, source, and timestamp eliminates an ambiguity from earlier drafts and suits CZK comparisons cleanly.
+7. Honest data freshness & coverage rules: Refusing to label cached/indicative data as LIVE and refusing to claim exhaustive coverage protects non-technical family users from misleading fares.
+8. Non-root scripts & report-first startup: Designing start.sh to reject root and create reports/<timestamp>/ BEFORE preflight checks fixes the startup-failure blind spot.
+9. Clear honesty ladder (Section 9): Separating code generated, static checks, offline unit tests, integration tests, server startup, and real API search prevents false "it works" claims.
+10. Right-sized Phase 1 & bounded diagnostics: Deferring Phases 2–4 and enforcing 64 KB excerpt / 25 MB folder caps prevent bloat and runaway disk usage.
+
+
+5. Negative Aspects and Technical Risks
+---------------------------------------
+
+1. Unbudgeted flexible-date fan-out cannot survive on free tiers [Confirmed Math Gap | Critical]
+   Evidence: Sec. 4.1 (lines 60–65) vs. Sec. 2.1 (line 31)
+   Why it matters: 1–3 destinations x 60 days x 5 stay lengths = 900 date-pair queries/session (1,800–3,600 API calls with 2-step departure_token).
+   Consequence: Free tiers exhaust in minutes during a single real flexible search; paid bills escalate quickly.
+   Correction: Define calendar-matrix-first architecture + hard max_requests_per_run (e.g., 10–20/run in Phase 2+) + lower daily expectation.
+
+2. Spec groups incompatible providers as equivalent examples [Confirmed Fact | Critical]
+   Evidence: Sec. 2.1 (line 28)
+   Why it matters: Travelpayouts (cached affiliate, 50k MAU live gate), FlightAPI.io (20-credit roundtrip trial = 1 query), SearchApi (100-credit one-time trial), HasData (1,000/mo @ 15 credits/req = ~66 req/mo), and FlightPowers (50/mo free) are NOT interchangeable.
+   Consequence: Picking the wrong provider wastes Phase 1 implementation time or triggers immediate blocks/paywalls.
+   Correction: Run a 1-day provider selection gate (see Section 6 & 17) before writing the real adapter.
+
+3. Amadeus Self-Service API shut down (external ecosystem risk) [Confirmed Fact | High]
+   Evidence: Official shutdown July 17, 2026 (see Section 20).
+   Why it matters: Many outdated tutorials/LLM recommendations still suggest Amadeus free tier.
+   Consequence: Dead-end onboarding time if considered as an "equivalent REST/JSON provider."
+   Correction: Explicitly blacklist Amadeus Self-Service in docs.
+
+4. Scraping-as-a-service fragility on Google Flights proxy APIs [Potential Risk | High]
+   Evidence: SearchApi, HasData, SerpApi, FlightPowers wrap Google Flights rather than licensed airline GDS feeds.
+   Why it matters: Upstream Google DOM/RPC/anti-bot changes can break endpoints, change response fields, or drop prices temporarily.
+   Consequence: Unexpected FAILED/PARTIAL runs, changing JSON shapes, and potential ToS/continuity risk if Google challenges a vendor.
+   Correction: Add schema validation + contract checks + clear error mapping for vendor outages; never assume 100% uptime.
+
+5. No persisted quota ledger explicitly required in Phase 1 [Confirmed Gap | High]
+   Evidence: Sec. 2.1 (line 31) vs. Sec. 5 (lines 80–85) vs. Sec. 2.2 (line 37)
+   Why it matters: If SQLite is deferred out of Phase 1 without a substitute file ledger, daily quota resets every time start.sh restarts.
+   Consequence: Real API free credits can be burned silently across restarts.
+   Correction: Put a tiny SQLite quota_ledger (or atomic JSON ledger) directly into Phase 1.
+
+6. Missing exact child-age semantics mismatch [Confirmed Risk | High]
+   Evidence: Sec. 4.1 (line 65) vs. Google Flights API specs (Sec. 6)
+   Why it matters: Google Flights APIs group children as ages 2–11 (no individual ages; 12+ priced as adult); Travelpayouts cached endpoints ignore child/infant composition.
+   Consequence: Wrong total family price if a 13-year-old is entered as "child" or ignored.
+   Correction: Explicitly enforce age-bucket conversion with visible user notice; mark unsupported combinations as UNSUPPORTED rather than silently altering pax.
+
+7. reports/ and installation.log not explicitly excluded in .gitignore [Confirmed Gap | Medium]
+   Evidence: Sec. 8 (line 138)
+   Why it matters: "keep local reports/ retention separate" leaves git-tracking ambiguous.
+   Consequence: Travel dates, routes, provider names, or accidental PII could be committed to Git.
+   Correction: Explicitly put reports/ and installation.log in .gitignore.
+
+8. Undefined run_status vs. error_code mapping [Confirmed Gap | Medium]
+   Evidence: Sec. 2.1 (line 31) vs. Sec. 4.2 (line 71)
+   Why it matters: AUTH_ERROR, RATE_LIMITED, and PROVIDER_QUOTA_EXCEEDED aren't mapped to SUCCESS/PARTIAL/BLOCKED/QUOTA_EXCEEDED/FAILED.
+   Consequence: Inconsistent UI banners and misleading diagnostic counts.
+   Correction: Use two distinct fields: run_status (high-level) and error_code (fine-grained enum).
+
+9. Undefined config precedence & startup behavior without API key [Confirmed Gap | Medium]
+   Evidence: Sec. 2.1 (line 29), Sec. 6 (line 97)
+   Why it matters: Unclear whether env vars override config.yaml, or if missing keys block starting the mock-mode UI.
+   Consequence: Frustrating first run for a non-technical user.
+   Correction: Define env > config.yaml > defaults precedence; allow startup with mock provider + clear "Live API not configured" notice.
+
+10. Provider-side response caching vs. local TTL ambiguity [Potential Risk | Medium]
+    Evidence: Sec. 4.2 (line 71)
+    Why it matters: A provider API may return a 3-hour-old cached scrape (e.g., SerpApi 1-hour cache or Travelpayouts 48h–7d cache) even though Flight Scout just called it HTTP 200.
+    Consequence: Labeling a vendor-cached price as LIVE misleads the user before booking.
+    Correction: Never trust HTTP 200 as LIVE; assign freshness from provider semantics + explicit cache headers/timestamps.
+
+11. Cost trap of hidden credit multipliers [Confirmed Risk | High]
+    Evidence: FlightAPI.io (/roundtrip = 20 credits), HasData (Google Flights = 15 credits), SerpApi/SearchApi/FlightPowers (departure_token = 2+ calls).
+    Why it matters: Developers often budget "1 search = 1 credit", underestimating real consumption by 2x to 20x.
+    Consequence: Instant quota depletion (e.g., FlightAPI.io free trial exhausted in 1 click).
+    Correction: Model billing in credits_per_request and calls_per_roundtrip inside provider capability metadata + quota ledger.
+
+12. Minor formatting & retention ambiguities [Confirmed Gap | Low]
+    Evidence: Lines 1–3 wrapper text; Sec. 7 missing max report count/age; test-results.txt semantics during runtime.
+    Consequence: Minor confusion during automation/maintenance.
+    Correction: Clean wrapper, specify retention (e.g., keep last 30 runs / max 500 MB), mark test-results.txt "Not executed during server run" on start.sh.
+
+
+6. Flight API Provider Assessment
+---------------------------------
+
+CRITICAL CLASSIFICATION DISTINCTION:
+- "Free API access" = recurring $0/mo with NO booking/traffic precondition and usable real data. (None exists at scale for live airline fares.)
+- "Free trial credits" = one-time signup allowance (NOT sustainable monthly).
+- "Limited free tier" = recurring monthly allowance, strictly capped.
+- "Paid usage" = recurring monthly fee or per-booking fee (NOT authorized by this review).
+- "Cached/indicative data" = historical user searches (may be stale/unavailable when booking).
+- "Genuine live/bookable offers" = real-time GDS/NDC or live Google Flights scrape at query time.
+
+Provider-by-Provider Comparison (Current Evidence as of Review Date):
+
+1. Travelpayouts / Aviasales Data API (Cached Affiliate API)
+   - Access Model: Free ONLY for commercial affiliate partners (no pure personal/zero-traffic use; Live Search API requires ~50,000+ MAU).
+   - Data Freshness: CACHED / HISTORICAL (aggregated from user searches over preceding 48h, retained up to ~7 days; includes expires_at). NOT live GDS inventory.
+   - Round-trip & Routes: Supported (/aviasales/v3/prices_for_dates, /v1/prices/calendar, /v2/prices/week-matrix, etc.). Broad coverage via Aviasales/Jetradar cache; sparse on obscure routes/dates nobody searched recently.
+   - Passenger Composition: Cache endpoints do NOT price custom children/infants compositions (handled on booking redirect side; affiliate stats API tracks pax only).
+   - Itinerary Fields: price, currency, airline (IATA marketing code), departure_at, return_at, transfers, return_transfers, duration / duration_to / duration_back (minutes), flight_number, expires_at.
+   - Rate Limits & Quotas: High RPM limits (e.g., /v3/prices_for_dates: 600 req/min; /v1/prices/calendar: 300 req/min; /v1/prices/monthly: 60 req/min; 429 blocks ~55s).
+   - Auth & Env: Partner token required; no sandbox needed.
+   - Caching/Terms: Encourages local caching up to ~24h; strictly commercial affiliate promotion intent.
+   - Verdict for Flight Scout: NOT SUITABLE as primary provider (personal non-affiliate ToS conflict + no custom family pax + cached-only data).
+
+2. SearchApi (searchapi.io — Google Flights Scraping API)
+   - Access Model: FREE TRIAL ONLY — 100 free searches one-time on signup (no credit card). Paid starts at $40/month (Developer tier; exact current request count on Developer plan: Unverified—historically ~10k/mo class).
+   - Data Freshness: Live Google Flights scrape (not direct GDS/bookable PNR; indicative live search results).
+   - Round-trip & Flexible Dates: Strong — google_flights (specific date pair) AND google_flights_calendar (1D one-way or 2D round-trip price matrix across date span!). Round-trip return-leg pairing uses departure_token (2nd API call).
+   - Passenger Composition: adults, children (2–11), infants_in_seat, infants_on_lap (max 9 pax; lap infants <= adults; NO arbitrary exact child ages).
+   - Itinerary Fields: Airlines, departure/arrival airports & times, durations, layovers, stops, carbon emissions, price insights, currency parameter (ISO 4217), booking options.
+   - Rate Limits & Concurrency: Plan-dependent (exact concurrent cap unverified). Errors/failed calls generally not billed.
+   - Auth: api_key query param.
+   - Caching/Terms: Exact long-term snapshot caching policy: Unverified (must check SearchApi ToS).
+   - Verdict for Flight Scout: Technically strong (especially calendar API), but NOT sustainable at $0/mo (one-time 100-search trial only).
+
+3. HasData (hasdata.com — Google Flights Scraping API)
+   - Access Model: LIMITED FREE TIER (recurring) — $0/mo, 1,000 credits/month (no card, no rollover). Google Flights endpoint costs 15 credits/request = ~66 raw requests/month (~33 two-step round-trip pairs/month max!). Paid starts at $49/mo (Startup: 200,000 credits = ~13,333 Google Flights req).
+   - Data Freshness: Live Google Flights scrape (indicative live results, not direct booking API).
+   - Round-trip & Flexible Dates: Supports one-way, round-trip, multi-city, price history/insights, and deals (/scrape/google/flights, /scrape/google/flights-deals). Full round-trip return legs require chained departureToken (2nd request = 30 credits/pair!).
+   - Passenger Composition: adults, children (2–11), infantsInSeat, infantsOnLap (no exact child ages).
+   - Itinerary Fields: Rich Google Flights JSON (airlines, legs, durations, layovers, price insights, carbon).
+   - Auth: x-api-key header.
+   - Rate Limits / Caching Terms: Exact free-tier RPM and local snapshot retention terms: Unverified.
+   - Verdict for Flight Scout: Viable ONLY for Phase 1 / ultra-light personal testing (~1 round-trip pair/day max on free tier). Cannot sustain 3–4 flexible sessions/day free.
+
+4. FlightAPI.io (flightapi.io — Multi-OTA Aggregator API)
+   - Access Model: FREE TRIAL ONLY — 20 free credits total on signup (no card). Round-trip endpoint (/roundtrip) costs 20 credits per request (= 1 single round-trip query total!). Paid starts at $49/mo (Lite: 30,000 credits = 1,500 roundtrips/mo, 5 concurrent), $99/mo (Standard: 100,000 credits), $199/mo (Plus: 500,000 credits).
+   - Data Freshness: Live aggregated airline/OTA pricing (indicative; exact cache TTL unverified).
+   - Round-trip & Flexible Dates: Single GET /roundtrip call (no departure_token second call!). No verified free 2-month calendar matrix endpoint.
+   - Passenger Composition: Adults, children, infants parameters supported (exact age handling/max pax: Unverified).
+   - Itinerary Fields: Aggregated pricing across airlines/OTAs, currency param, cabin class (exact nested operating carrier/baggage/layover completeness: Unverified until tested against live payload).
+   - Auth: API key (URL path/parameter per docs).
+   - Caching/Terms: Exact caching/storage terms: Unverified.
+   - Verdict for Flight Scout: Poor fit for $0/mo budget — free trial allows literally ONE round-trip test call, making even Phase 1 debugging impossible without paying $49/mo.
+
+5. FlightPowers (flightpowers.com / RapidAPI — Google Flights & Booking.com API)
+   - Access Model: LIMITED FREE TIER (recurring via RapidAPI) — ~50 requests/month free (no card). Paid starts at $10/mo (PRO tier; exact PRO request allowance: Unverified).
+   - Data Freshness: Live Google Flights scrape (plus price bands/verdicts).
+   - Round-trip & Flexible Dates: Supports one-way and round-trip; full return-leg pairing uses departure_token (2nd request; expires in 24h). Also supports natural-language passenger syntax ("for 2 adults and 1 child")—verify structured REST params directly before coding (search snippet referenced companion litescrape docs).
+   - Passenger Composition: Up to 9 travelers, >=1 adult, children, lap/seated infants (no exact child ages verified).
+   - Auth: x-rapidapi-key header (adds RapidAPI intermediary dependency!).
+   - Usage Tracking: Returns api_usage metadata in responses (very helpful for quota ledger!).
+   - Caching/Terms: Exact local snapshot storage rules & RapidAPI uptime SLA: Unverified.
+   - Verdict for Flight Scout: Interesting low-cost backup ($0 for 50 req/mo = ~25 two-step pairs/mo; cheapest paid entry at $10/mo), but verify official direct schema & exact PRO quota before committing.
+
+6. SerpApi (serpapi.com — Equivalent Benchmark: Google Flights API)
+   - Access Model: LIMITED FREE TIER (recurring) — 250 searches/month free. Identical queries cached for 1 hour are FREE (do not burn quota). Paid plan pricing after 250/mo: Unverified in this session (check official pricing page directly before budgeting).
+   - Data Freshness: Live Google Flights scrape (or 1-hour identical-query cache—must distinguish in Flight Scout!).
+   - Round-trip & Flexible Dates: Full round-trip pairing requires departure_token (2nd call) and optional booking_token (3rd call for checkout sellers).
+   - Passenger Composition: adults, children (2–11), infants_in_seat, infants_on_lap (max 9).
+   - Itinerary Fields: Detailed outbound/return legs, airlines, durations, layovers, stops, price, currency, departure/booking tokens.
+   - Caching/Terms: Exact long-term snapshot retention terms: Unverified.
+   - Verdict for Flight Scout: BEST RECURRING FREE TIER for Phase 1 prototyping & ultra-light personal checks (250 searches/mo = ~125 two-step round-trip pairs/mo, or ~4/day!). Still cannot sustain unbudgeted flexible multi-destination scanning.
+
+7. Amadeus Self-Service API (DISCONTINUED — Do Not Consider)
+   - Access Model: DECOMMISSIONED July 17, 2026. All self-service keys and free monthly quotas were shut down.
+   - Current Status: Enterprise-only (sales contract, IATA/ARC accreditation, custom pricing).
+   - Verdict: ELIMINATED.
+
+8. Duffel API (Test Sandbox / Commercial Booking API)
+   - Access Model: Free Test Mode ONLY (uses fake airline "Duffel Airways ZZ"—synthetic data, NOT real flight offers). Live Mode has no recurring free tier for non-booking apps; enforces ~1,500:1 look-to-book ratio (excess search fees apply) and requires identity/business verification.
+   - Verdict: UNSUITABLE for a personal non-booking price-comparison app.
+
+
+7. API Request Fan-out and Quota Analysis
+-----------------------------------------
+
+Variables & Explicit Assumptions:
+- D = number of destinations (1 to 3)
+- W = number of departure dates in window (full 2-month window = ~60 days; 1-month = ~30 days)
+- T = number of stay lengths from tolerance (e.g., ±2 days => 5 options: target-2, -1, 0, +1, +2; ±1 day => 3 options)
+- K = API requests per single date-pair search:
+  * K = 1: single-call aggregated roundtrip (FlightAPI.io [20 credits/call!], Travelpayouts cached) OR initial outbound-only estimate.
+  * K = 2: 2-step Google Flights token flow fetching 1 return leg set (1 outbound + 1 departure_token call).
+  * K = 4: 2-step flow inspecting top 3 outbound options (1 outbound + 3 departure_token calls).
+  * Optional: +10% retries on transient 5xx/timeouts; x2 if comparing 2 passenger compositions; +1 per page if paginated (Google Flights APIs generally return all top/other flights in one payload).
+
+Table A — Requests per Scenario (Base, BEFORE retries/pagination/extra booking_token calls):
+
+Scenario 1: Naive Full Matrix (D=3, W=60, T=5 [±2d] => 900 date-pairs/session)
+- K=1:  900 / session | 3/day = 2,700/day  | 4/day = 3,600/day  | 30d @3/d =  81,000/mo | 30d @4/d = 108,000/mo
+- K=2: 1,800 / session| 3/day = 5,400/day  | 4/day = 7,200/day  | 30d @3/d = 162,000/mo | 30d @4/d = 216,000/mo
+- K=4: 3,600 / session| 3/day = 10,800/day | 4/day = 14,400/day | 30d @3/d = 324,000/mo | 30d @4/d = 432,000/mo
+
+Scenario 2: Moderate Single-Dest Window (D=1, W=30, T=3 [±1d] => 90 date-pairs/session)
+- K=1:   90 / session | 3/day = 270/day    | 4/day = 360/day    | 30d @3/d =   8,100/mo | 30d @4/d =  10,800/mo
+- K=2:  180 / session | 3/day = 540/day    | 4/day = 720/day    | 30d @3/d =  16,200/mo | 30d @4/d =  21,600/mo
+
+Scenario 3: Smart 2-Stage Funnel (Calendar Matrix -> Drill-down Top 5 pairs; e.g., SearchApi)
+- Stage 1: 1 calendar call x 3 destinations = 3 calls (assumes 2D matrix covers window; verify exact max span!).
+- Stage 2: 5 top date-pairs x K=2 = 10 calls.
+- Total: 13 / session | 3/day = 39/day | 4/day = 52/day | 30d @3/d = 1,170/mo | 30d @4/d = 1,560/mo
+
+Scenario 4: Strictly Budgeted Sampled Check (D=1, 3 sampled pairs/session, K=2)
+- Total:  6 / session | 3/day = 18/day | 4/day = 24/day | 30d @3/d =   540/mo | 30d @4/d =   720/mo
+
+Scenario 5: Minimal Exact-Date Check (D=1, 1 exact pair/session, K=2)
+- Total:  2 / session | 3/day =  6/day | 4/day =  8/day | 30d @3/d =   180/mo | 30d @4/d =   240/mo
+  (With +10% retries: 198–264/mo!)
+
+Table B — Free-Tier Survival Check (30 Days):
+| Provider | Free Allowance | Type | Scenario 1 (900 pairs) | Scenario 3 (Calendar+5, 3/d) | Scenario 4 (3 pairs, 3/d) | Scenario 5 (1 pair, 3/d) |
+|---|---|---|---|---|---|---|
+| SerpApi | 250 searches/mo | Recurring | Exhausted in <1/7 session | Exhausted day 7 | Exhausted day 14 | BARELY FITS (180/250; tight w/ retries!) |
+| HasData | 1,000 credits/mo (~66 req @ 15 cr) | Recurring | Exhausted in <1/25 session | Exhausted day 2 | Exhausted day 4 | EXCEEDS (180 req = 2,700 cr!) |
+| FlightPowers | ~50 req/mo | Recurring | Exhausted in <1/35 session | Exhausted day 2 | Exhausted day 3 | EXCEEDS (180 req > 50!) |
+| SearchApi | 100 searches | One-time trial | Exhausted in <1/15 session | Exhausted day 3 | Exhausted day 6 | Exhausted day 17 (forever!) |
+| FlightAPI.io | 20 credits (20 cr/RT!) | One-time trial | Exhausted in 1/900 session | Exhausted in 1 call! | Exhausted in 1 call! | Exhausted in 1 call! |
+
+Notes on Credit-Heavy Scenario 1 with FlightAPI.io:
+900 pairs x 20 credits = 18,000 credits/session => 540,000–720,000 credits/mo at 3–4/day, which exceeds even the $199/mo Plus plan (500,000 credits)!
+
+Can Caching / Deduplication / Sampling Save It?
+- Local SQLite response cache (e.g., 6–12h TTL keyed on normalized tuple + provider + pax): Huge savings when family members re-open or re-sort the same search. Does NOT reduce the *first* scan of a new 2-month window.
+- Request deduplication: Essential to prevent double-charging identical overlapping windows (e.g., ±2d overlap across consecutive departure days) and UI double-clicks.
+- Sampling (e.g., Fridays/Tuesdays only, weekly departures) cuts W from 60 to ~9–18, reducing naive queries by 70–85%—but MUST be visibly labeled "Sampled — may miss cheaper days."
+- Calendar matrix APIs (2-stage funnel) are the SINGLE biggest lever (900 pairs -> ~13 calls, a ~98% reduction!).
+
+Recommended Budget Defaults (Evidenced):
+- Phase 1 (testing on SerpApi 250/mo or HasData ~66 raw/mo):
+  * max_requests_per_run = 4 (hard cap: max 1 outbound + 1–2 departure_token calls + 1 retry)
+  * daily_budget = 6–8 requests/day (SerpApi) or 2 requests/day (HasData)
+  * monthly_budget = 200/250 (SerpApi safety buffer for testing/retries) or 50/66 (HasData)
+- Enforce credit_cost_per_request (not just HTTP count!) in the SQLite quota ledger.
+
+
+8. Provider Abstraction and Data Model
+--------------------------------------
+
+Evaluation of Proposed FlightProvider Interface:
+YES—a unified FlightProvider interface is the right design, provided it does NOT pretend every provider has identical capabilities or billing.
+
+Pitfalls to Avoid:
+- Hiding 2-step departure_token flows behind a single synchronous method without declaring call cost (can burn 2x–5x unexpected credits).
+- Forcing one-size-fits-all passenger parameters (causes silent bugs when Travelpayouts ignores children or Google Flights collapses child ages 2–11).
+- Swallowing provider-specific raw metadata (loses price verdicts, expires_at, api_usage remaining quota, booking_token, cache-hit headers).
+- Implementing 2–3 real adapters prematurely before Phase 1 proves one real payload.
+
+Recommended Minimal Phase 1 Interface:
+- ProviderCapabilities (static metadata):
+  * supports_live_search: bool
+  * supports_calendar_matrix: bool
+  * supports_roundtrip_single_call: bool
+  * requires_departure_token_for_return: bool
+  * supports_child_ages: bool ("NONE" | "BUCKET_2_11" | "EXACT_AGE")
+  * supports_infants_lap / supports_infants_seat: bool
+  * supports_currency_param: bool
+  * credits_per_call: int (and optional endpoint overrides)
+  * default_freshness: FreshnessStatus (e.g., CACHED for Travelpayouts, LIVE or CACHED depending on cache header for SerpApi)
+- FlightProvider protocol:
+  * capabilities() -> ProviderCapabilities
+  * estimate_request_cost(query: SearchQuery) -> CostEstimate (checks budget BEFORE network I/O!)
+  * search_roundtrip(query: SearchQuery, budget: RequestBudget) -> ProviderSearchResult
+  * (Optional health check only if free/zero-credit—never burn paid credits on startup!)
+- Separate ProviderSearchResult fields:
+  * run_status: SUCCESS | PARTIAL | BLOCKED | QUOTA_EXCEEDED | FAILED
+  * error_code: NONE | AUTH_ERROR | RATE_LIMITED | PROVIDER_QUOTA_EXCEEDED | LOCAL_BUDGET_EXCEEDED | UNSUPPORTED_PASSENGERS | NETWORK_ERROR | TIMEOUT | SCHEMA_MISMATCH | INVALID_RESPONSE
+  * requests_made: int, credits_used: int, remaining_quota: int | None
+  * raw_diagnostic_ref: str | None (sanitized excerpt path)
+
+Data Model & Status Evaluation:
+Fields to add beyond Phase 1 basics (so Phase 2 doesn't break schemas):
+- price_original (Decimal, NOT float!), currency_original (ISO 4217), price_scope (PER_PASSENGER | TOTAL_ITINERARY | UNKNOWN), price_czk_indicative (Decimal | None), fx_rate, fx_source, fx_timestamp.
+- outbound: FlightLegSummary + return_leg: FlightLegSummary (each: departure_airport, arrival_airport, departure_at_local, arrival_at_local, duration_min, stops, airport_change_on_layover, segments: list[Segment] with marketing_carrier, operating_carrier | Unknown).
+- total_journey_duration_min: computed ONLY when outbound_duration_min AND return_duration_min both exist AND include layovers; otherwise None ("Unavailable").
+- baggage_info: INCLUDED | CABIN_ONLY | PERSONAL_ITEM_ONLY | UNKNOWN (plus structured counts if provided).
+- airport_mismatch: bool (flags IST vs. SAW substitution when city code requested!).
+- freshness: FreshnessStatus + fetched_at (UTC ISO) + source_timestamp (when provider exposes expires_at / cache age).
+- source_platform (e.g., "serpapi_google_flights") vs. offer_provider (underlying airline/OTA if exposed, else Unknown).
+- snapshot_id / query_fingerprint for SQLite price snapshot tracking.
+
+Precise Status Definitions (Eliminate Ambiguity):
+Freshness:
+- LIVE: Fetched directly in this run from a live search endpoint with no vendor-cache indicator (note: still subject to airline repricing at checkout!).
+- CACHED: Served from Flight Scout's local cache within TTL, OR returned by a provider known/flagged to serve cached data (e.g., SerpApi 1h cache hit, Travelpayouts 48h–7d data). NEVER call this LIVE.
+- HISTORICAL: Stored locally from a previous run outside the short cache TTL for trend comparison, displaying original capture date.
+- STALE: Previously LIVE/CACHED record exceeding decision threshold (e.g., > 24h for flight fares, or past expires_at).
+- UNAVAILABLE: No usable offer data (failed, blocked, quota exceeded, or missing FX conversion).
+
+Search Outcome (run_status):
+- SUCCESS: Request completed within budget, response validated, offers normalized (0 offers valid ONLY when API confirms valid search with no flights).
+- PARTIAL: Usable validated offers returned, but some legs/fields missing, return-leg pairing skipped due to budget cap, or some sub-queries failed in multi-date runs.
+- BLOCKED: External access/auth restriction preventing data retrieval (e.g., HTTP 403/WAF/AUTH_ERROR/bot wall).
+- QUOTA_EXCEEDED: Stopped due to local max_requests_per_run / daily ledger OR remote provider quota/429 hard exhaustion.
+- FAILED: Network failure, timeout, invalid JSON, unexpected schema mismatch, or internal bug.
+
+
+9. Local Architecture Assessment
+------------------------------
+
+| Component | Suitability | Advantages | Limitations | Operational Risks | Phase 1? | Simpler Alternative |
+|---|---|---|---|---|---|---|
+| Python 3.12 | Ideal | Pre-installed (3.12.3); typing, httpx/pydantic, stdlib sqlite3/xml | Minor venv rebuild on major OS upgrades | Using global pip accidentally | Yes | None |
+| FastAPI | Ideal | Schema validation, async HTTP, static serving, OpenAPI docs | Slight boilerplate vs. Flask | Accidental 0.0.0.0 bind or --reload child processes | Yes | Flask (weaker typing) |
+| HTML/CSS/JavaScript | Ideal | Zero build step, no Node/React supply chain | Manual DOM state as tables/filters grow | XSS if raw API strings inserted via innerHTML | Yes | Server-rendered Jinja2 |
+| FlightProvider abstraction | Essential | Decouples API vendor, enables mock testing | Over-engineering risk if built for 5 schemas at once | Leaky abstractions around 2-step tokens | Yes (minimal) | Single protocol + 1 real + 1 mock |
+| External API integration | Essential | Legal/reliable vs. local scraping; fast JSON | Ongoing quotas/cost, scraping-proxy fragility | Silent credit burn on retries/loops | Yes (1 adapter) | None for live data |
+| SQLite | Ideal | Zero-daemon, stdlib, single file, WAL mode | Single-writer locking (trivial for 1 user) | Corruption if force-killed without WAL | Yes (minimal quota ledger) | Atomic JSON ledger for Phase 1 only |
+| Local caching | Essential | Cuts repeat credit burn dramatically | Stale prices if TTL too long | Labeling cached rows LIVE | Phase 2 (or simple Phase 1 toggle) | Short TTL dict/SQLite table |
+| Quota ledger | Essential | Prevents surprise quota exhaustion across restarts | Must track credits, not just HTTP calls | Resetting on crash/restart if in-memory only | Yes (MUST persist!) | Atomic JSON file (worse concurrency) |
+| Price snapshots | Good for family trend tracking | Tracks fare movement over time | Needs provider ToS verification; disk growth | Mistaking old snapshot for live offer | Phase 2+ | CSV/JSON exports |
+| Local filesystem reporting | Ideal | Human-readable report.md + plain logs | Needs redaction + retention pruning | Disk growth or secret leak in excerpts | Yes | Structured JSON + rendered Markdown |
+| Optional Playwright | Correctly deferred | Fallback only if verified permitted source appears | Heavy RAM, AppArmor Mint 22.3 issues, ToS/anti-bot | Temptation to sneak scraping back in | NO (exclude!) | Deep-links opened in user's browser |
+| Shell installation scripts | Good | Transparent, reproducible on Linux Mint | Quoting bugs, root ownership hazards | Root-owned .venv/logs if sudo misused | Yes | Single non-root setup + optional apt hint |
+
+No extra infrastructure (Redis, Celery, Postgres, Docker, message queues) is warranted.
+
+
+10. Cost and Free-Tier Sustainability
+-------------------------------------
+
+Dependency Cost Classification:
+- Python 3.12, FastAPI, Uvicorn, Pydantic, httpx, PyYAML, pytest: Completely free (open source).
+- SQLite & local NVMe storage (412 GB free): Completely free.
+- Home broadband network usage (small JSON payloads): Negligible / already sunk.
+- CNB daily.txt / ECB eurofxref-daily.xml FX feeds: Completely free, keyless public data.
+- Travelpayouts / Aviasales Data API: Free ONLY for commercial affiliate traffic (ineligible for zero-traffic personal use).
+- SerpApi (250/mo): Free within defined quota (recurring). Paid tier pricing: Unverified in session.
+- HasData (1,000 credits/mo = ~66 raw Google Flights req): Free within defined quota (recurring). Paid starts at $49/mo.
+- FlightPowers (~50 req/mo via RapidAPI): Free within defined quota (recurring). Paid starts at $10/mo.
+- SearchApi (100 searches one-time): Free trial ONLY. Paid starts at $40/mo.
+- FlightAPI.io (20 credits one-time = 1 roundtrip!): Free trial ONLY. Paid starts at $49/mo.
+- Amadeus Self-Service: Discontinued (Enterprise paid contract only).
+- Duffel: Free sandbox only (synthetic data); Live mode commercial / look-to-book gated.
+
+Development vs. Long-Term Operating Feasibility:
+- Development feasibility at $0/mo: YES. Offline mock provider handles 95% of coding/testing, and a small recurring free tier (SerpApi 250/mo or HasData ~66/mo) is enough to validate real JSON integration and Phase 1 PRG -> IST offers.
+- Long-term family operating feasibility at $0/mo:
+  * Ultra-light usage (e.g., 1–2 exact date checks/day, cached): Marginally sustainable on SerpApi free tier (250/mo = ~125 two-step round-trip pairs/mo).
+  * Intended full product (1–3 destinations, 2-month window, ±2d stay, 3–4 sessions/day): NOT sustainable at $0/mo on ANY verified provider. Requires either drastic scope/frequency reduction, calendar-matrix compression (paid SearchApi $40/mo—NOT authorized here), or explicit user approval for a low-cost paid plan later.
+
+
+11. Installation and Startup Review
+-----------------------------------
+
+The revised kurulum.sh and start.sh requirements are much stronger than the previous draft. Remaining edge cases to lock down:
+
+kurulum.sh:
+- Privilege separation (Good improvement): Spec prefers non-root execution invoking sudo only for OS packages, and validates SUDO_USER if invoked via sudo. Ensure ALL writes—including installation.log, .venv, pip cache, and test artifacts—run via sudo -u "$TARGET_USER" -H (never root).
+- Python check & idempotency: Explicitly verify python3.12 (not generic python3), detect existing .venv minor version, use pinned requirements.txt (no blind upgrades), and run from PROJECT_ROOT derived from BASH_SOURCE[0].
+- Config bootstrap: Copy config.example.yaml -> config.yaml ONLY if absent (never overwrite user's existing API key!), chmod 600 config.yaml, and validate YAML syntax without printing secret values.
+- Secret redaction in installation.log: Never echo env vars or run set -x near config loading.
+- Offline unit tests & FastAPI import check: Ensure tests hit mock provider only so install works offline and never burns API credits.
+- Trap & exit codes: set -Eeuo pipefail + trap printing exact failing stage + clear SUCCESS/FAILED summary.
+
+start.sh (no sudo):
+- Reject root (EUID -eq 0 -> exit non-zero).
+- Report-first ordering (excellent): Create reports/YYYY-MM-DD_HHMMSS/ (with PID/ms suffix on same-second collision) BEFORE port, venv, or config checks.
+- Port check: Use a Python socket bind probe on 127.0.0.1:8000 (without SO_REUSEADDR masking an active server) rather than fragile grep over ss/lsof.
+- Config check without blocking mock mode: Missing API key should log a warning ("live provider disabled") and STILL start cleanly in mock mode so the user sees a helpful UI instead of a cryptic shell failure.
+- Foreground Uvicorn & signal handling: Bind --host 127.0.0.1 --port 8000 with NO --reload. Trap SIGINT/SIGTERM, stop Uvicorn cleanly, and finalize report.md atomically inside trap ... EXIT.
+
+
+12. Reporting and Diagnostics Review
+------------------------------------
+
+Troubleshooting Coverage:
+- Startup failures, config errors, auth failures, quota exhaustion, provider 4xx/5xx, rate limits, network/DNS timeouts, invalid JSON/schema drift, partial results, and app crashes: All well covered conceptually by report.md + environment.txt + application.log + provider.log + errors.log + diagnostics/.
+- Note on test-results.txt: During runtime start.sh runs, write "Not executed during runtime server session (see installation.log / pytest run)" so users aren't confused by an empty file.
+- Retention gap: Spec enforces <= 64 KB excerpts and <= 25 MB per run folder, but does NOT state total retention cap across reports/ (recommend: keep last 30 run folders OR <= 500 MB total, auto-pruning oldest safely).
+
+Secret Leak Vectors to Block Explicitly:
+- Query-string API keys! (SearchApi uses ?api_key=..., FlightAPI.io embeds keys in URL path /roundtrip/<KEY>/..., RapidAPI supports ?rapidapi_key=...!). Standard HTTP exception messages from httpx/requests include the FULL URL!
+  * CRITICAL CONTROL: Implement a central SecretRedactor filter on ALL loggers, exception formatters, report generators, and diagnostic excerpt writers that strips known secret values from config + regex-masks api_key, token, key, authorization, x-api-key, x-rapidapi-key, cookie, set-cookie, and URL-path keys!
+- environment.txt: Strict allowlist only (OS/kernel/arch, Python version, installed package versions, free disk, RAM, configured provider names & "key_configured: true/false"—NEVER values, NEVER os.environ).
+- Diagnostics JSON: Strip request headers, cookies, auth fields, account emails/IDs, booking tokens (optional: keep boolean has_departure_token: true instead of full token string!), and passenger names if ever added.
+- Atomic writes: Write report.md.tmp in same directory, flush(), os.fsync(), os.replace() (also fsync parent dir on POSIX for durability).
+
+
+13. Laptop Performance Assessment
+---------------------------------
+
+Hardware: Linux Mint 22.3 (Zena) x86_64, Intel Core i7-1185G7 (4C/8T), ~15 GiB RAM, ~412 GB free NVMe.
+Measurement note: No benchmarks executed on this laptop (assessment-only task). Do not invent figures.
+
+Qualitative Suitability:
+- FastAPI + httpx/REST API JSON parsing: Trivial load on this CPU/RAM—easily orders of magnitude lighter than Playwright/Chromium.
+- Concurrent HTTP API calls: Bottleneck is remote API rate limits & quotas (NOT laptop hardware). Keep concurrency low (1–2 in-flight API calls max; sequential is safer for quota control and 429 avoidance!).
+- SQLite (WAL mode, cache, quota ledger, price snapshots): Trivial load; ~412 GB NVMe handles years of JSON flight metadata easily.
+- Report generation & retention pruning: Trivial load with <= 25 MB/run caps.
+- Optional future Playwright: Fits sequentially (1 browser max), but NOT needed now.
+
+Recommended Concurrency & Timeout Limits:
+- max_concurrent_provider_calls = 1 (sequential in Phase 1; max 2 later only if provider allows).
+- HTTP connect timeout = 5–10s, read timeout = 20–30s (Google Flights scraping APIs can take 5–15s per query!), retries = max 1 ONLY on transient network/502/503/504 (NEVER auto-retry 401/403/429/quota errors!).
+
+To Benchmark After Phase 1 Implementation:
+1. End-to-end latency per real provider call (p50/p95).
+2. Python + Uvicorn steady-state RAM RSS.
+3. Disk footprint of 1 report folder (SUCCESS vs. FAILED with diagnostics).
+4. SQLite write latency and WAL checkpoint size after 100 snapshot inserts.
+
+
+14. Security and Reliability
+----------------------------
+
+- API key leakage via URLs/tracebacks/logs (Critical): Several flight APIs put keys in URL query strings or path segments! httpx/uvicorn errors can dump them verbatim into errors.log or provider.log. Enforce central SecretRedactor + strip query/path secrets before logging or raising to UI.
+- Localhost-only binding & CSRF/DNS rebinding (High): Bind strictly to 127.0.0.1:8000 (never 0.0.0.0 or ::). Validate Host header (127.0.0.1:8000 / localhost:8000) and check Origin header or per-session CSRF token on POST /search so malicious browser tabs cannot silently drain the user's paid/limited API quota!
+- .gitignore & file permissions (High): Explicitly exclude config.yaml, .env*, *.db, *.db-wal, *.db-shm, reports/, installation.log, *.tmp. Set chmod 600 on config.yaml and umask 077 (0700 dirs, 0600 files) on reports/ and SQLite DB.
+- XSS & URL safety in UI (High): Escape all API strings (textContent / Jinja2 autoescape; never raw innerHTML). Allow only https:// outbound links (reject javascript:/data:).
+- Request budget & runaway loops (High): Enforce atomic pre-flight reservation in SQLite quota ledger BEFORE sending HTTP requests; hard global timeout + max_requests_per_run cap.
+- Dependency pinning (Medium): Pin exact versions in requirements.txt (no floating ranges); .venv only; avoid unnecessary packages.
+- Input validation (Medium): Strict IATA regex (^[A-Z]{3}$), ISO dates (return > departure, within realistic booking horizon e.g. <= 330 days), adult/pax bounds (1–9), reject user-supplied arbitrary URLs/endpoints (prevents SSRF).
+- SQLite integrity & backup (Medium): Enable WAL mode, foreign keys, busy_timeout, parameterized SQL only. Back up config.yaml separately (never in Git); SQLite DB can be backed up via sqlite3 .backup() (not raw copy while writing).
+- External provider outage/termination (Medium): Graceful timeout, circuit breaker after repeated 5xx/429/401, honest FAILED/QUOTA_EXCEEDED/BLOCKED banner, no crash loops.
+- Unexpected process kill & atomic reports (Low): SIGINT/SIGTERM handlers + EXIT trap + fsync/os.replace.
+- Disk usage (Low): Retention pruning for reports/ + periodic pruning of expired cache rows in SQLite.
+
+
+15. Critical Blockers
+---------------------
+
+1. Unselected flight provider with incompatible cost/data realities (Critical): Spec names 5 incompatible providers as examples without selecting one viable Phase 1 adapter. Implementing against the wrong one (e.g., FlightAPI.io's 1-call trial, Travelpayouts' affiliate-gated cache, or discontinued Amadeus) wastes Phase 1 effort.
+2. Unbudgeted fan-out vs. $0/mo recurring sustainability (Critical): Full product (3 dests x 60d x 5 stays, 3–4/day) produces 81k–432k calls/mo naive—incompatible with every verified free tier. Must commit to calendar-first/low-frequency design OR explicitly decide budget ceiling.
+3. Missing persisted quota ledger in Phase 1 (High): Required by Sec. 2.1, omitted from Phase 1 Sec. 5.
+4. Secret-in-URL redaction requirement (High): Path/query-string API keys (FlightAPI.io, SearchApi, RapidAPI) will leak into logs/errors unless central URL redaction is mandatory from line 1.
+5. Exact child-age mismatch with real APIs (High): Spec line 65 requires exact ages, but Google Flights APIs only accept 2–11 buckets. Must define explicit mapping/warning rule.
+
+
+16. Missing Information and Open Questions
+------------------------------------------
+
+1. Which single provider will be selected for Phase 1 live verification (e.g., SerpApi 250/mo free, HasData ~66 raw/mo free, or FlightPowers ~50/mo free)?
+2. What is the user's true monthly budget ceiling: strictly $0/mo forever, or is ~$10–$40/mo acceptable later for Phase 2+? (No paid plan is authorized by this review.)
+3. What realistic daily usage is expected for full product: 1 quick check/day vs. 3–4 full flexible multi-destination sweeps/day?
+4. Does the user accept a 2-stage calendar-matrix -> drill-down funnel and explicitly labeled sampling?
+5. What are the exact child ages for the user's actual family, and are 12+ / lap vs. seated infant distinctions required in Phase 2?
+6. Is a personal local SQLite price-snapshot cache permitted under the chosen provider's current Terms of Service?
+7. What are the exact Phase 1 retention limits (number of report folders / max total MB / max age in days)?
+8. Which config precedence applies (env vars > config.yaml > defaults?) and should missing keys gracefully launch mock-only mode?
+9. What are the exact Phase 2–4 scope boundaries?
+
+
+17. Recommended Improvements
+----------------------------
+
+Priority 1 — Critical Blockers (Do Before Coding Phase 1):
+1. Pick ONE real provider for Phase 1 before designing FlightProvider:
+   - What: Run a quick manual signup + docs check on SerpApi (250/mo free, 1h cache) vs. HasData (~66 raw/mo free) vs. FlightPowers (~50/mo free). Eliminate Amadeus Self-Service, Travelpayouts (for personal zero-traffic live), FlightAPI.io (1-call trial), and Duffel.
+   - Benefit: Prevents building against dead/unaffordable APIs; grounds FlightProvider in real JSON.
+   - Complexity: Low (decision gate).
+2. Add persisted SQLite quota ledger directly into Phase 1:
+   - What: Track requests_made, credits_used, provider, UTC day, and hard caps across restarts (WAL mode, atomic pre-flight check).
+   - Benefit: Protects free-tier credits from accidental loops/restarts.
+   - Complexity: Low (~100 lines stdlib sqlite3).
+3. Mandate central SecretRedactor covering URL paths, query strings, headers, and tracebacks:
+   - What: Scrub api_key/token/key/URL-path secrets before any logging, diagnostics write, or UI error return.
+   - Benefit: Closes the #1 real-world credential leak bug with Python HTTP clients.
+   - Complexity: Low.
+
+Priority 2 — High-Risk Architectural Decisions:
+4. Revise full-product flexible search to a 2-stage Calendar-First funnel (for Phase 2+):
+   - What: Stage 1 uses calendar matrix / sampled dates; Stage 2 queries full details for top K pairs only; hard max_requests_per_run cap.
+   - Benefit: Cuts fan-out by ~95–98% (900 pairs -> ~13 calls on calendar-capable providers).
+   - Complexity: Medium (keep adapter capability flag now).
+5. Define explicit passenger-age bucket rules & UNSUPPORTED responses:
+   - What: Map exact child ages to provider buckets (e.g., 0–1 lap/seat infant, 2–11 child, 12+ adult) with visible UI explanation; reject unsupported mixes honestly.
+   - Benefit: Prevents silent under-pricing for families.
+   - Complexity: Low.
+6. Separate run_status from error_code and document exact mapping:
+   - What: Map AUTH_ERROR -> BLOCKED (or FAILED), RATE_LIMITED / PROVIDER_QUOTA_EXCEEDED / LOCAL_BUDGET_EXCEEDED -> QUOTA_EXCEEDED, etc.
+   - Benefit: Clear UI banners and accurate reporting.
+   - Complexity: Low.
+
+Priority 3 — Important Improvements:
+7. Add reports/, installation.log, *.db-wal, *.db-shm, *.tmp to .gitignore explicitly; enforce chmod 600 on config.yaml and umask 077 on reports/.
+8. Add Host + Origin/CSRF guard on POST /search (prevents malicious browser tabs from draining API quota).
+9. Define exact retention policy (e.g., keep last 30 runs / <= 500 MB total) and clarify test-results.txt on runtime start.sh runs.
+10. Set default startup behavior when API key is missing: launch cleanly with mock provider active + clear "Live API not configured" status banner.
+11. Strip conversational wrapper/fences from flight_scout.txt and add Phase 1 numeric acceptance criteria.
+
+Priority 4 — Optional Enhancements (Later Phases):
+12. Add CNB daily.txt primary + ECB eurofxref-daily.xml fallback FX module with 24h SQLite cache and manual override.
+13. Add airline deep-link generator ("Open search on airline/Google Flights") so users always verify live checkout prices before booking.
+14. Add SQLite .backup() helper script for local history safety.
+
+
+18. Revised Phase 1 Acceptance Criteria
+---------------------------------------
+
+Keep the six verification stages strictly separate—NEVER conflate them:
+[1] Code generated != [2] Static checks != [3] Offline unit tests != [4] Integration/contract tests != [5] Local server startup != [6] Real API live flight offers retrieved.
+
+1. Clean, idempotent, non-root install:
+   - Installer runs twice cleanly (SUCCESS, exit 0), logs to installation.log with zero secrets, leaves zero root-owned files in project/.venv/reports/, creates config.yaml only if absent (chmod 600).
+2. Non-root startup, localhost-only & CSRF guard:
+   - sudo ./start.sh fails non-zero.
+   - ./start.sh binds strictly to 127.0.0.1:8000 (not 0.0.0.0), rejects occupied port cleanly with report folder still created, and rejects foreign Host/Origin POST /search requests.
+3. Missing-key graceful mode:
+   - Without config.yaml API key, server starts cleanly, offers deterministic mock provider, clearly warns live provider is unconfigured, never crashes or shows env vars.
+4. Persisted quota ledger & budget enforcement:
+   - Offline tests verify atomic credit reservation, persistence across server restart, hard stop at max_requests_per_run / daily limit (QUOTA_EXCEEDED), and zero retry on 401/403/429.
+5. Error & freshness classification (mock/contract tests):
+   - Verify deterministic fixture tests for AUTH_ERROR, RATE_LIMITED, PROVIDER_QUOTA_EXCEEDED, TIMEOUT, SCHEMA_MISMATCH, 0-offer valid search, PARTIAL missing duration/carrier, and CACHED vs. LIVE labeling (1h vendor cache is NEVER labeled LIVE).
+6. Secret redaction verification:
+   - Deliberately inject a dummy secret token into URL query, URL path, HTTP header, and raised exception during unit test; assert zero occurrences appear in application.log, provider.log, errors.log, report.md, diagnostics/, or UI.
+7. Offer normalization & data correctness:
+   - Verify Decimal price preservation, price_scope (PER_PASSENGER/TOTAL_ITINERARY/UNKNOWN), currency_original, outbound/return duration + layover rule (total = Unavailable when either leg missing), stops, airport_mismatch (IST vs. SAW), and XSS escaping.
+8. Real API live verification (separate manual milestone — clearly marked UNEXECUTED until actually run!):
+   - Using ONE configured real provider key, execute 1–2 real PRG -> IST round-trip requests (within free-tier budget).
+   - Verify HTTP 200 -> parsed genuine offer(s) matching requested route/dates/pax, verify credits_used matches provider dashboard, and confirm genuine offer count > 0 (auth 200 alone does NOT pass!).
+   - Also trigger 1 controlled bad-key test (or confirm contract) yielding AUTH_ERROR without leaking key.
+9. Reporting, atomic finalization & clean shutdown:
+   - SIGINT/SIGTERM stop Uvicorn cleanly with finalized atomic report.md, allowlisted environment.txt (no os.environ), bounded diagnostics (<= 64 KB excerpt, <= 25 MB folder), and retention pruning verified.
+   - Zero .gitignore leaks (config.yaml, .env*, reports/, installation.log, *.db ignored).
+
+
+19. Final Recommendation
+------------------------
+
+Proceed to Phase 1 ONLY AFTER completing three quick pre-coding gates:
+1. Select ONE real recurring free-tier provider for Phase 1 testing (benchmark: SerpApi 250/mo free for light verification; check HasData ~66 raw/mo or FlightPowers ~50/mo as alternatives—explicitly rule out Amadeus Self-Service, Travelpayouts affiliate cache for zero-traffic personal use, FlightAPI.io's 1-call trial, and Duffel).
+2. Accept the realistic product scope boundary: a sustainable $0/mo tool supports light exact-date/sampled checks and calendar-first exploration—NOT unbudgeted 3–4 full 2-month flexible matrix sweeps every day.
+3. Lock down the 3 Phase 1 technical must-haves in the spec: persisted SQLite quota ledger, central URL/path SecretRedactor, and explicit .gitignore + retention/child-age rules.
+
+Once those three gates are set, the local Python 3.12 + FastAPI + vanilla HTML/CSS/JS + API-first FlightProvider architecture is clean, practical, safe, and well worth building on your Linux Mint 22.3 laptop.
+
+
+20. Sources and Unverified Claims
+---------------------------------
+
+Primary Attached Sources:
+- /public/assets/aistudio/flight_scout_a3f76090.txt (lines 1–168)
+- /public/assets/aistudio/review_prompt_fb292577.txt (lines 1–652)
+
+Authoritative External Sources Retrieved:
+- Amadeus Self-Service July 17, 2026 shutdown:
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFUiOV7GaFfq0kYIbNR5BO2mnkzDAxyA452l1mDHbg33EXyF6dNG1qTh0PtZjynj8ZL1aXitsT3H0YI5vdF6Ls-_WIhy1UM8_itvwalKScgndzyFJ5hWzepNbfQEOLqM94vWheUA444fJUGnZuD7fkQS5oor0w=
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQERtSrYOQtPkgo0XwlQNCxUnedySSpPcbWwxoI2kp6MGn9IfmG9f6dNG1qTh0PtZjynj8ZL1aXitsT3H0YI5vdF6Ls-_WIhy1UM8_itvwalKScgndzyFJ5hWzepNbfQEOLqM94vWheUA444fJUGnZuD7fkQS5oor0w=
+- Travelpayouts / Aviasales Data API (rate limits, cached data, /v3/prices_for_dates, affiliate/MAU requirements):
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGAf4l_ljfItFT0V-e2BWUIJRggxQ26itY6JnPU375uOZgp6AxZDWa0b7g_7_PGVNBlQHPdJ6mLBI2kkr8ECHzWENtKz0r7_xHYT7EvQkB2gKQwalCoXCaBFcfGzboJUGec65VJLRgDMRhj1tu45mkY2s1qF6QykObgJ1H8tSJQ5c9SeG6E_A==
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFqVhRPA33p4wWdZTyGTC2D_3eMFjwUFb1eFSRFoEtkOcBQQfKEBnljnD-rIBjsRz-t1FGsDNtB1uJMQCjo0PasXjAWMj5IksDFPIpta4cdh_PzuGAqRZfLCZZjAalvdQwTrcKzzLhrHvFvK0Ck4BHjh4BOayJxD4zB5AMC4_gtDXG4BdJeuw==
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEo4kFEwHGPLX_WRLLLkJzBu-BGejx4xzRIsZzJryj5U2iE3HqLDjvD7eoWW5aMXM7gfLJH5xcWpXqxyf5nL44kba_zQOQr3IAFC76iU3WB3eU9l16BNz_XOzjZu1HPW2r26v11RW8lp6ERJ2VhgTxspLmWI0IhFuTi3MBFN_Q_1dJ4tjMMZ5S0ZQEG0plR6ojtCPe1QgGUZWlSWCIqSLVFJa_yWCZEW6N0fA==
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGjTq4RaECusGLv98KxeX0xXci4OpPqsMlt8N8QmxaVMO56r8WsvAkkLpypTL2pS0H033cQgJd4LteUag9G8IZdXyXKzrh38b8FTYB0qEOEWF69PNMtEkDEQtiFE9fh-BCIZNWvBNcT1zJVc2GRZ6XQK0C0EZtgJ6htkpEhXC6VFxGqsQT_KC03UwEGw4U8lgsdy5teCQWIOFpQqKlM3B3M3mRxKH8cUcFUiw_ojAcUitZn8xBi_6O51Xl6Pgo=
+- SearchApi (Google Flights, Calendar API, 100 free trial, $40/mo):
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEkPkQGLs1gx_vbmPQavGSGj5ZI-p3fPtHHpHYBSdAt9WWmJwCrVu9-TgpJrp2cEDFYNHpwkONEkvYYcSGlm75WUUlXB1AnnfMsBkbUUmSMHAs4OLhMxJR9UDKv-O8E66s=
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEUFLNJ_o5yrnJ0Gn99-l_MZPIPJFFMCA611xwk6dZoaC-4D7bXYQkKNfEa3kP3cP5UDoaSMABQV8tSN3WfUp3bTkiUkoZaekiwdguJk_1Cwwwug4FGPw==
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGQWS0oC4Cf4jAPeQtxJ2Qy_G2n017nGDxC9mYM9N6O9V0m0dK0l0FkT5rNsmp3HPxCzDdc8Noe3lSaPnpRZ3cq8KqVFmnQv8fcCUds-0lDaiP_btUrImyBprj1SF2Svmuk
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEZy6j5ajDhZziptYJ6hJM53OTiczGEYeqE4-bjR6VwGMGxn2nfUZ9vrh70S8kn-MhUbWMOxwxC-ywOAnHBlEC_Crrzvk253TNya9GXXPpfiwlaFzpHIASccn4A7nbvi2GgDG-jVAge7gyGt52Yg
+- HasData (1,000 credits/mo free, 15 credits/req, paid $49+/mo, departureToken):
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEXuoM2mSm7Gzeo_mEUFzJ13UftNa5VAp8ItJbXoTZYiEC_MrFwTPTtNlln181Kj_XvtxKOYspSnAkRXtNfW3ToVmbsuq1hhfHKQFBBLjAH
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEceg4NMUATTn8I4QUWh-3vYvwR7xmL5IIwgOfjkgcVv1N6vnfrkkERKgbUeAO3VcwfE6300e5lUi0Dx4L4jtTjN6XsIBHuIMi9XD3qga2D5yaxB0_yWTLvuF8HIA==
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEFdJfxWz1fQe07PrUc6E50YIE1OQq2GMBNQUQr8EEvBSGX8GjSqAWTf9449gYMD-UUmUYifF0jYqwiilTj-yRv0ci_GGi_24UxYn3FEKpoPGTT1ipEavgQaagBxOWoVERCYWUn-3yz-A==
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHMSsFB8BzWalv4LaNteQGmsPMRVEURROWoNZGbMTBZ6jywbWJHnzdqqSEISco6iQA0gN_eY2tMhpUpCcOR9yo2zqv74Xspp7l_oMJ7bQ8uQzCGvCzIkxzvbcpdOPfGNnsw8dq9eQCWyxQB1w==
+- FlightAPI.io (20 free trial credits, /roundtrip = 20 credits/req, paid $49/$99/$199/mo):
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFucAdJXJpARcw43wyFnK5rJm7RLG038kNEHP3qE5Kb6sug8iNHOPKXvUM_MSfE976xBjKvjBg4H4_5PPBUlXqyqS36UJ51l4eF2oQoGis_6b1o1Ho1uYM=
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGfPHWDiXWpYJ9247SiwtRbkilWQNJKEW8aVhCEWkRf55otDCS1nMfBi4U9uU2LYaQg_PwZGJzuqSJJzDWgTR3ZFRdiFV697EVXJ68CI99Ogr1EemHrvQ==
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEmvnGZ1XPtKDUxnQUfiQDR2MXFJ1pKYwiSnbkspSqqulV41kxG6mDGXr9t3n1X7FjJve65uKSMj9aszLHZRtxaOghOe63cbMhIM_Gdho2HO0dlX-gYwimxJh1LVfVOknA=
+- FlightPowers (RapidAPI ~50/mo free, $10/mo PRO, departure_token):
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFc7pHAtAH5TGCGSDo5hfwsSnQDiUS04gl9DNpkpwc6MNbffmtYrfU4i8orz_VgBnXEBGUQbujKOk7UV1QkLnpK1H_BWq513LamaaarYFNj6A4NwA==
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHuw87MtcJc2J49PAyu28Axq1NQZQgXrJIVF5AM21aMBb0GiZxrSXiOcXHkVUqfcezdySTo_KVM5u1Yq1kXAWzlS4hsHEp1-L-lA_M2iAp70
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGCtFn_29x3aJ49HGKdoZcFACU5OXUGpTrPicPgjkGEePI4SSTVlteYigofcTMiqancfs-WX9DQ6vsLv5OunGW4giYthkuOhGAIwT0BRwnXC50xv3J59c73a1Y13v9Ziwg=
+- SerpApi (Google Flights, 250/mo free, 1h cache, departure_token 2+ calls):
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHAdzFTs4daPR8PS0tDtrAKNsHMSyNf9UswG0IZlUTGLgXcQK9SheKGjpJgsHDaM1wMr8QNl2gTDSPikUH6X67N2rkSJVPwibonsG_Cu46Q4Y0L41qpYdG4N1Pc8QiwCHS8mA==
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQExBQugrpWPynqOEvWxW24BAENN8L-RWqWdWg8WmpE-Zd4ljYwqVj0163vzmgEuWQWOhofpeOY0SvvKDgA1KSXi_8_lBmBdznirW-kZAib3nm9WkqozY2yHA2X18g==
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGg1sMDSZ_2QP95YQ0oLCOdCWl7dzLgs6x4EI1b10JHI1_kzSPdSsKY3DDbkHRlQ0jYxkysrtyq2M5F0NWe4FJHfyr4pWKexnUSGJkWdUXSsE-iF4okolLV3-KfjdZdgyy9RFs0Nw==
+- Duffel (free Test Mode synthetic airline, ~1,500:1 look-to-book in Live Mode):
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGIyUzbgvJEuwy4e2rVxvWevVP6_JBnmOnDJqryDAFLu0OFObPQRcNi9Besz9AkGwrnemoJA7KPwSwIRO3Lp21zWMPPA0K9ZwwSow7mqGgWohSAsN4uh4CGKBiADmTUlbz01nHIGqoVybxh6IHwmBWkBvHG
+  * Duffel Pricing (official docs): duffel.com/pricing
+- Czech National Bank keyless daily FX feed (daily.txt):
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFQ6HT327jpgL_AUipm2rqg6yFsKAXILw3kc17jQTBaohsfijqHNSKbUz47iwRhylhYNCTH_4UHxN8TwlSxuM5MWzOAbpW7hsNbERV4ABcqwJYutGEfUyqrfq8a8nMzbXZPnnVdq2RBHxpzBt07EQQsKyndSo232Gb4hDAe
+- ECB keyless daily XML FX feed (eurofxref-daily.xml):
+  * https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGaEaapSKYyl653xxQiX3h9iN7w1kqNfapjU8yqT4Doq5D6D2q5GDwZor76SlgEFwlWF5Hcu1wuvrhKyKiGTDN9kVV89Un1lR43IrmWFKjizIAOxmKsAJTmA7uyPQsWWyZSkV3dLI7hBdce_4ptCFT8fu2Q
+
+Unverified Claims (Must Be Checked Directly Before Coding):
+1. Exact current SerpApi paid-plan pricing tiers after the 250/mo free tier.
+2. Exact current SearchApi Developer plan included monthly request count and google_flights_calendar credit weight / max date span.
+3. Exact FlightPowers direct REST schema, RapidAPI PRO tier monthly request quota, and relationship with companion litescrape documentation.
+4. Exact FlightAPI.io operating-carrier, baggage, and layover JSON completeness and passenger-age handling.
+5. Exact provider Terms of Service clauses governing long-term personal local SQLite caching and price snapshots (SearchApi, HasData, SerpApi, FlightPowers, FlightAPI.io).
+6. Actual end-to-end API latency, Python RSS memory, and disk usage on the target Linux Mint 22.3 laptop (no benchmarks executed).
+
+---
+Review complete. No Flight Scout implementation code was generated, no specification files were modified, and no dependencies were installed.
