@@ -105,9 +105,17 @@ fi
 
 run_logged "Install pinned dependencies into .venv" "$VENV_PIP" install --disable-pip-version-check -r "$REQ_FILE"
 
+# Install Chromium for visible Playwright assisted mode (Option A+)
+if run_logged "Install Playwright Chromium browser" "$VENV_PY" -m playwright install chromium; then
+  log_line "OK: Chromium binary ready for visible Auto-Run mode."
+else
+  log_line "WARN: Chromium download failed. You can retry later with: .venv/bin/python -m playwright install chromium"
+  log_line "WARN: If Linux system libraries are missing, run: sudo .venv/bin/python -m playwright install-deps chromium"
+fi
+
 # Ensure local runtime directories exist with restrictive permissions
-mkdir -p "$PROJECT_ROOT/data" "$PROJECT_ROOT/reports"
-chmod 700 "$PROJECT_ROOT/data" "$PROJECT_ROOT/reports"
+mkdir -p "$PROJECT_ROOT/data" "$PROJECT_ROOT/data/browser_profile" "$PROJECT_ROOT/reports"
+chmod 700 "$PROJECT_ROOT/data" "$PROJECT_ROOT/data/browser_profile" "$PROJECT_ROOT/reports"
 
 # Syntax check across all app and test Python files
 run_logged "Compile Python bytecode check" bash -c "cd '$PROJECT_ROOT' && '$VENV_PY' -m compileall -q app tests"

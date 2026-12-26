@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import os
 import secrets
+import signal
+import threading
 import uuid
 from contextlib import asynccontextmanager
 from datetime import date
@@ -23,6 +25,7 @@ from pydantic import BaseModel, Field
 from app.config import (
     ALLOWED_HOSTS,
     ALLOWED_ORIGINS,
+    DATA_DIR,
     DB_PATH,
     DEFAULT_CURRENCY,
     DEFAULT_ORIGIN,
@@ -43,6 +46,12 @@ from app.models import (
     VerificationStatus,
 )
 from app.reporting.reporter import RunReporter, prune_old_reports
+from app.services.airports import resolve_airport_input, search_airports
+from app.services.auto_runner import (
+    AutoRunner,
+    AutoRunLinkTask,
+    assess_parallel_capacity,
+)
 from app.services.deeplinks import SOURCES_SUPPORTED, generate_prioritized_batches
 from app.services.fx import FxService
 from app.services.matching import match_offer_against_history
@@ -74,15 +83,50 @@ fx_service = FxService(repo)
 reporter: Optional[RunReporter] = None
 
 
+def _auto_import_callback(task: AutoRunLinkTask, visible_text: str) -> dict[str, Any]:
+    return _run_import_pipeline(
+        raw_content=visible_text,
+        input_format="text",
+        source_name=task.source,
+        capture_date=today_iso(),
+        search_id=task.search_id,
+        origin_default=task.origin,
+        dest_default=task.destination,
+        dep_default=task.departure_date,
+        ret_default=task.return_date,
+        passenger_signature=task.passenger_signature,
+        verification_status=VerificationStatus.REAL_CAPTURE_VERIFIED.value,
+        record_source_verification=True,
+    )
+
+
+auto_runner = AutoRunner(
+    profile_dir=DATA_DIR / "browser_profile",
+    import_callback=_auto_import_callback,
+    mark_researched_callback=lambda link_id: repo.mark_link_researched(link_id, researched=True),
+    log_info=lambda msg: reporter.log_info(msg) if reporter else None,
+    log_error=lambda msg: reporter.log_error(msg) if reporter else None,
+    ready_timeout_s=45.0,
+)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global reporter
     prune_old_reports(REPORTS_DIR)
     reporter = _resolve_reporter()
-    reporter.log_info("Flight Scout Option A server started (local-only, zero API keys).")
+    reporter.log_info("Flight Scout Option A+ server started (local-only, zero API keys, visible Playwright mode available).")
     try:
         yield
     finally:
+        auto_runner.stop()
+        auto_runner.close_login_browser()
+        pid_file = DATA_DIR / "flight_scout.pid"
+        try:
+            if pid_file.exists() and pid_file.read_text(encoding="utf-8").strip() == str(os.getpid()):
+                pid_file.unlink()
+        except OSError:
+            pass
         if reporter:
             reporter.finalize(status="SUCCESS", summary="Clean server shutdown.", exit_code=0)
 
@@ -176,6 +220,17 @@ class ManualFxRequest(BaseModel):
     rate_date: Optional[str] = None
 
 
+class AutoRunStartRequest(BaseModel):
+    search_id: str
+    batch_id: Optional[str] = None
+    run_all_batches: bool = True
+    max_links: Optional[int] = Field(None, ge=1, le=200)
+    auto_skip_captcha: bool = True
+    stop_on_captcha: bool = True
+    pacing_mode: str = "slow"  # slow (90-180s), moderate (40-80s), gentle (15-30s)
+    skip_sources: list[str] = Field(default_factory=list)
+
+
 # --- Routes ---
 
 @app.get("/")
@@ -198,21 +253,30 @@ def get_bootstrap() -> dict[str, Any]:
             "value_per_hour_czk": DEFAULT_VALUE_PER_HOUR_CZK,
             "currency": DEFAULT_CURRENCY,
             "supported_sources": list(SOURCES_SUPPORTED),
+            "auto_skip_captcha": True,
+            "stop_on_captcha": True,
         },
         "searches": repo.list_searches(limit=15),
         "fx_rates": repo.list_fx_rates(),
         "source_verifications": repo.list_source_verifications(),
         "import_batches": repo.list_import_batches(limit=15),
+        "auto_status": auto_runner.get_status(),
+        "system_resources": assess_parallel_capacity(),
     }
+
+
+@app.get("/api/airports")
+def lookup_airports(q: str = "", limit: int = 8) -> dict[str, Any]:
+    return {"query": q, "results": search_airports(q, limit=max(1, min(20, limit)))}
 
 
 @app.post("/api/searches")
 def create_search(req: CreateSearchRequest) -> dict[str, Any]:
     try:
-        origin = validate_iata(req.origin, "origin")
+        origin = validate_iata(resolve_airport_input(req.origin, "origin"), "origin")
         destinations = []
         for d in req.destinations:
-            code = validate_iata(d, "destination")
+            code = validate_iata(resolve_airport_input(d, "destination"), "destination")
             if code == origin:
                 raise ValueError(f"Destination {code} cannot equal origin {origin}.")
             if code not in destinations:
@@ -310,8 +374,8 @@ def _run_import_pipeline(
         raise HTTPException(status_code=413, detail="Import exceeds 2 MiB size limit.")
 
     try:
-        origin_clean = validate_iata(origin_default, "origin_default")
-        dest_clean = validate_iata(dest_default, "destination_default") if dest_default else None
+        origin_clean = validate_iata(resolve_airport_input(origin_default, "origin_default"), "origin_default")
+        dest_clean = validate_iata(resolve_airport_input(dest_default, "destination_default"), "destination_default") if dest_default else None
         cap_date = parse_iso_date(capture_date, "capture_date").isoformat()
         dep_clean = parse_iso_date(dep_default, "departure_date_default").isoformat() if dep_default else None
         ret_clean = parse_iso_date(ret_default, "return_date_default").isoformat() if ret_default else None
@@ -381,12 +445,17 @@ def _run_import_pipeline(
             f"candidates={recon.candidate_blocks_detected}, parsed={recon.parsed_offers_count}, "
             f"needs_review={recon.needs_review_count}."
         )
-        if recon.unparseable_blocks or recon.needs_review_count > 0:
-            reporter.write_diagnostic(
-                f"{batch_id}_reconciliation.txt",
+        if recon.unparseable_blocks or recon.needs_review_count > 0 or recon.parsed_offers_count == 0:
+            diag_body = (
                 f"Source: {recon.source_detected}\nFormat: {recon.input_format}\n"
-                f"Unparseable:\n" + "\n---\n".join(recon.unparseable_blocks),
+                f"Candidates: {recon.candidate_blocks_detected}, Parsed: {recon.parsed_offers_count}\n"
+                f"Warnings: {recon.warnings}\n"
             )
+            if recon.unparseable_blocks:
+                diag_body += "Unparseable:\n" + "\n---\n".join(recon.unparseable_blocks) + "\n"
+            if recon.parsed_offers_count == 0:
+                diag_body += "CapturedExcerpt:\n" + raw_content[:2500]
+            reporter.write_diagnostic(f"{batch_id}_reconciliation.txt", diag_body)
 
     return {
         "import_batch_id": batch_id,
@@ -582,6 +651,161 @@ def set_manual_fx(req: ManualFxRequest) -> dict[str, Any]:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return rec.to_dict()
+
+
+@app.get("/api/auto/status")
+def get_auto_status() -> dict[str, Any]:
+    st = auto_runner.get_status()
+    st["system_resources"] = assess_parallel_capacity()
+    return st
+
+
+@app.post("/api/auto/start")
+def start_auto_run(req: AutoRunStartRequest) -> dict[str, Any]:
+    detail = repo.get_search_detail(req.search_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="Search not found.")
+    origin = detail["origin"]
+    pax_sig = (detail.get("passengers") or {}).get("signature", "Unknown")
+
+    skip_src_set = {s.strip() for s in (req.skip_sources or []) if s.strip()}
+    chosen_links: list[tuple[str, dict[str, Any]]] = []
+    batch_label = ""
+    batches = detail.get("batches") or []
+    cap = req.max_links
+    if req.batch_id:
+        for b in batches:
+            if b["batch_id"] == req.batch_id:
+                b_lbl = b.get("label", "Batch")
+                links_slice = [lnk for lnk in (b.get("links") or []) if lnk.get("source") not in skip_src_set]
+                if cap is not None:
+                    links_slice = links_slice[:cap]
+                chosen_links = [(b_lbl, lnk) for lnk in links_slice]
+                batch_label = b_lbl
+                break
+        if not chosen_links:
+            raise HTTPException(status_code=404, detail="Requested batch not found (or all providers skipped).")
+    else:
+        for b in batches:
+            b_lbl = b.get("label", "Batch")
+            for lnk in b.get("links") or []:
+                if not lnk.get("opened_or_researched") and lnk.get("source") not in skip_src_set:
+                    chosen_links.append((b_lbl, lnk))
+                    if cap is not None and len(chosen_links) >= cap:
+                        break
+            if not req.run_all_batches and chosen_links:
+                break
+            if cap is not None and len(chosen_links) >= cap:
+                break
+        if not chosen_links:
+            raise HTTPException(status_code=400, detail="All remaining links are already researched or excluded.")
+        unique_batches = len({b_lbl for b_lbl, _ in chosen_links})
+        skipped_note = f", excluding {', '.join(sorted(skip_src_set))}" if skip_src_set else ""
+        batch_label = f"All pending ({len(chosen_links)} links across {unique_batches} batches{skipped_note})"
+
+    tasks = [
+        AutoRunLinkTask(
+            link_id=lnk["link_id"],
+            search_id=req.search_id,
+            source=lnk["source"],
+            origin=origin,
+            destination=lnk["destination"],
+            departure_date=lnk["departure_date"],
+            return_date=lnk["return_date"],
+            passenger_signature=pax_sig,
+            url=lnk["url"],
+            batch_label=b_lbl,
+        )
+        for b_lbl, lnk in chosen_links
+    ]
+    pacing_ranges = {
+        "slow": (90.0, 180.0),
+        "moderate": (40.0, 80.0),
+        "gentle": (15.0, 30.0),
+    }
+    d_min, d_max = pacing_ranges.get((req.pacing_mode or "slow").lower(), (90.0, 180.0))
+
+    try:
+        return auto_runner.start(
+            tasks,
+            search_id=req.search_id,
+            batch_label=batch_label,
+            auto_skip_captcha=req.auto_skip_captcha,
+            stop_on_captcha=req.stop_on_captcha,
+            delay_min_s=d_min,
+            delay_max_s=d_max,
+        )
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.post("/api/auto/resume")
+def resume_auto_run() -> dict[str, Any]:
+    return auto_runner.resume_capture()
+
+
+@app.post("/api/auto/skip")
+def skip_auto_link() -> dict[str, Any]:
+    return auto_runner.skip_current()
+
+
+@app.post("/api/auto/skip-provider")
+def skip_auto_provider() -> dict[str, Any]:
+    return auto_runner.skip_provider()
+
+
+@app.post("/api/auto/stop")
+def stop_auto_run() -> dict[str, Any]:
+    return auto_runner.stop()
+
+
+class LoginBrowserRequest(BaseModel):
+    url: Optional[str] = "https://www.google.com/travel/flights"
+    urls: Optional[list[str]] = None
+
+
+@app.get("/api/browser/login-status")
+def get_browser_login_status() -> dict[str, Any]:
+    return auto_runner.get_login_status()
+
+
+@app.post("/api/browser/open-login")
+def open_browser_login(req: LoginBrowserRequest) -> dict[str, Any]:
+    target_url = req.url or "https://www.google.com/travel/flights"
+    try:
+        return auto_runner.open_login_browser(target_url, urls=req.urls)
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/browser/close-login")
+def close_browser_login() -> dict[str, Any]:
+    return auto_runner.close_login_browser()
+
+
+
+@app.post("/api/shutdown")
+def shutdown_server() -> dict[str, Any]:
+    """Gracefully stop any active browser run and terminate this local server process."""
+    pid = os.getpid()
+    if reporter:
+        reporter.log_info(f"Shutdown requested from localhost UI (PID {pid}).")
+    auto_runner.stop()
+    auto_runner.close_login_browser()
+
+    def _terminate_soon() -> None:
+        try:
+            pid_file = DATA_DIR / "flight_scout.pid"
+            if pid_file.exists() and pid_file.read_text(encoding="utf-8").strip() == str(pid):
+                pid_file.unlink()
+        except OSError:
+            pass
+        os.kill(pid, signal.SIGTERM)
+
+    timer = threading.Timer(0.35, _terminate_soon)
+    timer.daemon = True
+    timer.start()
+    return {"status": "TERMINATING", "pid": pid}
 
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

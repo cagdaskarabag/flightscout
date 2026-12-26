@@ -49,7 +49,7 @@ SYMBOL_TO_ISO = {"Kč": "CZK", "kč": "CZK", "€": "EUR", "£": "GBP"}
 
 DURATION_RE = re.compile(r"(?i)\b(\d{1,2})\s*(?:h|hr|hrs|hod|sa)\s*(?:(\d{1,2})\s*(?:m|min|dk))?\b")
 DURATION_MIN_ONLY_RE = re.compile(r"(?i)\b(\d{2,4})\s*min\b")
-STOPS_NONSTOP_RE = re.compile(r"(?i)\b(non[\s-]?stop|direct|přímý|direkt|aktarmasız)\b")
+STOPS_NONSTOP_RE = re.compile(r"(?i)\b(non[\s-]?stop|direct|přímý|bez\s+mezipřistání|direkt|aktarmasız)\b")
 STOPS_NUM_RE = re.compile(r"(?i)\b(\d)\s*(?:stops?|přestup\w*|aktarma|transfer\w*)\b")
 FLIGHT_NUM_RE = re.compile(r"\b([A-Z]{2}|[A-Z]\d|\d[A-Z])\s?(\d{2,4})\b")
 ROUTE_RE = re.compile(r"\b([A-Z]{3})\s*(?:->|→|–|-|to)\s*([A-Z]{3})\b")
@@ -78,6 +78,16 @@ KNOWN_AIRLINES = [
     "Transavia",
     "Vueling",
     "Aegean",
+    "Air Serbia",
+    "airBaltic",
+    "TAROM",
+    "Iberia",
+    "ITA Airways",
+    "Finnair",
+    "SAS",
+    "TAP Air Portugal",
+    "Norwegian",
+    "Condor",
 ]
 AIRLINE_RE = re.compile(
     r"(?i)\b(" + "|".join(re.escape(a) for a in sorted(KNOWN_AIRLINES, key=len, reverse=True)) + r")\b"
@@ -91,12 +101,16 @@ def detect_source(raw_text: str, user_hint: Optional[str] = None) -> str:
     if user_hint and user_hint.strip() and user_hint.strip().lower() != "auto":
         return user_hint.strip()
     low = raw_text.lower()
-    if "google.com/travel/flights" in low or "kg co2e" in low or "round trip" in low and ("nonstop" in low or "hr " in low):
+    if "google.com/travel/flights" in low or "kg co2e" in low or ("round trip" in low and ("nonstop" in low or "hr " in low)):
         return "Google Flights"
-    if "skyscanner" in low or "cheapest" in low and "best" in low and ("direct" in low or "stops" in low):
+    if "skyscanner" in low or "možnost letu" in low or ("cheapest" in low and "best" in low and ("direct" in low or "stops" in low)):
         return "Skyscanner"
-    if "kayak" in low or "hacker fare" in low:
+    if "kayak.com" in low or "hacker fare" in low or "kayak" in low:
         return "KAYAK"
+    if "kiwi.com" in low or "kiwi" in low:
+        return "Kiwi"
+    if "expedia.com" in low or "expedia" in low:
+        return "Expedia"
     return "Generic Text"
 
 
@@ -144,17 +158,413 @@ def _parse_baggage(text: str) -> str:
     return BaggageStatus.UNKNOWN.value
 
 
+LAYOVER_AIRPORT_DUR_RE = re.compile(
+    r"(?i)\b\d{1,2}[ \t]*(?:h|hr|hrs|hod|sa)(?:[ \t]*\d{1,2}[ \t]*(?:m|min|dk))?[ \t]+[A-Z]{3}\b|\b\d{1,3}[ \t]*min[ \t]+[A-Z]{3}\b"
+)
+TIME_RANGE_START_RE = re.compile(
+    r"(?i)^\s*\d{1,2}:\d{2}\s*(?:AM|PM)?\s*[–—-]\s*(?:\n\s*)?\d{1,2}:\d{2}\s*(?:AM|PM)?(?:\s*\+\d)?(?=\s|$)"
+)
+TIME_RANGE_ANYLINE_RE = re.compile(
+    r"(?im)^\s*\d{1,2}:\d{2}\s*(?:AM|PM)?\s*[–—-]\s*\d{1,2}:\d{2}\s*(?:AM|PM)?(?:\s*\+\d)?(?=\s|$)"
+)
+GF_TRACK_DATES_RE = re.compile(
+    r"(?i)departing\s+(\d{4}-\d{2}-\d{2})\s+and\s+returning\s+(\d{4}-\d{2}-\d{2})"
+)
+GF_TOTAL_PAX_RE = re.compile(
+    r"(?i)prices include required taxes\s*\+\s*fees\s+for\s+(\d+)\s+passengers?"
+)
+
+
+def _normalize_google_flights_glued_text(text: str) -> str:
+    """Fix glued DOM-copy tokens like 'KLMOperated by German Airways'."""
+    out = re.sub(r"(?i)(?<=[A-Za-z])(Operated by)\b", r" \1", text)
+    return out
+
+
+def _is_google_flights_card(block: str) -> bool:
+    low = block.lower()
+    return bool(TIME_RANGE_START_RE.search(block)) and (
+        "co2e" in low or "co2" in low or "round trip" in low or "zpáteční" in low or bool(DURATION_RE.search(block))
+    )
+
+
+def _is_page_chrome_block(block: str) -> bool:
+    """Detect non-offer header/footer/promo blocks from full-page Ctrl+A or DOM innerText captures."""
+    if _is_google_flights_card(block):
+        return False
+    low = block.lower()
+    # Never discard a block that actually contains an airline/duration + price unless it's explicitly a header tab
+    has_price = _parse_price(block)[0] is not None
+    if has_price and bool(DURATION_RE.search(block)) and "ranked based on price" not in low and "cheapest from " not in low:
+        return False
+    if any(
+        marker in low
+        for marker in (
+            "loading results",
+            "top departing flights",
+            "other departing flights",
+            "prices are currently",
+            "track prices",
+            "view more flights",
+            "prices are final prices",
+            "displayed currencies may differ",
+            "help center and consumer information",
+            "ranked based on price and convenience",
+            "sorted by top flights",
+            "cheapest from ",
+            "nejlepší lety",
+            "další lety",
+            "sledovat ceny",
+        )
+    ):
+        return True
+    return False
+
+
+def _split_google_flights_blocks(text: str) -> list[str]:
+    """Split live DOM innerText or Ctrl+A Google Flights text cleanly into card + chrome blocks.
+
+    Chromium's document.body.innerText often joins adjacent flight cards and section
+    headings with single newlines instead of blank lines, or splits '9:30 AM / – / 2:20 PM'
+    across multiple lines; normalizing and splitting directly on departure-time lines prevents
+    cards from being merged into chrome headers.
+    """
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not normalized:
+        return []
+    # Collapse 3-line ("9:30 AM\n–\n2:20 PM") and 2-line ("8:55 AM –\n4:55 PM") time headers
+    normalized = re.sub(
+        r"(?im)^(\s*\d{1,2}:\d{2}\s*(?:AM|PM)?)\s*\n\s*([–—-])\s*\n\s*(\d{1,2}:\d{2}\s*(?:AM|PM)?(?:\s*\+\d)?)\b",
+        r"\1 \2 \3",
+        normalized,
+    )
+    normalized = re.sub(
+        r"(?im)^(\s*\d{1,2}:\d{2}\s*(?:AM|PM)?\s*[–—-])\s*\n\s*(\d{1,2}:\d{2}\s*(?:AM|PM)?(?:\s*\+\d)?)\b",
+        r"\1 \2",
+        normalized,
+    )
+    lines = normalized.splitlines()
+    if not TIME_RANGE_ANYLINE_RE.search(normalized):
+        return _split_text_blocks(normalized)
+
+    blocks: list[str] = []
+    buf: list[str] = []
+    in_card = False
+
+    def flush() -> None:
+        nonlocal in_card
+        if buf:
+            joined = "\n".join(buf).strip()
+            if joined:
+                blocks.append(joined)
+            buf.clear()
+        in_card = False
+
+    chrome_line_markers = (
+        "prices are currently",
+        "track prices",
+        "other departing flights",
+        "top departing flights",
+        "view more flights",
+        "prices are final",
+        "displayed currencies",
+        "help center",
+        "ranked based on price",
+        "nejlepší lety",
+        "další lety",
+        "sledovat ceny",
+    )
+
+    i = 0
+    while i < len(lines):
+        raw_ln = lines[i]
+        stripped = raw_ln.strip()
+        if not stripped:
+            flush()
+            i += 1
+            continue
+
+        if TIME_RANGE_START_RE.match(stripped):
+            flush()
+            buf.append(stripped)
+            in_card = True
+            i += 1
+            continue
+
+        if in_card and any(m in stripped.lower() for m in chrome_line_markers):
+            flush()
+            buf.append(stripped)
+            i += 1
+            continue
+
+        buf.append(stripped)
+        i += 1
+
+    flush()
+    return blocks
+
+
+def _extract_google_flights_page_context(text: str) -> dict[str, Any]:
+    ctx: dict[str, Any] = {
+        "dep_date": None,
+        "ret_date": None,
+        "total_for_all_pax": False,
+        "pax_count_hint": None,
+        "is_departing_list": "departing flights" in text.lower(),
+    }
+    tm = GF_TRACK_DATES_RE.search(text)
+    if tm:
+        ctx["dep_date"] = tm.group(1)
+        ctx["ret_date"] = tm.group(2)
+    pm = GF_TOTAL_PAX_RE.search(text)
+    if pm:
+        ctx["total_for_all_pax"] = True
+        ctx["pax_count_hint"] = int(pm.group(1))
+    return ctx
+
+
+CZECH_MONTHS = {
+    "ledna": 1,
+    "února": 2,
+    "března": 3,
+    "dubna": 4,
+    "května": 5,
+    "června": 6,
+    "července": 7,
+    "srpna": 8,
+    "září": 9,
+    "října": 10,
+    "listopadu": 11,
+    "prosince": 12,
+}
+SKY_CZ_DATE_RE = re.compile(
+    r"(?i)(\d{1,2})\.\s*(ledna|února|března|dubna|května|června|července|srpna|září|října|listopadu|prosince)\s+(\d{4})"
+)
+SKY_CZ_OPT_RE = re.compile(r"(?m)^(?:[^\n]+\n{1,2})?Možnost letu\s+\d+:")
+SKY_CZ_TOTAL_RE = re.compile(r"(?i)\bcelkem\s+([0-9][0-9\s.,\u00a0]*)\s*(Kč|CZK|EUR|€|GBP|£)\b")
+SKY_CZ_DUR_RE = re.compile(
+    r"(?i)\b(\d{1,2})\s*(?:hod\.?|hodin(?:/y)?|h)\s*(?:(\d{1,2})\s*(?:min\.?|m))?"
+)
+SKY_CZ_OUT_AIR_RE = re.compile(r"(?i)Odchozí let společnosti\s+([^.\n]+)\.")
+SKY_CZ_RET_AIR_RE = re.compile(r"(?i)Přílet letadla společnosti\s+([^.\n]+)\.")
+SKY_CZ_OP_AIR_RE = re.compile(r"(?i)Se společností\s+([^.\n•]+)")
+SKY_CZ_STOPS_COUNT_RE = re.compile(r"(?i)\b(\d)\s*mezipřistání\b")
+
+
+def _extract_czech_date_after(label: str, text: str) -> Optional[str]:
+    m = re.search(rf"(?is){re.escape(label)}\s*[\r\n]+([^\r\n]+)", text)
+    if not m:
+        return None
+    dm = SKY_CZ_DATE_RE.search(m.group(1))
+    if not dm:
+        return None
+    day, month_name, year = int(dm.group(1)), dm.group(2).lower(), int(dm.group(3))
+    month = CZECH_MONTHS.get(month_name)
+    if not month:
+        return None
+    return f"{year:04d}-{month:02d}-{day:02d}"
+
+
+def _parse_skyscanner_cz_full_page(
+    content: str,
+    capture_date: str,
+    import_batch_id: str,
+    search_id: Optional[str],
+    origin_default: str,
+    dest_default: Optional[str],
+    dep_default: Optional[str],
+    ret_default: Optional[str],
+    passenger_signature: str,
+    verification_status: str,
+) -> tuple[list[FlightOffer], int, list[str], list[str]]:
+    """Parse real Czech skyscanner.cz Ctrl+A full-page output cleanly."""
+    dep_page = _extract_czech_date_after("Datum odletu", content) or dep_default
+    ret_page = _extract_czech_date_after("Datum zpátečního letu", content) or ret_default
+    warnings: list[str] = [
+        "Detected Czech Skyscanner.cz full-page paste: extracted flight option cards only (sidebar filters, hotels, and car rentals skipped)."
+    ]
+    unparseable: list[str] = []
+    offers: list[FlightOffer] = []
+
+    starts = [m.start() for m in SKY_CZ_OPT_RE.finditer(content)]
+    if not starts:
+        return [], 0, [], warnings
+
+    # Bound the last card before hotels/car-rental footer so non-flight prices never leak in
+    footer_cut = len(content)
+    for marker in ("Denní kontrola cen", "výhodné nabídky hotelů", "pronájem vozidel", "© Skyscanner"):
+        idx = content.find(marker, starts[-1])
+        if idx != -1 and idx < footer_cut:
+            footer_cut = idx
+
+    chunks: list[str] = []
+    for i, st in enumerate(starts):
+        end = starts[i + 1] if i + 1 < len(starts) else footer_cut
+        chunk = content[st:end].strip()
+        if chunk:
+            chunks.append(chunk)
+
+    for chunk in chunks:
+        # Remove promo banners sitting between cards
+        chunk_clean = chunk.split("Líbí se vám tyto lety?", 1)[0].strip()
+        uncertain: list[str] = []
+
+        # Price: strongly prefer explicit TOTAL ("Celkem ... Kč")
+        price_amt = None
+        currency = None
+        price_scope = PriceScope.UNKNOWN.value
+        tm = SKY_CZ_TOTAL_RE.search(chunk_clean)
+        if tm:
+            price_amt = parse_decimal_safe(tm.group(1))
+            tok = tm.group(2)
+            currency = SYMBOL_TO_ISO.get(tok, tok.upper())
+            price_scope = PriceScope.TOTAL_ITINERARY.value
+        else:
+            price_amt, currency, p_unc = _parse_price(chunk_clean)
+            uncertain.extend(p_unc)
+            price_scope, s_unc = _parse_price_scope(chunk_clean)
+            uncertain.extend(s_unc)
+
+        # Carriers
+        out_m = SKY_CZ_OUT_AIR_RE.search(chunk_clean)
+        ret_m = SKY_CZ_RET_AIR_RE.search(chunk_clean)
+        out_air = out_m.group(1).strip() if out_m else "Unknown"
+        ret_air = ret_m.group(1).strip() if ret_m else "Unknown"
+        if out_air == "Unknown":
+            uncertain.append("outbound_airline")
+        if ret_air == "Unknown":
+            uncertain.append("return_airline")
+
+        op_m = SKY_CZ_OP_AIR_RE.search(chunk_clean)
+        operating = op_m.group(1).strip() if op_m else "Unknown"
+
+        # Leg descriptions (exact Czech sentence structure)
+        leg_lines = [
+            ln.strip()
+            for ln in chunk_clean.splitlines()
+            if ln.strip().startswith(("Přímý let trvající", "Nepřímý let trvající"))
+        ]
+        out_dur: Optional[int] = None
+        ret_dur: Optional[int] = None
+        out_stops: Optional[int] = None
+        ret_stops: Optional[int] = None
+
+        def parse_cz_leg(line: str) -> tuple[Optional[int], Optional[int]]:
+            dm = SKY_CZ_DUR_RE.search(line)
+            dur = (int(dm.group(1)) * 60 + (int(dm.group(2)) if dm.group(2) else 0)) if dm else None
+            if line.lower().startswith("přímý"):
+                stops = 0
+            else:
+                sm = SKY_CZ_STOPS_COUNT_RE.search(line)
+                stops = int(sm.group(1)) if sm else 1
+            return dur, stops
+
+        if len(leg_lines) >= 1:
+            out_dur, out_stops = parse_cz_leg(leg_lines[0])
+        if len(leg_lines) >= 2:
+            ret_dur, ret_stops = parse_cz_leg(leg_lines[1])
+
+        # Override stop counts if visual cards show explicit "N mezipřistání"
+        vis_stops = [int(m.group(1)) for m in SKY_CZ_STOPS_COUNT_RE.finditer(chunk_clean)]
+        if len(vis_stops) >= 1 and (out_stops is None or out_stops > 0):
+            out_stops = vis_stops[0]
+        if len(vis_stops) >= 2 and (ret_stops is None or ret_stops > 0):
+            ret_stops = vis_stops[1]
+
+        total_dur = (out_dur + ret_dur) if (out_dur is not None and ret_dur is not None) else None
+        layover_inc = "YES" if total_dur is not None else "UNKNOWN"
+        if total_dur is None:
+            uncertain.append("total_journey_duration_min")
+
+        # Extract actual IATA codes right after time lines (e.g., "14:45\nPRG" ... "19:30\nIST")
+        iata_hits = re.findall(r"(?m)^\d{1,2}:\d{2}\s*\n(?:\+\d\s*\n)?([A-Z]{3})\s*$", chunk_clean)
+        origin_act = iata_hits[0] if len(iata_hits) >= 1 else origin_default
+        dest_act = iata_hits[1] if len(iata_hits) >= 2 else dest_default
+        if len(iata_hits) < 2:
+            uncertain.append("route_airports (defaulted from search form; verify IST vs SAW)")
+
+        baggage = _parse_baggage(chunk_clean)
+        if baggage == BaggageStatus.UNKNOWN.value:
+            uncertain.append("baggage_info")
+
+        if not dep_page or not ret_page:
+            uncertain.append("dates (defaulted from search form; verify exact departure/return)")
+
+        mismatch, mismatch_reason = _check_airport_mismatch(origin_default, dest_default, origin_act, dest_act)
+        if mismatch:
+            uncertain.append(f"airport_mismatch ({mismatch_reason})")
+
+        if price_amt is None and out_air == "Unknown":
+            unparseable.append(sanitize_text_for_log(chunk_clean, 512))
+            continue
+
+        needs_review = (
+            price_amt is None
+            or currency is None
+            or price_scope == PriceScope.UNKNOWN.value
+            or total_dur is None
+            or mismatch
+            or out_air == "Unknown"
+        )
+        offers.append(
+            FlightOffer(
+                offer_id=f"off_{uuid.uuid4().hex[:12]}",
+                search_id=search_id,
+                import_batch_id=import_batch_id,
+                source_name="Skyscanner",
+                capture_date=capture_date,
+                input_format="text",
+                verification_status=verification_status,
+                origin_requested=origin_default,
+                destination_requested=dest_default,
+                origin_actual=origin_act,
+                destination_actual=dest_act,
+                airport_mismatch=mismatch,
+                airport_mismatch_reason=mismatch_reason,
+                departure_date=dep_page,
+                return_date=ret_page,
+                outbound_airline=out_air,
+                return_airline=ret_air,
+                operating_airline=operating,
+                outbound_flight_numbers=[],
+                return_flight_numbers=[],
+                outbound_duration_min=out_dur,
+                return_duration_min=ret_dur,
+                layover_included=layover_inc,
+                total_journey_duration_min=total_dur,
+                outbound_stops=out_stops,
+                return_stops=ret_stops,
+                baggage_info=baggage,
+                fare_conditions="Unknown",
+                passenger_signature=passenger_signature or "Unknown",
+                price_original=price_amt,
+                currency_original=currency,
+                price_scope=price_scope,
+                freshness=FreshnessStatus.HISTORICAL.value,
+                uncertain_fields=uncertain,
+                needs_review=needs_review,
+                raw_excerpt=sanitize_text_for_log(chunk_clean, max_bytes=2048),
+                imported_at=utc_now_iso(),
+            )
+        )
+
+    return offers, len(chunks), unparseable, warnings
+
+
 def _parse_durations_and_layover(text: str) -> tuple[Optional[int], Optional[int], Optional[int], str, list[str]]:
     uncertain: list[str] = []
+    # Remove layover connection durations like "1 hr AMS" or "50 min BEG" so they are
+    # never mistaken for a return leg duration.
+    cleaned_for_dur = LAYOVER_AIRPORT_DUR_RE.sub(" ", text)
     matches = []
-    for m in DURATION_RE.finditer(text):
+    for m in DURATION_RE.finditer(cleaned_for_dur):
         hrs = int(m.group(1))
         mins = int(m.group(2)) if m.group(2) else 0
         total = hrs * 60 + mins
         if 20 <= total <= 4320:
             matches.append(total)
     if not matches:
-        for m in DURATION_MIN_ONLY_RE.finditer(text):
+        for m in DURATION_MIN_ONLY_RE.finditer(cleaned_for_dur):
             total = int(m.group(1))
             if 20 <= total <= 4320:
                 matches.append(total)
@@ -187,7 +597,7 @@ def _parse_durations_and_layover(text: str) -> tuple[Optional[int], Optional[int
 
 def _parse_stops(text: str) -> tuple[Optional[int], Optional[int], list[str]]:
     stops_found: list[int] = []
-    for m in re.finditer(r"(?i)(non[\s-]?stop|direct|přímý|aktarmasız|\b\d\s*(?:stops?|přestup\w*|aktarma|transfer\w*))", text):
+    for m in re.finditer(r"(?i)(non[\s-]?stop|direct|přímý|bez\s+mezipřistání|aktarmasız|\b\d\s*(?:stops?|přestup\w*|aktarma|transfer\w*))", text):
         token = m.group(1).lower()
         if STOPS_NONSTOP_RE.search(token):
             stops_found.append(0)
@@ -272,7 +682,11 @@ def _parse_single_text_block(
     ret_default: Optional[str],
     passenger_signature: str,
     verification_status: str,
+    page_context: Optional[dict[str, Any]] = None,
 ) -> Optional[FlightOffer]:
+    block = _normalize_google_flights_glued_text(block)
+    ctx = page_context or {}
+    is_gf_card = source_name == "Google Flights" and _is_google_flights_card(block)
     uncertain: list[str] = []
 
     price_amt, currency, price_unc = _parse_price(block)
@@ -291,8 +705,15 @@ def _parse_single_text_block(
     if not has_signal:
         return None
 
-    out_air = airlines[0] if airlines else "Unknown"
-    ret_air = airlines[1] if len(airlines) >= 2 else (airlines[0] if airlines and ("round" in block.lower() or "return" in block.lower()) else "Unknown")
+    # On Google Flights departing-flight cards, comma-separated carriers like
+    # "Austrian, Turkish Airlines" belong to the outbound leg, NOT out + return.
+    if is_gf_card and airlines:
+        out_air = ", ".join(dict.fromkeys(airlines))
+        ret_air = "Unknown"
+        uncertain.append("return_airline (Google Flights departing list shows outbound carrier only)")
+    else:
+        out_air = airlines[0] if airlines else "Unknown"
+        ret_air = airlines[1] if len(airlines) >= 2 else (airlines[0] if airlines and ("round" in block.lower() or "return" in block.lower()) else "Unknown")
     if out_air == "Unknown":
         uncertain.append("outbound_airline")
     if ret_air == "Unknown":
@@ -308,15 +729,28 @@ def _parse_single_text_block(
     if not route_matches:
         uncertain.append("route_airports (defaulted from search form; verify actual IATA codes e.g. IST vs SAW)")
 
-    dep_date = dates[0] if dates else dep_default
-    ret_date = dates[1] if len(dates) >= 2 else ret_default
-    if not dates:
+    if dates:
+        dep_date = dates[0]
+        ret_date = dates[1] if len(dates) >= 2 else (ctx.get("ret_date") or ret_default)
+    elif ctx.get("dep_date"):
+        dep_date = ctx["dep_date"]
+        ret_date = ctx.get("ret_date") or ret_default
+    else:
+        dep_date = dep_default
+        ret_date = ret_default
         uncertain.append("dates (defaulted from search form; verify exact departure/return)")
 
     price_scope, scope_unc = _parse_price_scope(block)
+    if price_scope == PriceScope.UNKNOWN.value and ctx.get("total_for_all_pax"):
+        price_scope = PriceScope.TOTAL_ITINERARY.value
+        scope_unc = []
+        pax_n = ctx.get("pax_count_hint")
+        uncertain.append(f"price_scope (inferred TOTAL_ITINERARY from page header: for {pax_n} passengers; confirm)")
     uncertain.extend(scope_unc)
 
     out_dur, ret_dur, total_dur, layover_inc, dur_unc = _parse_durations_and_layover(block)
+    if is_gf_card and out_dur is not None and ret_dur is None:
+        layover_inc = "YES"  # Google Flights leg duration already includes shown layovers
     uncertain.extend(dur_unc)
 
     out_stops, ret_stops, stops_unc = _parse_stops(block)
@@ -656,18 +1090,46 @@ def parse_smart_import(
                 unparseable.append(sanitize_text_for_log(blk, 512))
 
     else:
-        blocks = _split_text_blocks(content)
-        candidates = len(blocks)
-        for blk in blocks:
-            offer = _parse_single_text_block(
-                blk, source_detected, "text", capture_date, import_batch_id,
-                search_id, origin_default, dest_default, dep_default, ret_default,
+        if source_detected == "Skyscanner" and "Možnost letu " in content:
+            sc_offers, sc_candidates, sc_unparseable, sc_warnings = _parse_skyscanner_cz_full_page(
+                content, capture_date, import_batch_id, search_id,
+                origin_default, dest_default, dep_default, ret_default,
                 passenger_signature, verification_status,
             )
-            if offer:
-                offers.append(offer)
-            else:
-                unparseable.append(sanitize_text_for_log(blk, 512))
+            offers.extend(sc_offers)
+            candidates = sc_candidates
+            unparseable.extend(sc_unparseable)
+            warnings.extend(sc_warnings)
+        else:
+            page_context = _extract_google_flights_page_context(content) if source_detected == "Google Flights" else None
+            raw_blocks = (
+                _split_google_flights_blocks(content)
+                if source_detected == "Google Flights"
+                else _split_text_blocks(content)
+            )
+            filtered_blocks: list[str] = []
+            skipped_chrome = 0
+            for blk in raw_blocks:
+                if source_detected == "Google Flights" and _is_page_chrome_block(blk):
+                    skipped_chrome += 1
+                    continue
+                filtered_blocks.append(blk)
+            if skipped_chrome > 0:
+                warnings.append(
+                    f"Detected full-page Google Flights paste: skipped {skipped_chrome} non-offer header/footer/promo section(s)."
+                )
+            candidates = len(filtered_blocks)
+            for blk in filtered_blocks:
+                offer = _parse_single_text_block(
+                    blk, source_detected, "text", capture_date, import_batch_id,
+                    search_id, origin_default, dest_default, dep_default, ret_default,
+                    passenger_signature, verification_status,
+                    page_context=page_context,
+                )
+                if offer:
+                    offers.append(offer)
+                else:
+                    unparseable.append(sanitize_text_for_log(blk, 512))
 
     needs_review_count = sum(1 for o in offers if o.needs_review)
     if unparseable:

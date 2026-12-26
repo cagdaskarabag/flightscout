@@ -10,6 +10,12 @@
     csrfToken: "",
     activeSearch: null,
     defaults: null,
+    autoPollTimer: null,
+    lastAutoActive: false,
+    originalTitle: document.title,
+    titleFlashTimer: null,
+    lastAlertSignature: "",
+    activeDesktopNotif: null,
   };
 
   function el(tag, attrs, children) {
@@ -53,6 +59,156 @@
 
   function setStatus(text) {
     document.getElementById("statusBadge").textContent = text;
+  }
+
+  function updateDesktopAlertsButton() {
+    const btn = document.getElementById("enableAlertsBtn");
+    if (!btn) return;
+    if (!("Notification" in window)) {
+      btn.textContent = "Desktop Alerts Unavailable";
+      btn.disabled = true;
+      return;
+    }
+    if (Notification.permission === "granted") {
+      btn.textContent = "Desktop Alerts: Enabled";
+      btn.className = "btn btn-secondary btn-sm";
+    } else if (Notification.permission === "denied") {
+      btn.textContent = "Desktop Alerts: Blocked in Browser";
+      btn.className = "btn btn-secondary btn-sm";
+    } else {
+      btn.textContent = "Enable Desktop Alerts";
+      btn.className = "btn btn-secondary btn-sm";
+    }
+  }
+
+  async function requestDesktopPermission(showFeedback = false) {
+    if (!("Notification" in window)) return;
+    if (Notification.permission === "default") {
+      try {
+        await Notification.requestPermission();
+      } catch {
+        // ignore
+      }
+    }
+    updateDesktopAlertsButton();
+    if (showFeedback) {
+      if (Notification.permission === "granted") {
+        showBanner("Desktop notifications enabled. You will receive system popups even while browsing inside Chrome.", "ok");
+      } else if (Notification.permission === "denied") {
+        showBanner("Desktop notifications are blocked by your browser settings; Flight Scout will still show sticky popups, sound chimes, and flashing tab titles.", "warn");
+      }
+    }
+  }
+
+  function stopTitleFlash() {
+    if (state.titleFlashTimer) {
+      window.clearInterval(state.titleFlashTimer);
+      state.titleFlashTimer = null;
+    }
+    document.title = state.originalTitle;
+  }
+
+  function startTitleFlash(alertTitle) {
+    stopTitleFlash();
+    let showAlert = true;
+    document.title = alertTitle;
+    state.titleFlashTimer = window.setInterval(() => {
+      showAlert = !showAlert;
+      document.title = showAlert ? alertTitle : state.originalTitle;
+    }, 900);
+  }
+
+  function playAlertSound(kind) {
+    const chk = document.getElementById("soundAlertsCheck");
+    if (chk && !chk.checked) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    try {
+      const ctx = new Ctx();
+      const notes =
+        kind === "captcha" || kind === "failed"
+          ? [880, 660, 523.25]
+          : kind === "consent"
+          ? [587.33, 880]
+          : [523.25, 659.25];
+      let t = ctx.currentTime + 0.02;
+      for (const freq of notes) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = kind === "captcha" ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.24);
+        t += 0.22;
+      }
+      window.setTimeout(() => {
+        try { ctx.close(); } catch {}
+      }, 1500);
+    } catch {
+      // Ignore Web Audio autoplay blocks cleanly
+    }
+  }
+
+  function hideStickyNotification() {
+    const box = document.getElementById("stickyNotification");
+    if (box) box.hidden = true;
+    stopTitleFlash();
+  }
+
+  function triggerAttentionAlert(kind, title, body, tabPrefix, blockedSource = null, isActive = true) {
+    const box = document.getElementById("stickyNotification");
+    if (box) {
+      box.className = `sticky-notify sticky-notify-${kind}`;
+      document.getElementById("stickyNotifyTitle").textContent = title;
+      document.getElementById("stickyNotifyBody").textContent = body;
+      const canActInBrowser = isActive && (kind === "consent" || kind === "captcha");
+      const contBtn = document.getElementById("stickyNotifyContinueBtn");
+      const skipProvBtn = document.getElementById("stickyNotifySkipProviderBtn");
+      const skipBtn = document.getElementById("stickyNotifySkipBtn");
+      contBtn.hidden = !canActInBrowser;
+      contBtn.textContent = kind === "captcha" ? "I Solved CAPTCHA — Continue" : "Capture & Continue";
+      skipBtn.hidden = !canActInBrowser;
+      if (skipProvBtn) {
+        skipProvBtn.hidden = !(canActInBrowser && blockedSource);
+        skipProvBtn.textContent = blockedSource ? `Skip ${blockedSource} & Continue` : "Skip Provider & Continue";
+      }
+      box.hidden = false;
+    }
+
+    if (kind === "captcha" || kind === "consent" || kind === "failed") {
+      startTitleFlash(tabPrefix || title);
+    } else {
+      stopTitleFlash();
+    }
+
+    playAlertSound(kind);
+
+    if ("Notification" in window && Notification.permission === "granted") {
+      try {
+        if (state.activeDesktopNotif) {
+          state.activeDesktopNotif.close();
+        }
+        const n = new Notification(title, {
+          body,
+          requireInteraction: kind === "captcha" || kind === "consent" || kind === "failed",
+          tag: "flight-scout-auto-run",
+        });
+        n.onclick = () => {
+          try { window.focus(); } catch {}
+          const card = document.getElementById("autoRunCard");
+          if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+          n.close();
+        };
+        state.activeDesktopNotif = n;
+      } catch {
+        // ignore
+      }
+    }
   }
 
   async function apiFetch(url, options = {}) {
@@ -114,7 +270,15 @@
     clear(container);
     for (const batch of detail.batches || []) {
       const card = el("div", { className: "card" }, [
-        el("h3", { textContent: `${batch.label} — ${batch.covered_combinations} unique date pair(s)` }),
+        el("div", { className: "link-item-header" }, [
+          el("h3", { textContent: `${batch.label} — ${batch.covered_combinations} unique date pair(s)` }),
+          el("button", {
+            type: "button",
+            className: "btn btn-secondary btn-sm",
+            textContent: "Run Only This Batch",
+            onClick: () => startAutoRun(detail.search_id, batch.batch_id, null),
+          }),
+        ]),
         el("p", { className: "hint", textContent: batch.description }),
       ]);
       for (const lnk of batch.links || []) {
@@ -422,6 +586,9 @@
       showBanner(`Failed to initialize local app: ${err.message}`, "error");
     }
 
+    setupAirportAutocomplete("origin", "originSuggestions", false);
+    setupAirportAutocomplete("destinations", "destSuggestions", true);
+
     document.querySelectorAll(".tab-btn").forEach((b) => {
       b.addEventListener("click", () => switchTab(b.dataset.tab));
     });
@@ -453,8 +620,10 @@
           body: JSON.stringify(payload),
         });
         renderSearchDetail(detail);
+        document.getElementById("origin").value = detail.origin;
+        document.getElementById("destinations").value = (detail.destinations || []).join(", ");
         setStatus("Search Plan Saved");
-        showBanner(`Created ${detail.batches.length} prioritized batch(es). Theoretical: ${detail.theoretical_combinations}, Link-represented: ${detail.link_represented_combinations}.`, "ok");
+        showBanner(`Created ${detail.batches.length} prioritized batch(es) for ${detail.origin} → ${(detail.destinations || []).join(", ")}. Theoretical: ${detail.theoretical_combinations}, Link-represented: ${detail.link_represented_combinations}.`, "ok");
       } catch (err) {
         showBanner(`Search error: ${err.message}`, "error");
       }
@@ -561,6 +730,548 @@
         showBanner(`Manual FX error: ${err.message}`, "error");
       }
     });
+    // --- Visible Playwright Auto-Run controls ---
+    updateDesktopAlertsButton();
+    document.getElementById("enableAlertsBtn").addEventListener("click", () => requestDesktopPermission(true));
+    document.getElementById("stickyNotifyCloseBtn").addEventListener("click", hideStickyNotification);
+    document.getElementById("stickyNotifyJumpBtn").addEventListener("click", () => {
+      switchTab("search");
+      const card = document.getElementById("autoRunCard");
+      if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    async function handleResumeCapture() {
+      hideStickyNotification();
+      try {
+        const st = await apiFetch("/api/auto/resume", { method: "POST" });
+        renderAutoStatus(st);
+      } catch (err) {
+        showBanner(`Could not resume: ${err.message}`, "error");
+      }
+    }
+
+    async function handleSkipLink() {
+      hideStickyNotification();
+      try {
+        const st = await apiFetch("/api/auto/skip", { method: "POST" });
+        renderAutoStatus(st);
+      } catch (err) {
+        showBanner(`Could not skip: ${err.message}`, "error");
+      }
+    }
+
+    async function handleSkipProvider() {
+      hideStickyNotification();
+      try {
+        const st = await apiFetch("/api/auto/skip-provider", { method: "POST" });
+        renderAutoStatus(st);
+      } catch (err) {
+        showBanner(`Could not skip provider: ${err.message}`, "error");
+      }
+    }
+
+    function handleRestartWithoutBlocked() {
+      if (!state.activeSearch) {
+        showBanner("Create or load a search plan first.", "warn");
+        return;
+      }
+      const skipList = state.lastBlockedSource ? [state.lastBlockedSource] : [];
+      startAutoRun(state.activeSearch.search_id, null, null, skipList);
+    }
+
+    document.getElementById("stickyNotifyContinueBtn").addEventListener("click", handleResumeCapture);
+    document.getElementById("stickyNotifySkipBtn").addEventListener("click", handleSkipLink);
+    const stickySkipProvBtn = document.getElementById("stickyNotifySkipProviderBtn");
+    if (stickySkipProvBtn) stickySkipProvBtn.addEventListener("click", handleSkipProvider);
+
+    window.addEventListener("focus", () => {
+      if (state.titleFlashTimer) stopTitleFlash();
+    });
+
+    document.getElementById("autoRunNextBtn").addEventListener("click", () => {
+      if (!state.activeSearch) {
+        showBanner("Create or load a search plan first.", "warn");
+        return;
+      }
+      startAutoRun(state.activeSearch.search_id, null, null, []);
+    });
+    document.getElementById("autoResumeBtn").addEventListener("click", handleResumeCapture);
+    document.getElementById("autoSkipBtn").addEventListener("click", handleSkipLink);
+    const autoSkipProvBtn = document.getElementById("autoSkipProviderBtn");
+    if (autoSkipProvBtn) autoSkipProvBtn.addEventListener("click", handleSkipProvider);
+
+    document.getElementById("alertResumeBtn").addEventListener("click", handleResumeCapture);
+    document.getElementById("alertSkipLinkBtn").addEventListener("click", handleSkipLink);
+    document.getElementById("alertSkipProviderBtn").addEventListener("click", handleSkipProvider);
+    document.getElementById("alertResumeWithoutBlockedBtn").addEventListener("click", handleRestartWithoutBlocked);
+
+    document.getElementById("autoStopBtn").addEventListener("click", async () => {
+      hideStickyNotification();
+      try {
+        const st = await apiFetch("/api/auto/stop", { method: "POST" });
+        renderAutoStatus(st);
+      } catch (err) {
+        showBanner(`Could not stop: ${err.message}`, "error");
+      }
+    });
+    document.getElementById("autoViewResultsBtn").addEventListener("click", () => switchTab("results"));
+
+    // --- Browser Account & Login Assistant controls ---
+    async function updateLoginStatus() {
+      try {
+        const res = await apiFetch("/api/browser/login-status");
+        const statusEl = document.getElementById("loginBrowserStatusText");
+        const closeBtn = document.getElementById("closeLoginBrowserBtn");
+        const engineEl = document.getElementById("browserEngineHint");
+        if (engineEl && res.browser) {
+          engineEl.hidden = false;
+          if (res.browser.is_branded) {
+            engineEl.textContent = `Detected browser: ${res.browser.name} (${res.browser.path || "system"}) — Google Account & site logins supported without automated test flags.`;
+          } else {
+            engineEl.textContent = `Detected browser: ${res.browser.name}. Opens without test flags for login, though Google Account sign-in may still reject unbranded Chromium unless Google Chrome is installed (Google Flights searches & cookie consent work even without signing in; Skyscanner, KAYAK, Kiwi & Expedia logins work directly).`;
+          }
+        }
+        if (!statusEl || !closeBtn) return;
+        if (res.active) {
+          statusEl.hidden = false;
+          statusEl.textContent = `Browser Login Active (${res.url || "Opened"}) — Accept cookies / sign in, then click Close Login Browser when done.`;
+          closeBtn.hidden = false;
+        } else {
+          statusEl.hidden = true;
+          closeBtn.hidden = true;
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    async function openLoginSite(url, label) {
+      try {
+        await apiFetch("/api/browser/open-login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url }),
+        });
+        showBanner(`Opened ${label} in persistent browser. Log in once; session cookies will be saved.`, "ok");
+        await updateLoginStatus();
+      } catch (err) {
+        showBanner(`Could not open login browser: ${err.message}`, "error");
+      }
+    }
+
+    const PROVIDER_LOGIN_URLS = {
+      "Google Flights": "https://www.google.com/travel/flights?hl=en",
+      "Skyscanner": "https://www.skyscanner.cz",
+      "KAYAK": "https://www.kayak.com",
+      "Kiwi": "https://www.kiwi.com/en/",
+      "Expedia": "https://www.expedia.com/Flights",
+    };
+
+    document.getElementById("openLoginAllBtn").addEventListener("click", async () => {
+      const selected = Array.from(document.querySelectorAll(".source-checks input:checked"))
+        .map((el) => PROVIDER_LOGIN_URLS[el.value])
+        .filter(Boolean);
+      const urls = selected.length ? selected : Object.values(PROVIDER_LOGIN_URLS);
+      try {
+        await apiFetch("/api/browser/open-login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: urls[0], urls }),
+        });
+        showBanner(`Opened ${urls.length} provider tab(s) in 1 browser window. Accept cookies / sign in at your own pace, then close when finished.`, "ok");
+        await updateLoginStatus();
+      } catch (err) {
+        showBanner(`Could not open login browser: ${err.message}`, "error");
+      }
+    });
+
+    document.getElementById("openLoginGoogleBtn").addEventListener("click", () =>
+      openLoginSite("https://www.google.com/travel/flights?hl=en", "Google Flights")
+    );
+    document.getElementById("openLoginSkyscannerBtn").addEventListener("click", () =>
+      openLoginSite("https://www.skyscanner.cz", "Skyscanner")
+    );
+    document.getElementById("openLoginKayakBtn").addEventListener("click", () =>
+      openLoginSite("https://www.kayak.com", "KAYAK")
+    );
+    document.getElementById("openLoginKiwiBtn").addEventListener("click", () =>
+      openLoginSite("https://www.kiwi.com/en/", "Kiwi")
+    );
+    document.getElementById("openLoginExpediaBtn").addEventListener("click", () =>
+      openLoginSite("https://www.expedia.com/Flights", "Expedia")
+    );
+
+    document.getElementById("closeLoginBrowserBtn").addEventListener("click", async () => {
+      try {
+        await apiFetch("/api/browser/close-login", { method: "POST" });
+        showBanner("Closed login browser session. Saved cookies will be used for parallel runs.", "ok");
+        await updateLoginStatus();
+      } catch (err) {
+        showBanner(`Could not close login browser: ${err.message}`, "error");
+      }
+    });
+
+    window.setInterval(updateLoginStatus, 3000);
+    updateLoginStatus();
+
+    const termBar = document.getElementById("terminateConfirmBar");
+    document.getElementById("terminateAppBtn").addEventListener("click", () => {
+      termBar.hidden = false;
+    });
+    document.getElementById("terminateConfirmCancelBtn").addEventListener("click", () => {
+      termBar.hidden = true;
+    });
+    document.getElementById("terminateConfirmYesBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("terminateConfirmYesBtn");
+      if (!state.csrfToken) {
+        termBar.hidden = true;
+        showBanner(
+          "Could not reach an active session (likely a stale server process after reinstalling). Run in terminal: pkill -f 'uvicorn app.main:app' && ./start.sh",
+          "warn"
+        );
+        return;
+      }
+      btn.disabled = true;
+      try {
+        const res = await apiFetch("/api/shutdown", { method: "POST" });
+        if (state.autoPollTimer) {
+          window.clearInterval(state.autoPollTimer);
+          state.autoPollTimer = null;
+        }
+        termBar.hidden = true;
+        const badge = document.getElementById("statusBadge");
+        badge.textContent = "Terminated";
+        badge.className = "status-pill status-stopped";
+        document.getElementById("terminateAppBtn").disabled = true;
+        showBanner(
+          `Flight Scout server (PID ${res.pid}) is shutting down cleanly. You can close this tab now and run ./start.sh anytime to start it again.`,
+          "ok"
+        );
+      } catch (err) {
+        btn.disabled = false;
+        showBanner(`Could not terminate server: ${err.message}`, "error");
+      }
+    });
+
+    // Check if a background auto-run is already active on load
+    apiFetch("/api/auto/status")
+      .then((st) => {
+        if (st && (st.active || (st.results && st.results.length > 0))) {
+          renderAutoStatus(st);
+          if (st.active) startAutoPolling();
+        }
+      })
+      .catch(() => {});
+  }
+
+  function maybeNotifyTransition(st) {
+    if (!st) return;
+    const sig = `${st.state}|${st.active ? 1 : 0}|${st.human_reason || ""}|${st.completed_links || 0}|${st.captcha_skipped_links || 0}|${st.failed_links || 0}`;
+    if (st.state === "LOADING" || st.state === "STARTING" || st.state === "IDLE") {
+      if (state.lastAlertSignature && !state.lastAlertSignature.startsWith("LOADING")) {
+        hideStickyNotification();
+      }
+      state.lastAlertSignature = sig;
+      return;
+    }
+    if (sig === state.lastAlertSignature) return;
+    state.lastAlertSignature = sig;
+
+    const blockedSrc = st.blocked_source || (st.current_link && st.current_link.source) || null;
+    if (st.state === "STOPPED_CAPTCHA") {
+      triggerAttentionAlert(
+        "captcha",
+        st.active ? "CAPTCHA Paused — Browser Still Open" : "CAPTCHA Detected — Flight Scout Stopped",
+        st.human_reason || st.message || "CAPTCHA detected. Skip this provider or solve it in Chrome.",
+        "⚠ CAPTCHA PAUSED — Flight Scout",
+        blockedSrc,
+        Boolean(st.active)
+      );
+    } else if (st.state === "WAITING_FOR_HUMAN") {
+      triggerAttentionAlert(
+        "consent",
+        "Action Needed in Chrome Window",
+        st.human_reason || st.message || "Please accept cookies or finish action in Chrome, then click Capture & Continue.",
+        "🍪 ACTION NEEDED — Flight Scout",
+        blockedSrc,
+        Boolean(st.active)
+      );
+    } else if (st.state === "COMPLETED" && state.lastAutoActive) {
+      triggerAttentionAlert(
+        "completed",
+        "Auto-Run Finished",
+        st.message || `Imported ${st.total_offers_imported || 0} offer(s).`,
+        state.originalTitle,
+        null,
+        false
+      );
+    } else if (st.state === "FAILED") {
+      triggerAttentionAlert(
+        "failed",
+        "Auto-Run Error",
+        st.message || "Browser runner failed.",
+        "⚠ ERROR — Flight Scout",
+        null,
+        false
+      );
+    }
+  }
+
+  function renderAutoStatus(st) {
+    const card = document.getElementById("autoRunCard");
+    if (!st) return;
+    card.hidden = false;
+    const badge = document.getElementById("autoRunStateBadge");
+    badge.textContent = st.state;
+    badge.className = "badge " + (
+      st.state === "WAITING_FOR_HUMAN" ? "badge-warn" :
+      st.state === "COMPLETED" ? "badge-ok" :
+      (st.state === "FAILED" || st.state === "STOPPED_CAPTCHA") ? "badge-danger" : ""
+    );
+
+    const blockedSrc = st.blocked_source || (st.current_link && st.current_link.source) || (
+      (st.results || []).slice().reverse().find((r) => r.status === "CAPTCHA_STOPPED")?.source
+    ) || null;
+    if (blockedSrc) state.lastBlockedSource = blockedSrc;
+
+    document.getElementById("autoRunMessage").textContent = st.message || "";
+    setStatus(
+      st.state === "STOPPED_CAPTCHA" && st.active ? "Paused (CAPTCHA)" :
+      st.active ? `Auto-Run: ${st.state}` :
+      st.state === "STOPPED_CAPTCHA" ? "Stopped (CAPTCHA)" :
+      "Ready (Localhost Only)"
+    );
+
+    const alertBox = document.getElementById("autoRunAlert");
+    const alertTitle = document.getElementById("autoRunAlertTitle");
+    const isHumanPause = st.state === "WAITING_FOR_HUMAN" || st.state === "STOPPED_CAPTCHA";
+    if (isHumanPause && (st.human_reason || st.message)) {
+      alertBox.hidden = false;
+      alertBox.className = st.state === "STOPPED_CAPTCHA" ? "review-box review-box-danger" : "review-box";
+      alertTitle.textContent =
+        st.state === "STOPPED_CAPTCHA"
+          ? (st.active ? "CAPTCHA Detected — Paused (Chrome is Still Open)" : "CAPTCHA / Bot Block Detected — Automation Stopped")
+          : "Action needed in the browser window";
+      document.getElementById("autoRunAlertReason").textContent = st.human_reason || st.message;
+
+      const alertResumeBtn = document.getElementById("alertResumeBtn");
+      const alertSkipProvBtn = document.getElementById("alertSkipProviderBtn");
+      const alertSkipLinkBtn = document.getElementById("alertSkipLinkBtn");
+      const alertRestartBtn = document.getElementById("alertResumeWithoutBlockedBtn");
+      alertResumeBtn.hidden = !st.active;
+      alertResumeBtn.textContent = st.state === "STOPPED_CAPTCHA" ? "I Solved CAPTCHA — Continue" : "Capture & Continue";
+      alertSkipProvBtn.hidden = !(st.active && blockedSrc);
+      alertSkipProvBtn.textContent = blockedSrc ? `Skip ${blockedSrc} & Continue Others` : "Skip Provider & Continue";
+      alertSkipLinkBtn.hidden = !st.active;
+      alertRestartBtn.hidden = st.active || st.state !== "STOPPED_CAPTCHA";
+      alertRestartBtn.textContent = blockedSrc ? `Skip ${blockedSrc} & Run Remaining Links` : "Skip Blocked & Run Remaining Links";
+    } else {
+      alertBox.hidden = true;
+    }
+
+    const doneCount = (st.completed_links || 0) + (st.skipped_links || 0) + (st.failed_links || 0);
+    const pct = st.total_links > 0 ? Math.min(100, Math.round((doneCount / st.total_links) * 100)) : 0;
+    document.getElementById("autoRunProgressBar").style.width = `${pct}%`;
+
+    renderKpis(document.getElementById("autoRunStats"), [
+      ["Progress (All Batches)", `${doneCount} / ${st.total_links || 0}`],
+      ["Offers Imported", st.total_offers_imported || 0],
+      ["CAPTCHA Stops / Skips", st.captcha_skipped_links || 0],
+      ["Other Skip / Failed", `${Math.max(0, (st.skipped_links || 0) - (st.captcha_skipped_links || 0))} / ${st.failed_links || 0}`],
+    ]);
+
+    const resumeBtn = document.getElementById("autoResumeBtn");
+    const skipProvBtn = document.getElementById("autoSkipProviderBtn");
+    resumeBtn.hidden = !(st.active && isHumanPause);
+    resumeBtn.textContent = st.state === "STOPPED_CAPTCHA" ? "I Solved CAPTCHA — Continue" : "Capture & Continue";
+    if (skipProvBtn) {
+      skipProvBtn.hidden = !(st.active && isHumanPause && blockedSrc);
+      skipProvBtn.textContent = blockedSrc ? `Skip ${blockedSrc} & Continue` : "Skip Provider & Continue";
+    }
+    document.getElementById("autoSkipBtn").hidden = !st.active;
+    document.getElementById("autoStopBtn").hidden = !st.active;
+    document.getElementById("autoViewResultsBtn").hidden = st.active || (st.total_offers_imported || 0) === 0;
+
+    maybeNotifyTransition(st);
+
+    const resArea = document.getElementById("autoRunResults");
+    clear(resArea);
+    if (st.results && st.results.length > 0) {
+      const tbl = el("table", { className: "data-table" }, [
+        el("thead", null, [
+          el("tr", null, [
+            el("th", { textContent: "Source" }),
+            el("th", { textContent: "Route / Dates" }),
+            el("th", { textContent: "Status" }),
+            el("th", { textContent: "Offers" }),
+            el("th", { textContent: "Notes" }),
+          ]),
+        ]),
+      ]);
+      const tbody = el("tbody");
+      for (const r of st.results) {
+        tbody.appendChild(
+          el("tr", null, [
+            el("td", { textContent: r.source || "" }),
+            el("td", { textContent: `${r.route || ""} ${r.dates || ""}`.trim() }),
+            el("td", { textContent: r.status || "" }),
+            el("td", { textContent: String(r.offers_parsed ?? 0) }),
+            el("td", { textContent: r.reason || (r.needs_review ? `${r.needs_review} need review` : "OK") }),
+          ])
+        );
+      }
+      tbl.appendChild(tbody);
+      resArea.appendChild(el("div", { className: "table-scroll" }, [tbl]));
+    }
+  }
+
+  function startAutoPolling() {
+    if (state.autoPollTimer) return;
+    state.autoPollTimer = window.setInterval(async () => {
+      try {
+        const st = await apiFetch("/api/auto/status");
+        renderAutoStatus(st);
+        if (!st.active) {
+          window.clearInterval(state.autoPollTimer);
+          state.autoPollTimer = null;
+          if (state.lastAutoActive && state.activeSearch) {
+            const refreshed = await apiFetch(`/api/searches/${encodeURIComponent(state.activeSearch.search_id)}`);
+            renderSearchDetail(refreshed);
+          }
+          if (st.state === "STOPPED_CAPTCHA") {
+            showBanner(st.message || "CAPTCHA detected — Auto-Run stopped immediately.", "error");
+          } else if (st.state === "COMPLETED") {
+            showBanner(
+              `Auto-Run finished: imported ${st.total_offers_imported} offer(s), CAPTCHA count: ${st.captcha_skipped_links || 0}. Click 'View Compare & Rankings'.`,
+              "ok"
+            );
+          } else if (st.state === "FAILED") {
+            showBanner(st.message || "Auto-Run failed.", "error");
+          }
+        }
+        state.lastAutoActive = Boolean(st.active);
+      } catch {
+        // Ignore transient poll errors while server shuts down
+      }
+    }, 1000);
+  }
+
+  function setupAirportAutocomplete(inputId, listId, multiComma) {
+    const input = document.getElementById(inputId);
+    const list = document.getElementById(listId);
+    if (!input || !list) return;
+    let timer = null;
+
+    function getActiveToken() {
+      const val = input.value || "";
+      if (!multiComma) return val.trim();
+      const parts = val.split(",");
+      return parts[parts.length - 1].trim();
+    }
+
+    function applyChoice(iata) {
+      if (!multiComma) {
+        input.value = iata;
+      } else {
+        const parts = (input.value || "").split(",").map((s) => s.trim()).filter(Boolean);
+        if (parts.length === 0) {
+          input.value = iata;
+        } else {
+          // Replace the last token being typed
+          const rawEndsWithComma = (input.value || "").trim().endsWith(",");
+          if (rawEndsWithComma) parts.push(iata);
+          else parts[parts.length - 1] = iata;
+          // Deduplicate while keeping order
+          const seen = new Set();
+          const uniq = [];
+          for (const p of parts) {
+            const key = p.toUpperCase();
+            if (!seen.has(key)) {
+              seen.add(key);
+              uniq.push(p);
+            }
+          }
+          input.value = uniq.join(", ");
+        }
+      }
+      list.hidden = true;
+      clear(list);
+    }
+
+    async function fetchSuggestions() {
+      const token = getActiveToken();
+      try {
+        const data = await apiFetch(`/api/airports?q=${encodeURIComponent(token)}&limit=8`);
+        const rows = (data && data.results) || [];
+        clear(list);
+        if (!rows.length) {
+          list.hidden = true;
+          return;
+        }
+        for (const r of rows) {
+          const btn = el("button", {
+            type: "button",
+            className: "suggestion-item",
+            role: "option",
+            onMouseDown: (ev) => {
+              ev.preventDefault();
+              applyChoice(r.iata);
+            },
+          }, [
+            el("span", { className: "suggestion-primary", textContent: `${r.iata} — ${r.city}, ${r.country}` }),
+            el("span", { className: "suggestion-sub", textContent: r.airport_name }),
+          ]);
+          list.appendChild(btn);
+        }
+        list.hidden = false;
+      } catch {
+        list.hidden = true;
+      }
+    }
+
+    input.addEventListener("input", () => {
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(fetchSuggestions, 120);
+    });
+    input.addEventListener("focus", fetchSuggestions);
+    input.addEventListener("blur", () => {
+      window.setTimeout(() => { list.hidden = true; }, 160);
+    });
+  }
+
+  async function startAutoRun(searchId, batchId, maxLinks, skipSources = []) {
+    try {
+      await requestDesktopPermission(false);
+      hideStickyNotification();
+      state.lastAlertSignature = "";
+      const pacingEl = document.getElementById("autoRunPacing");
+      const pacingMode = pacingEl ? pacingEl.value : "slow";
+      const stopChk = document.getElementById("stopOnCaptchaCheck");
+      const stopOnCaptcha = stopChk ? Boolean(stopChk.checked) : true;
+      const payload = {
+        search_id: searchId,
+        run_all_batches: !batchId,
+        pacing_mode: pacingMode,
+        stop_on_captcha: stopOnCaptcha,
+      };
+      if (batchId) payload.batch_id = batchId;
+      if (maxLinks) payload.max_links = maxLinks;
+      if (skipSources && skipSources.length > 0) payload.skip_sources = skipSources;
+      const st = await apiFetch("/api/auto/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      state.lastAutoActive = true;
+      renderAutoStatus(st);
+      startAutoPolling();
+      const skipNote = skipSources && skipSources.length ? `, skipping ${skipSources.join(", ")}` : "";
+      showBanner(
+        `Visible browser started across ${st.total_links} link(s) with slow per-site pacing (${Math.round(st.delay_min_s || 90)}–${Math.round(st.delay_max_s || 180)}s/provider${stopOnCaptcha ? ", pauses on CAPTCHA" : ""}${skipNote}).`,
+        "info"
+      );
+    } catch (err) {
+      showBanner(`Auto-Run could not start: ${err.message}`, "error");
+    }
   }
 
   init();

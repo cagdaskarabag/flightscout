@@ -1,0 +1,137 @@
+# Flight Scout Option A — Local Verification Report
+generated_at_utc: 2026-12-25T20:32:11+00:00
+project_root: /home/cagdas/Downloads/flight-scout
+
+## Summary
+- [PASS] Script kurulum.sh: bash -n rc=0, executable=True
+- [PASS] Script start.sh: bash -n rc=0, executable=True
+- [PASS] Python Dependencies: All required packages importable
+- [PASS] Offline Tests (pytest): exit=0 in 0.38s
+- [PASS] Live CNB FX Fetch: HTTP 200, 31 currencies, rate_date=2026-12-23
+- [PASS] Live ECB FX Fetch: HTTP 200, 30 currencies, rate_date=2026-12-24
+- [PASS] GET / + Security Headers: HTTP 200, CSP/headers=OK
+- [PASS] GET /api/bootstrap: HTTP 200, csrf=True
+- [PASS] Security: Bad Host Rejected: HTTP 403 (expected 403)
+- [PASS] Security: Bad Origin Rejected: HTTP 403 (expected 403)
+- [PASS] Security: Missing CSRF Rejected: HTTP 403 (expected 403)
+- [PASS] Isolated Temp-DB E2E Pipeline: theo=150, fixtures_parsed=10, ranking=OK
+- [SKIP] Real-World Capture Files: No ./real_captures/ folder yet
+- [PASS] Existing SQLite DB Audit: journal_mode=wal, perms=0o600
+
+Totals: PASS=13  FAIL=0  WARN=0  SKIP=1
+
+## 1. Environment & Dependencies
+os: Linux 7.0.0-44-generic (x86_64)
+python_executable: /home/cagdas/Downloads/flight-scout/.venv/bin/python
+python_version: 3.12.3
+venv_active: True
+effective_uid_is_root: False
+PRETTY_NAME="Linux Mint 22.3"
+VERSION_ID="22.3"
+pkg.fastapi: OK (0.115.6)
+pkg.uvicorn: OK (0.34.0)
+pkg.pydantic: OK (2.10.4)
+pkg.multipart: OK (0.0.20)
+pkg.pytest: OK (8.3.4)
+pkg.sqlite3: OK (3.45.1)
+script.kurulum.sh: exists=True executable=True bash_n_rc=0
+script.start.sh: exists=True executable=True bash_n_rc=0
+
+## 2. Offline Test Suite
+runner: pytest
+returncode: 0
+duration_s: 0.376
+```
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.3.4, pluggy-1.7.0 -- /home/cagdas/Downloads/flight-scout/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/cagdas/Downloads/flight-scout
+plugins: anyio-4.16.0
+collecting ... collected 23 items
+
+tests/test_deeplinks.py::TestDeepLinks::test_prioritized_batches_honest_coverage PASSED [  4%]
+tests/test_deeplinks.py::TestDeepLinks::test_source_specific_unsupported_params_disclosed PASSED [  8%]
+tests/test_deeplinks.py::TestDeepLinks::test_theoretical_combinations_math PASSED [ 13%]
+tests/test_fx.py::TestFxService::test_cnb_failure_falls_back_to_ecb_and_caches PASSED [ 17%]
+tests/test_fx.py::TestFxService::test_manual_override_and_missing_currency PASSED [ 21%]
+tests/test_fx.py::TestFxService::test_parse_cnb_english_date_header PASSED [ 26%]
+tests/test_fx.py::TestFxService::test_parse_cnb_handles_amount_scaling PASSED [ 30%]
+tests/test_fx.py::TestFxService::test_parse_ecb_cross_rate_to_czk PASSED [ 34%]
+tests/test_matching.py::TestMatching::test_approximate_match_explains_baggage_diff PASSED [ 39%]
+tests/test_matching.py::TestMatching::test_exact_match_computes_decimal_delta PASSED [ 43%]
+tests/test_matching.py::TestMatching::test_match_prefers_exact_over_approximate PASSED [ 47%]
+tests/test_matching.py::TestMatching::test_non_comparable_on_mixed_scope_or_airport_mismatch PASSED [ 52%]
+tests/test_parsers.py::TestParsers::test_csv_import_sanitizes_unsafe_url PASSED [ 56%]
+tests/test_parsers.py::TestParsers::test_empty_input_reports_zero PASSED [ 60%]
+tests/test_parsers.py::TestParsers::test_google_flights_text_multi_offer_and_reconciliation PASSED [ 65%]
+tests/test_parsers.py::TestParsers::test_html_xss_stripping_and_ambiguous_dollar PASSED [ 69%]
+tests/test_parsers.py::TestParsers::test_json_import_and_malformed_json PASSED [ 73%]
+tests/test_parsers.py::TestParsers::test_skyscanner_text_sample PASSED   [ 78%]
+tests/test_ranking.py::TestRanking::test_scope_isolation_and_balance_formula PASSED [ 82%]
+tests/test_security_reporting.py::TestSecurityAndReporting::test_atomic_reporter_diag_cap_and_retention PASSED [ 86%]
+tests/test_security_reporting.py::TestSecurityAndReporting::test_host_origin_and_redaction PASSED [ 91%]
+tests/test_security_reporting.py::TestSecurityAndReporting::test_sqlite_wal_mode_enabled PASSED [ 95%]
+tests/test_security_reporting.py::TestSecurityAndReporting::test_validators_and_decimal_parsing PASSED [100%]
+
+============================== 23 passed in 0.15s ==============================
+```
+
+## 3. Live Keyless FX Feeds (Read-Only)
+CNB: http=200 time=0.09s currencies=31 rate_date=2026-12-23 sample={'EUR': '24.470000', 'USD': '22.915000', 'GBP': '29.238000', 'TRY': '0.445020', 'PLN': '5.522000'}
+ECB: http=200 time=0.12s currencies=30 rate_date=2026-12-24 sample={'EUR': '24.493000', 'USD': '22.901356', 'GBP': '29.256552', 'TRY': '0.443790', 'PLN': '5.536017'}
+
+## 4. Live Server & Security Middleware Checks
+GET /: status=200 bytes=11882
+security_headers: {"content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self';", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "no-referrer"}
+GET /api/bootstrap: status=200 csrf_present=True searches=0 fx_rates=0 source_verifications=0
+GET /api/fx: status=200 bytes=2
+GET /api/rankings: status=200 bytes=261
+GET /api/history: status=200 bytes=77
+Bad Host header test: status=403 (expected 403)
+Bad Origin header test: status=403 (expected 403)
+Missing CSRF POST test: status=403 (expected 403)
+
+## 5. Isolated End-to-End Pipeline Check (Temp DB)
+deep_links: theoretical=150 link_represented=28 batches=13
+fixture google_flights_sample.txt: source=Google Flights candidates=3 parsed=2 needs_review=1 unparseable=1
+fixture google_flights_sample.html: source=Google Flights candidates=2 parsed=2 needs_review=2 unparseable=0
+fixture skyscanner_sample.txt: source=Skyscanner candidates=2 parsed=2 needs_review=2 unparseable=0
+fixture offers_sample.csv: source=Google Flights candidates=2 parsed=2 needs_review=1 unparseable=0
+fixture offers_sample.json: source=Skyscanner candidates=2 parsed=2 needs_review=2 unparseable=0
+ranking_summary: {"total_offers": 10, "cheapest_eligible": 5, "fastest_eligible": 5, "balance_eligible": 3, "per_passenger_separate": 3, "needs_review": 8}
+sample_match: type=APPROXIMATE reasons=['Return airline differs (Turkish Airlines vs Unknown)']
+atomic_report_ok: True bytes=406
+
+## 6. Real-World Capture Parser Check (Optional)
+Optional folder ./real_captures/ does not exist.
+Tip: save genuine copied browser results (e.g. google_flights.txt, skyscanner.html) in ./real_captures/ and re-run this script.
+
+## 7. Existing Database & Latest Report Audit (Read-Only)
+db_path: /home/cagdas/Downloads/flight-scout/data/flight_scout.db perms=0o600 journal_mode=wal
+table.searches_rows: 0
+table.fx_rates_rows: 0
+table.import_batches_rows: 0
+table.offers_rows: 0
+table.offer_matches_rows: 0
+table.source_verifications_rows: 0
+
+reports_count: 1
+latest_report_dir: 2026-12-25_213132
+latest_report_files: ['application.log', 'diagnostics', 'environment.txt', 'errors.log', 'report.md', 'startup.log', 'test-results.txt']
+latest_report_md_excerpt:
+```
+# Flight Scout Option A — Execution Report
+
+- **Run Directory:** `2026-12-25_213132`
+- **Started At (UTC):** `2026-12-25T20:31:33+00:00`
+- **Finalized At (UTC):** `2026-12-25T20:31:33+00:00`
+- **Status:** `RUNNING`
+- **Exit Code:** `N/A`
+- **Summary:** Server run initialized.
+
+## Recent Events
+- None recorded.
+
+> Zero API keys, zero scraping, zero secrets recorded.
+
+```

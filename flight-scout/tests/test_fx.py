@@ -45,6 +45,18 @@ class TestFxService(unittest.TestCase):
         self.assertEqual(records["EUR"].rate_date, "2026-12-24")
         self.assertEqual(records["EUR"].source, "CNB")
 
+    def test_parse_cnb_english_date_header(self) -> None:
+        cnb_en = (
+            "23 Dec 2026 #246\n"
+            "Country|Currency|Amount|Code|Rate\n"
+            "EMU|euro|1|EUR|24.495\n"
+            "Turkey|lira|100|TRY|44.380\n"
+        )
+        records = {r.currency: r for r in parse_cnb_daily_txt(cnb_en)}
+        self.assertEqual(records["EUR"].rate_date, "2026-12-23")
+        self.assertEqual(records["EUR"].czk_per_unit, Decimal("24.495000"))
+        self.assertEqual(records["TRY"].czk_per_unit, Decimal("0.443800"))
+
     def test_parse_ecb_cross_rate_to_czk(self) -> None:
         records = {r.currency: r for r in parse_ecb_daily_xml(SAMPLE_ECB)}
         self.assertEqual(records["EUR"].czk_per_unit, Decimal("25.200000"))

@@ -16,7 +16,7 @@ from app.config import DEFAULT_BATCH_SIZE
 from app.models import DeepLinkBatch, DeepLinkItem, PassengerComposition
 from app.utils.security import validate_https_url
 
-SOURCES_SUPPORTED = ("Google Flights", "Skyscanner", "KAYAK")
+SOURCES_SUPPORTED = ("Google Flights", "Skyscanner", "KAYAK", "Kiwi", "Expedia")
 
 
 def compute_theoretical_date_pairs(
@@ -57,7 +57,7 @@ def _build_google_flights_url(
     if pax.infants_seat > 0:
         parts.append(f"{pax.infants_seat} infant in seat")
     query = " ".join(parts)
-    url = "https://www.google.com/travel/flights?" + urlencode({"q": query, "curr": "CZK"})
+    url = "https://www.google.com/travel/flights?" + urlencode({"q": query, "curr": "CZK", "hl": "en"})
     supported = ["origin", "destination", "departure_date", "return_date", "currency_hint_CZK"]
     unsupported = ["stay_tolerance_window", "departure_window_sweep", "baggage_filter"]
     if pax.children_count > 0:
@@ -132,6 +132,67 @@ def _build_kayak_url(
     return url, supported, unsupported, caveat
 
 
+def _build_kiwi_url(
+    origin: str,
+    destination: str,
+    dep: date,
+    ret: date,
+    pax: PassengerComposition,
+) -> tuple[str, list[str], list[str], str]:
+    params: dict[str, str] = {
+        "from": origin.upper(),
+        "to": destination.upper(),
+        "departure": dep.isoformat(),
+        "return": ret.isoformat(),
+        "adults": str(pax.adults),
+        "currency": "CZK",
+    }
+    supported = ["origin", "destination", "departure_date", "return_date", "adults", "currency_hint_CZK"]
+    unsupported = ["stay_tolerance_window", "departure_window_sweep", "baggage_filter"]
+    if pax.children_count > 0:
+        params["children"] = str(pax.children_count)
+        supported.append("children_count")
+        unsupported.append("exact_child_ages (verify ages inside Kiwi UI)")
+    total_infants = pax.infants_lap + pax.infants_seat
+    if total_infants > 0:
+        params["infants"] = str(total_infants)
+        supported.append("infants_count")
+        unsupported.append("infants_lap_vs_seat_distinction (verify inside Kiwi UI)")
+    url = "https://www.kiwi.com/deep?" + urlencode(params)
+    caveat = "Kiwi.com /deep link resolves IATA codes cleanly and encodes dates, passenger counts, and CZK currency hint."
+    return url, supported, unsupported, caveat
+
+
+def _build_expedia_url(
+    origin: str,
+    destination: str,
+    dep: date,
+    ret: date,
+    pax: PassengerComposition,
+) -> tuple[str, list[str], list[str], str]:
+    pax_parts = [f"adults:{pax.adults}"]
+    supported = ["origin", "destination", "departure_date", "return_date", "adults"]
+    unsupported = ["stay_tolerance_window", "departure_window_sweep", "baggage_filter"]
+    if pax.child_ages:
+        ages_str = ";".join(str(a) for a in pax.child_ages)
+        pax_parts.append(f"children:{pax.children_count}[{ages_str}]")
+        supported.append("children_ages")
+    if pax.infants_lap > 0 or pax.infants_seat > 0:
+        pax_parts.append(f"infantinlap:{'Y' if pax.infants_lap > 0 else 'N'}")
+        unsupported.append("infants_lap_vs_seat_exact_count (verify inside Expedia UI)")
+    query_params = {
+        "flight-type": "on",
+        "mode": "search",
+        "trip": "roundtrip",
+        "leg1": f"from:{origin},to:{destination},departure:{dep.isoformat()}TANYT",
+        "leg2": f"from:{destination},to:{origin},departure:{ret.isoformat()}TANYT",
+        "passengers": ",".join(pax_parts),
+    }
+    url = "https://www.expedia.com/Flights-Search?" + urlencode(query_params)
+    caveat = "Expedia URL encodes one exact date pair. Verify passenger breakdown, USD/EUR display currency, and baggage fees."
+    return url, supported, unsupported, caveat
+
+
 def build_source_link(
     source: str,
     origin: str,
@@ -146,6 +207,10 @@ def build_source_link(
         return _build_skyscanner_url(origin, destination, dep, ret, pax)
     if source == "KAYAK":
         return _build_kayak_url(origin, destination, dep, ret, pax)
+    if source == "Kiwi":
+        return _build_kiwi_url(origin, destination, dep, ret, pax)
+    if source == "Expedia":
+        return _build_expedia_url(origin, destination, dep, ret, pax)
     raise ValueError(f"Unsupported deep-link source: {source!r}")
 
 

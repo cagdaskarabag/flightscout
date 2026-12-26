@@ -5,13 +5,18 @@ __pycache__/
 *$py.class
 .pytest_cache/
 
-# Local runtime database, reports, and installation logs
+# Local runtime database, browser profile, reports, and installation logs
 data/
+data/browser_profile/
 *.db
 *.db-wal
 *.db-shm
 reports/
+*.log
 installation.log
+verification_output_*.txt
+real_captures/
+playwright-report/
 *.tmp
 
 # Never commit credentials or environment files

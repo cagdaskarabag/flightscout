@@ -29,12 +29,17 @@ def parse_cnb_daily_txt(raw_text: str, fetched_at: Optional[str] = None) -> list
     if len(lines) < 3:
         raise ValueError("CNB daily.txt payload is too short.")
 
-    # Line 0 example: "24.12.2026 #246"
-    header_date_token = lines[0].split()[0]
-    try:
-        rate_date = datetime.strptime(header_date_token, "%d.%m.%Y").date().isoformat()
-    except ValueError as exc:
-        raise ValueError(f"Unexpected CNB date header: {lines[0]!r}") from exc
+    # Line 0 example (EN): "23 Dec 2026 #246" or (CS): "24.12.2026 #246"
+    header_date_token = lines[0].split("#", 1)[0].strip()
+    rate_date: Optional[str] = None
+    for fmt in ("%d %b %Y", "%d %B %Y", "%d.%m.%Y"):
+        try:
+            rate_date = datetime.strptime(header_date_token, fmt).date().isoformat()
+            break
+        except ValueError:
+            continue
+    if rate_date is None:
+        raise ValueError(f"Unexpected CNB date header: {lines[0]!r}")
 
     if not lines[1].startswith("Country|Currency|Amount|Code|Rate"):
         raise ValueError(f"Unexpected CNB column header: {lines[1]!r}")

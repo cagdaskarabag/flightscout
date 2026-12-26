@@ -32,7 +32,7 @@ class TestDeepLinks(unittest.TestCase):
             target_stay_days=7,
             stay_tolerance_days=2,  # 5 stay lengths -> 30 * 5 * 2 = 300 theoretical
             pax=pax,
-            sources=("Google Flights", "Skyscanner", "KAYAK"),
+            sources=("Google Flights", "Skyscanner", "KAYAK", "Kiwi", "Expedia"),
             batch_size=5,
         )
         self.assertEqual(theoretical, 300)
@@ -73,6 +73,59 @@ class TestDeepLinks(unittest.TestCase):
         self.assertIn("children-5-1L-1S", k_url)
         self.assertIn("infants_lap", k_sup)
         self.assertIn("infants_seat", k_sup)
+
+        kw_url, kw_sup, kw_unsup, _ = build_source_link(
+            "Kiwi", "PRG", "FCO", date(2027, 6, 1), date(2027, 6, 8), pax
+        )
+        self.assertTrue(kw_url.startswith("https://www.kiwi.com/deep?"))
+        self.assertIn("from=PRG", kw_url)
+        self.assertIn("to=FCO", kw_url)
+        self.assertIn("departure=2027-06-01", kw_url)
+        self.assertIn("return=2027-06-08", kw_url)
+        self.assertIn("adults=2", kw_url)
+        self.assertIn("children=1", kw_url)
+        self.assertIn("infants=2", kw_url)
+        self.assertIn("currency=CZK", kw_url)
+        self.assertIn("children_count", kw_sup)
+        self.assertTrue(any("exact_child_ages" in u for u in kw_unsup))
+
+        ex_url, ex_sup, ex_unsup, _ = build_source_link(
+            "Expedia", "PRG", "FCO", date(2027, 6, 1), date(2027, 6, 8), pax
+        )
+        self.assertIn("expedia.com/Flights-Search", ex_url)
+        self.assertIn("children_ages", ex_sup)
+        self.assertTrue(any("infants" in u for u in ex_unsup))
+
+    def test_prg_ist_test_search_script_defaults_and_batches(self) -> None:
+        import run_prg_ist_test_search
+
+        args = run_prg_ist_test_search.parse_args([])
+        payload = run_prg_ist_test_search.build_search_payload(args)
+        self.assertEqual(payload["origin"], "PRG")
+        self.assertEqual(payload["destinations"], ["IST"])
+        self.assertEqual(payload["window_start"], "2027-02-09")
+        self.assertEqual(payload["window_end"], "2027-02-11")
+        self.assertEqual(payload["target_stay_days"], 2)
+        self.assertEqual(payload["stay_tolerance_days"], 1)
+        self.assertEqual(payload["adults"], 2)
+        self.assertEqual(len(payload["sources"]), 5)
+
+        pax = PassengerComposition(adults=payload["adults"])
+        theo, rep, batches = generate_prioritized_batches(
+            origin=payload["origin"],
+            destinations=payload["destinations"],
+            window_start=date.fromisoformat(payload["window_start"]),
+            window_end=date.fromisoformat(payload["window_end"]),
+            target_stay_days=payload["target_stay_days"],
+            stay_tolerance_days=payload["stay_tolerance_days"],
+            pax=pax,
+            sources=payload["sources"],
+        )
+        self.assertEqual(theo, 9)
+        self.assertEqual(rep, 5)
+        self.assertEqual(len(batches), 5)
+        total_links = sum(len(b.links) for b in batches)
+        self.assertEqual(total_links, 25)
 
 
 if __name__ == "__main__":
