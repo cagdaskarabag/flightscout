@@ -10,6 +10,10 @@ server (http://127.0.0.1:8000) after you complete login / cookie setup:
        .venv/bin/python run_prg_ist_test_search.py --open-login
      Or, if you already logged in via the web UI:
        .venv/bin/python run_prg_ist_test_search.py --yes
+
+By default, CAPTCHA-blocked providers are automatically skipped so the script
+does not lock you at the screen. Pass --pause-on-captcha to pause for manual
+resolution instead.
 """
 
 from __future__ import annotations
@@ -116,9 +120,14 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
         help="Per-site pacing: slow=90-180s (default), moderate=40-80s, gentle=15-30s",
     )
     parser.add_argument(
+        "--pause-on-captcha",
+        action="store_true",
+        help="Pause entire run on CAPTCHA and wait for manual input (default auto-skips blocked providers).",
+    )
+    parser.add_argument(
         "--continue-on-captcha",
         action="store_true",
-        help="Auto-skip a CAPTCHA-blocked provider and keep running others (default stops entire run on CAPTCHA).",
+        help="Deprecated alias for the default behavior (auto-skip CAPTCHA-blocked providers).",
     )
     parser.add_argument(
         "--max-links",
@@ -138,6 +147,11 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
         help="Start Auto-Run immediately without waiting for an initial Enter confirmation.",
     )
     return parser.parse_args(argv)
+
+
+def should_stop_on_captcha(args: argparse.Namespace) -> bool:
+    """Auto-skip CAPTCHAs by default; only pause when --pause-on-captcha is set."""
+    return bool(getattr(args, "pause_on_captcha", False) and not getattr(args, "continue_on_captcha", False))
 
 
 def _print_summary(st: dict[str, Any], rankings: Optional[dict[str, Any]]) -> None:
@@ -173,10 +187,21 @@ def _print_summary(st: dict[str, Any], rankings: Optional[dict[str, Any]]) -> No
             if rows:
                 print(f"\n{cat_label}:")
                 for o in rows:
+                    czk_val = o.get("price_czk")
+                    orig_val = o.get("price_original")
+                    orig_cur = o.get("currency_original")
+                    if czk_val is not None:
+                        price_txt = f"{czk_val} CZK"
+                        if orig_val is not None and orig_cur and orig_cur.upper() != "CZK":
+                            price_txt += f" ({orig_val} {orig_cur})"
+                    elif orig_val is not None:
+                        price_txt = f"{orig_val} {orig_cur or 'Unknown'}"
+                    else:
+                        price_txt = "Unavailable"
                     print(
                         f"  * {o.get('source_name')} | {o.get('outbound_airline')} | "
                         f"{o.get('departure_date')} -> {o.get('return_date')} | "
-                        f"{o.get('price_czk') or o.get('price_original')} {o.get('currency_original') or 'CZK'}"
+                        f"{price_txt}"
                     )
 
 
@@ -198,6 +223,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     selected_sources = payload["sources"]
     login_urls = [PROVIDER_LOGIN_URLS[s] for s in selected_sources if s in PROVIDER_LOGIN_URLS]
 
+    stop_on_captcha = should_stop_on_captcha(args)
     if args.open_login and login_urls:
         print(f"Opening non-automated login window for {len(login_urls)} provider(s)...")
         client.request("POST", "/api/browser/open-login", {"url": login_urls[0], "urls": login_urls})
@@ -218,7 +244,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             print(
                 f"\nReady to create & Auto-Run: {payload['origin']} -> {', '.join(payload['destinations'])} "
                 f"({payload['window_start']} .. {payload['window_end']}, stay={payload['target_stay_days']}±{payload['stay_tolerance_days']}d, "
-                f"adults={payload['adults']}, pacing={args.pacing}, stop_on_captcha={not args.continue_on_captcha})"
+                f"adults={payload['adults']}, pacing={args.pacing}, stop_on_captcha={stop_on_captcha})"
             )
             print("Sources:", ", ".join(selected_sources))
             input("Make sure you have already signed in (e.g. via --open-login or Login Assistant), then press [Enter] to begin... ")
@@ -237,14 +263,17 @@ def main(argv: Optional[list[str]] = None) -> int:
         "search_id": search_id,
         "run_all_batches": True,
         "pacing_mode": args.pacing,
-        "stop_on_captcha": not args.continue_on_captcha,
+        "stop_on_captcha": stop_on_captcha,
         "auto_skip_captcha": True,
     }
     if args.max_links is not None:
         start_payload["max_links"] = args.max_links
 
     st = client.request("POST", "/api/auto/start", start_payload)
-    print(f"Auto-Run started ({st.get('total_links')} links queued). Polling status...")
+    print(
+        f"Auto-Run started ({st.get('total_links')} links queued, "
+        f"captcha_mode={'pause' if stop_on_captcha else 'auto-skip'}). Polling status..."
+    )
 
     last_msg = ""
     last_human_prompt = ""
@@ -254,6 +283,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         if state in ("WAITING_FOR_HUMAN", "STOPPED_CAPTCHA"):
             reason = str(st.get("human_reason") or msg)
             blocked_src = str(st.get("blocked_source") or (st.get("current_link") or {}).get("source") or "provider")
+            if state == "STOPPED_CAPTCHA" and not stop_on_captcha:
+                print(f"[AUTO-SKIP CAPTCHA] Skipping {blocked_src} and continuing others... ({reason})")
+                st = client.request("POST", "/api/auto/skip-provider", {})
+                last_human_prompt = ""
+                time.sleep(0.5)
+                continue
             if reason != last_human_prompt:
                 last_human_prompt = reason
                 print("\a", end="", flush=True)

@@ -9,7 +9,7 @@ Flight Scout Option A+ is structured as a single-host Python 3.12 application ru
 | Layer | Module | Responsibility |
 | :--- | :--- | :--- |
 | **Entry & API** | `app/main.py` | FastAPI app lifecycle, localhost Host/Origin + CSRF middleware, static asset serving, REST endpoints, `_run_import_pipeline`. |
-| **Config** | `app/config.py` | Canonical file paths (`DATA_DIR`, `DB_PATH`, `REPORTS_DIR`), bind address, CNB/ECB URLs, byte/retention limits. |
+| **Config** | `app/config.py` | Persistent state path resolution (`~/.local/share/flight-scout/` via `resolve_state_dir`), legacy state migration (`migrate_legacy_state`), `DATA_DIR`, `DB_PATH`, `REPORTS_DIR`, bind rules, CNB/ECB URLs, byte/retention limits. |
 | **Domain Models** | `app/models.py` | Dataclasses and enums (`PriceScope`, `FreshnessStatus`, `VerificationStatus`, `BaggageStatus`, `MatchType`, `RunStatus`). |
 | **Persistence** | `app/db.py` | `FlightScoutRepository` managing SQLite WAL connections (`0o600`), transactional batch saves, FX cache, offers, and matches. |
 | **Airports** | `app/services/airports.py` | Multilingual city/airport search and IATA resolution with primary-airport ordering. |
@@ -54,7 +54,7 @@ Flight Scout Option A+ is structured as a single-host Python 3.12 application ru
 
 ---
 
-## 3. SQLite WAL Schema (`data/flight_scout.db`)
+## 3. SQLite WAL Schema (`~/.local/share/flight-scout/data/flight_scout.db`)
 
 Database connections enable `PRAGMA journal_mode=WAL;`, `PRAGMA foreign_keys=ON;`, `PRAGMA busy_timeout=5000;`, and enforce `0o600` file permissions.
 
@@ -66,14 +66,16 @@ Database connections enable `PRAGMA journal_mode=WAL;`, `PRAGMA foreign_keys=ON;
 | `fx_rates` | Cached CNB / ECB / Manual CZK exchange rates | `currency` (PK), `czk_per_unit`, `source`, `rate_date`, `fetched_at` |
 | `import_batches` | Import reconciliation metadata & unparseable excerpts | `import_batch_id` (PK), `source_name`, `candidate_blocks_detected`, `parsed_offers_count`, `unparseable_blocks_json`, `warnings_json` |
 | `offers` | Normalized flight offers & FX snapshot metadata | `offer_id` (PK), `import_batch_id` (FK), `idx_offers_route_dates`, `idx_offers_search`, `price_scope`, `price_czk`, `uncertain_fields_json` |
-| `offer_matches` | Historical comparison records per imported offer | `id` (PK), `new_offer_id` (FK CASCADE), `previous_offer_id`, `match_type`, `price_delta_czk`, `duration_delta_min`, `reasons_json` |
+| `offer_matches` | Historical comparison records per imported offer | `id` (PK), `new_offer_id` (FK CASCADE), `previous_offer_id`, `match_type`, `price_delta_czk`, `original_price_delta`, `fx_changed`, `price_change_note`, `duration_delta_min`, `reasons_json` |
 | `source_verifications` | Audit log of real-world source captures | `verification_id` (PK), `source_name`, `capture_date`, `input_format`, `parsed_count`, `unresolved_fields_json` |
 
 ---
 
-## 4. Runtime Directories (Excluded from Git)
+## 4. Persistent Runtime Directories (Stored Outside Code Folder by Default)
 
-- **`data/flight_scout.db` (`0o600`):** Local SQLite database + `-wal` / `-shm` sidecar files.
-- **`data/flight_scout.pid` (`0o600`):** PID file created by `start.sh` and cleaned up on clean shutdown.
-- **`data/browser_profile/` (`0o700`):** Shared Chrome/Chromium persistent user data directory preserving cookie consents and provider logins across Login Assistant and Auto-Run sessions.
-- **`reports/YYYY-MM-DD_HHMMSS/` (`0o700`):** Per-run folder created on startup containing `report.md`, `environment.txt`, `application.log`, `errors.log`, `startup.log`, `server.log`, `test-results.txt`, and `diagnostics/`.
+By default, runtime data lives under `$XDG_DATA_HOME/flight-scout/` (usually `~/.local/share/flight-scout/`) so deleting and replacing `flight-scout/` on updates preserves all user data. Override with `FLIGHT_SCOUT_HOME=/custom/path` or set `FLIGHT_SCOUT_PORTABLE=1` to use the code directory.
+
+- **`~/.local/share/flight-scout/data/flight_scout.db` (`0o600`):** Local SQLite database + `-wal` / `-shm` sidecar files.
+- **`~/.local/share/flight-scout/data/flight_scout.pid` (`0o600`):** PID file created by `start.sh` and cleaned up on clean shutdown.
+- **`~/.local/share/flight-scout/data/browser_profile/` (`0o700`):** Shared Chrome/Chromium persistent user data directory preserving cookie consents and provider logins across Login Assistant and Auto-Run sessions.
+- **`~/.local/share/flight-scout/reports/YYYY-MM-DD_HHMMSS/` (`0o700`):** Per-run folder created on startup containing `report.md`, `environment.txt`, `application.log`, `errors.log`, `startup.log`, `server.log`, `test-results.txt`, and `diagnostics/`.

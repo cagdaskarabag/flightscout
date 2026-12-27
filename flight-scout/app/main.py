@@ -11,6 +11,7 @@ import secrets
 import signal
 import threading
 import uuid
+from dataclasses import replace
 from contextlib import asynccontextmanager
 from datetime import date
 from decimal import Decimal
@@ -27,6 +28,7 @@ from app.config import (
     ALLOWED_ORIGINS,
     DATA_DIR,
     DB_PATH,
+    APP_VERSION,
     DEFAULT_CURRENCY,
     DEFAULT_ORIGIN,
     DEFAULT_VALUE_PER_HOUR_CZK,
@@ -36,6 +38,7 @@ from app.config import (
     MAX_WINDOW_DAYS,
     REPORTS_DIR,
     STATIC_DIR,
+    migrate_legacy_state,
 )
 from app.db import FlightScoutRepository
 from app.models import (
@@ -43,6 +46,7 @@ from app.models import (
     PassengerComposition,
     PriceScope,
     SearchPlan,
+    SourceUrlType,
     VerificationStatus,
 )
 from app.reporting.reporter import RunReporter, prune_old_reports
@@ -55,8 +59,8 @@ from app.services.auto_runner import (
 from app.services.deeplinks import SOURCES_SUPPORTED, generate_prioritized_batches
 from app.services.fx import FxService
 from app.services.matching import match_offer_against_history
-from app.services.parsers import parse_smart_import
-from app.services.ranking import rank_offers
+from app.services.parsers import classify_offer_quality, parse_smart_import
+from app.services.ranking import isolate_and_rank_for_search
 from app.utils.security import (
     default_future_window,
     parse_decimal_safe,
@@ -78,6 +82,7 @@ def _resolve_reporter() -> RunReporter:
     return RunReporter(REPORTS_DIR, run_dir=run_dir)
 
 
+migrate_legacy_state()
 repo = FlightScoutRepository(DB_PATH)
 fx_service = FxService(repo)
 reporter: Optional[RunReporter] = None
@@ -97,6 +102,9 @@ def _auto_import_callback(task: AutoRunLinkTask, visible_text: str) -> dict[str,
         passenger_signature=task.passenger_signature,
         verification_status=VerificationStatus.REAL_CAPTURE_VERIFIED.value,
         record_source_verification=True,
+        source_url_default=task.url,
+        source_url_type_default=SourceUrlType.SEARCH_URL.value,
+        autorun_run_id=task.run_id,
     )
 
 
@@ -131,7 +139,13 @@ async def lifespan(app: FastAPI):
             reporter.finalize(status="SUCCESS", summary="Clean server shutdown.", exit_code=0)
 
 
-app = FastAPI(title="Flight Scout — Option A", lifespan=lifespan, docs_url="/api/docs", redoc_url=None)
+app = FastAPI(
+    title="Flight Scout — Option A+",
+    version=APP_VERSION,
+    lifespan=lifespan,
+    docs_url="/api/docs",
+    redoc_url=None,
+)
 
 
 # --- Localhost security middleware ---
@@ -192,6 +206,8 @@ class ImportPayloadRequest(BaseModel):
     passenger_signature: str = "A1|C0[none]|IL0|IS0"
     verification_status: str = VerificationStatus.USER_ENTERED.value
     record_source_verification: bool = False
+    source_url_default: Optional[str] = None
+    source_url_type_default: Optional[str] = None
 
 
 class OfferUpdateRequest(BaseModel):
@@ -242,6 +258,7 @@ def serve_index() -> FileResponse:
 def get_bootstrap() -> dict[str, Any]:
     w_start, w_end = default_future_window()
     return {
+        "version": APP_VERSION,
         "csrf_token": CSRF_TOKEN,
         "defaults": {
             "origin": DEFAULT_ORIGIN,
@@ -369,6 +386,9 @@ def _run_import_pipeline(
     passenger_signature: str,
     verification_status: str,
     record_source_verification: bool,
+    source_url_default: Optional[str] = None,
+    source_url_type_default: Optional[str] = None,
+    autorun_run_id: Optional[str] = None,
 ) -> dict[str, Any]:
     if len(raw_content.encode("utf-8", errors="replace")) > MAX_IMPORT_BYTES:
         raise HTTPException(status_code=413, detail="Import exceeds 2 MiB size limit.")
@@ -399,11 +419,15 @@ def _run_import_pipeline(
         ret_default=ret_clean,
         passenger_signature=passenger_signature,
         verification_status=ver_status,
+        source_url_default=source_url_default,
+        source_url_type_default=source_url_type_default,
     )
 
     # Convert to CZK using cached CNB/ECB/Manual FX (never fabricates rates!)
     fx_warnings: list[str] = []
     for offer in offers:
+        if autorun_run_id:
+            offer.autorun_run_id = autorun_run_id
         if offer.price_original is not None and offer.currency_original:
             czk, rate = fx_service.convert_to_czk(offer.price_original, offer.currency_original, allow_network=False)
             if czk is not None and rate is not None:
@@ -416,10 +440,19 @@ def _run_import_pipeline(
                 fx_warnings.append(f"No cached FX rate for {offer.currency_original}; refresh FX or enter manual rate.")
                 if "price_czk (missing FX rate)" not in offer.uncertain_fields:
                     offer.uncertain_fields.append("price_czk (missing FX rate)")
+        q_level, q_reasons, needs_rev = classify_offer_quality(offer, require_fx_czk=True)
+        offer.quality_level = q_level
+        offer.quality_reasons = q_reasons
+        offer.needs_review = needs_rev
+    recon.needs_review_count = sum(1 for o in offers if o.needs_review)
     recon.warnings.extend(sorted(set(fx_warnings)))
 
-    # Comparable history matching against previously stored snapshots
-    previous = repo.list_offers(exclude_batch_id=batch_id)
+    # Comparable history matching against previously stored snapshots (exclude same batch & same Auto-Run session)
+    previous = [
+        o
+        for o in repo.list_offers(exclude_batch_id=batch_id)
+        if not (autorun_run_id and o.autorun_run_id == autorun_run_id)
+    ]
     matches = [match_offer_against_history(o, previous).to_dict() for o in offers]
 
     repo.save_import_batch(
@@ -437,6 +470,7 @@ def _run_import_pipeline(
         offers=offers,
         matches=matches,
         record_source_verification=record_source_verification,
+        autorun_run_id=autorun_run_id,
     )
 
     if reporter:
@@ -480,6 +514,8 @@ def import_offers(req: ImportPayloadRequest) -> dict[str, Any]:
         passenger_signature=req.passenger_signature,
         verification_status=req.verification_status,
         record_source_verification=req.record_source_verification,
+        source_url_default=req.source_url_default,
+        source_url_type_default=req.source_url_type_default,
     )
 
 
@@ -596,13 +632,13 @@ def confirm_offer_fields(offer_id: str, req: OfferUpdateRequest) -> dict[str, An
     updates["airport_mismatch"] = mismatch
     updates["airport_mismatch_reason"] = "; ".join(m_reasons) if m_reasons else None
 
-    eff_scope = updates.get("price_scope", existing.price_scope)
-    eff_tot_dur = updates.get("total_journey_duration_min", existing.total_journey_duration_min)
-    eff_air = updates.get("outbound_airline", existing.outbound_airline)
-    updates["needs_review"] = (
-        eff_price is None or not eff_cur or eff_scope == PriceScope.UNKNOWN.value or eff_tot_dur is None or mismatch or eff_air == "Unknown"
-    )
-    if not updates["needs_review"]:
+    probe_fields = {k: v for k, v in updates.items() if k in existing.__dataclass_fields__}
+    probe_offer = replace(existing, **probe_fields)
+    q_level, q_reasons, needs_rev = classify_offer_quality(probe_offer, require_fx_czk=True)
+    updates["quality_level"] = q_level
+    updates["quality_reasons"] = q_reasons
+    updates["needs_review"] = needs_rev
+    if not needs_rev:
         updates["uncertain_fields"] = []
 
     updated = repo.update_offer_fields(offer_id, updates)
@@ -610,11 +646,36 @@ def confirm_offer_fields(offer_id: str, req: OfferUpdateRequest) -> dict[str, An
 
 
 @app.get("/api/rankings")
-def get_rankings(search_id: Optional[str] = None, value_per_hour: float = DEFAULT_VALUE_PER_HOUR_CZK) -> dict[str, Any]:
+def get_rankings(
+    search_id: Optional[str] = None,
+    value_per_hour: float = DEFAULT_VALUE_PER_HOUR_CZK,
+    destination: Optional[str] = None,
+    route: Optional[str] = None,
+    source: Optional[str] = None,
+    pax_signature: Optional[str] = None,
+    include_all: bool = False,
+) -> dict[str, Any]:
     if value_per_hour < 0 or value_per_hour > 10000:
         raise HTTPException(status_code=400, detail="value_per_hour must be between 0 and 10000 CZK.")
-    offers = repo.list_offers(search_id=search_id)
-    return rank_offers(offers, value_per_hour_czk=value_per_hour)
+
+    all_searches = repo.list_searches(limit=50)
+    all_offers = repo.list_offers()
+    try:
+        result = isolate_and_rank_for_search(
+            searches=all_searches,
+            all_offers=all_offers,
+            search_id=search_id,
+            value_per_hour_czk=value_per_hour,
+            route=route,
+            source=source,
+            pax_signature=pax_signature,
+            include_all=include_all,
+            destination=destination,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    result["filter_meta"]["calculated_at"] = utc_now_iso()
+    return result
 
 
 @app.get("/api/history")

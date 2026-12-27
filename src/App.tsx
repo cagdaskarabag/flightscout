@@ -81,27 +81,46 @@ const ACCEPTANCE_CHECKS: CheckItem[] = [
     id: 8,
     title: 'Linux Mint 22.3 kurulum.sh (.venv, pytest) & start.sh (:8000)',
     status: 'executed',
-    detail: 'Verified live on Linux Mint 22.3 (Python 3.12.3): PASS=14 FAIL=0 WARN=0 SKIP=1, 47/47 pytest passed, 477 live offers imported.',
+    detail: 'Verified live on Linux Mint 22.3 (Python 3.12.3): PASS=14 FAIL=0 WARN=0 SKIP=1, 477 live offers imported. Installer hardened (no recursive chown; fails if neither Chrome nor Chromium is available).',
   },
   {
     id: 9,
-    title: '5 Providers, 1 Window × 3 Tabs, CAPTCHA Pause + Skip Provider, GitHub Docs & PRG→IST Runner',
+    title: '5 Providers, Persistent XDG Saves, spot_check.py & FX Delta Split',
     status: 'executed',
-    detail: '47/47 offline tests passed + verified live across Google Flights, Kiwi, KAYAK & Expedia; packaged with GitHub README.md, CONTRIBUTING.md, and docs/ technical suite.',
+    detail: '51/51 offline tests passed: ~/.local/share/flight-scout/ keeps DB/cookies/reports safe across code updates (with WAL auto-migration), plus spot_check.py, native vs FX delta split, and honest reporter metadata.',
+  },
+  {
+    id: 10,
+    title: 'v0.101 Data Accuracy, Search/Pax Isolation, Quality-First Dedup & Print UX',
+    status: 'executed',
+    detail: '58/58 offline tests passed: strict search_id default isolation & passenger_signature gating, price-safe quality-first ranking deduplication (raw SQLite history preserved), grouped exclusions summary, KAYAK bare-$ ambiguity/US$/CAD/AUD/round-trip duration/fee filters, Kiwi filter-sidebar gate, Expedia ad filter (no unproven price-scope rule), Recalculate feedback, Top-25 toggle, and landscape PDF print CSS.',
+  },
+  {
+    id: 11,
+    title: 'v0.102 Reliability, Quality Tiers, Destination Filter, Price History & Autonomous QA',
+    status: 'executed',
+    detail: '66/66 offline tests passed + diagnostics suite verified offline (PASS=11, FAIL=0, WARN=1, SKIP=3): atomic Auto-Run skip/resume state transitions, Skyscanner A1/carrier cleanup, KAYAK bag-fee exclusion & round-trip sums, QualityLevel + SourceUrlType schema migration, Fastest both-leg strict gate, cross-search Destination filter with pax isolation, inline capture date/price history, CLI CZK fix, and HTML/PDF/JSON diagnostics suite (Playwright screenshots cleanly skipped in stdlib-only container).',
+  },
+  {
+    id: 12,
+    title: 'v0.103 Data Integrity, Ranking Accuracy & UX Corrections',
+    status: 'executed',
+    detail: '73/73 offline tests passed + offline diagnostics clean (PASS=10, FAIL=0, WARN=1, SKIP=4): unique autorun_run_id session tracking with additive SQLite migration & index, strict 9-rule historical price comparison guards (with legacy same-search_id 6h/same-UTC-date block), honest "No comparable price history" fallback, strict Fastest eligibility gate (TOTAL_ITINERARY + valid currency + verified quality + both legs; Fastest Eligible = 0 when none qualify), non-fabricated outbound/return duration & time labels, COV/ADA airport guidance without silent rewrite, persistent desktop alerts ON/OFF toggle, and Check J screenshot CSP isolation keeping style-src \'self\' strict.',
   },
 ];
 
-const QUICK_COMMANDS = `unzip flight-scout-option-a.zip
+const QUICK_COMMANDS = `# Persistent saves & Chrome logins live at ~/.local/share/flight-scout/ (safe when replacing code folders)
+unzip -o flight-scout-option-a.zip
 cd flight-scout
-chmod +x kurulum.sh start.sh
+chmod +x kurulum.sh start.sh spot_check.py run_full_diagnostics.sh
 ./kurulum.sh
-# Only if Linux Mint asks for Chromium system libraries:
-# sudo .venv/bin/python -m playwright install-deps chromium
 ./start.sh
+# Run autonomous QA & diagnostics suite (HTML + PDF + JSON + screenshots):
+./run_full_diagnostics.sh
+# Audit ~10 random real offers from your persistent SQLite DB against live sites:
+.venv/bin/python spot_check.py --per-source 3 --total 10
 # In a second terminal — run your PRG -> IST test (with login step first):
-.venv/bin/python run_prg_ist_test_search.py --open-login
-# Optional standalone verification suite:
-.venv/bin/python run_local_verification.py`;
+.venv/bin/python run_prg_ist_test_search.py --open-login`;
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -215,6 +234,9 @@ export default function App() {
               <h1 className="text-xl font-semibold tracking-tight text-slate-950">
                 Flight Scout — Option A+
               </h1>
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 border border-slate-200">
+                v0.103
+              </span>
             </div>
             <p className="mt-1 text-sm text-slate-600">
               Local-only Python 3.12 · FastAPI · SQLite (WAL) · Visible Playwright Chromium (headless=False) · Zero stealth/CAPTCHA bypass
@@ -289,19 +311,19 @@ export default function App() {
                   Packaged Files
                 </p>
                 <p className="mt-2 text-2xl font-semibold text-slate-950">
-                  {manifest ? manifest.file_count : '51'}
+                  {manifest ? manifest.file_count : '64'}
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
-                  Includes README.md, CONTRIBUTING.md, docs/ (7 guides); excludes .venv, SQLite DBs &amp; reports
+                  Includes run_full_diagnostics.sh, spot_check.py, README.md, docs/; excludes .venv &amp; data
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-5">
                 <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
                   Offline Unit Tests
                 </p>
-                <p className="mt-2 text-2xl font-semibold text-emerald-700">47 / 47 passed</p>
+                <p className="mt-2 text-2xl font-semibold text-emerald-700">73 / 73 passed</p>
                 <p className="mt-1 text-xs text-slate-500">
-                  CAPTCHA Skip Provider · Chrome stays open · Google Flights card guard
+                  v0.103 strict history guards · Fastest gate · leg labels · COV/ADA guidance · alert toggle · CSP fix
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-5">
@@ -340,10 +362,10 @@ export default function App() {
             <section className="rounded-xl border border-slate-200 bg-white">
               <div className="border-b border-slate-200 px-6 py-4">
                 <h2 className="text-base font-semibold text-slate-950">
-                  Honest Verification Status (9 Acceptance Items)
+                  Honest Verification Status (12 Acceptance Items)
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  All 9 acceptance checks verified on Linux Mint 22.3 (PASS=14, FAIL=0, SKIP=1) and packaged with full GitHub documentation under docs/.
+                  All 12 acceptance checks tracked, including v0.103 data integrity, strict price-history comparability, Fastest eligibility, COV/ADA guidance, persistent alert toggle, strict CSP screenshot fix, and 73/73 passing offline unit tests.
                 </p>
               </div>
               <div className="divide-y divide-slate-100">

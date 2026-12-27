@@ -4,10 +4,11 @@ STRICT ETHICAL & ARCHITECTURAL RULES:
 - ALWAYS runs visible Chromium (headless=False) so a human can see every step.
 - ZERO stealth plugins, ZERO webdriver spoofing, ZERO proxy rotation,
   ZERO CAPTCHA bypass, ZERO hidden/private API sniffing.
-- Auto-skips any link that hits a CAPTCHA / bot verification wall by default
-  (configurable), and processes eligible links sequentially or in a bounded
-  resource-aware parallel pool (up to 3 concurrent browsers across providers)
-  with zero artificial inter-link delay.
+- Pauses immediately on CAPTCHA / bot verification walls by default
+  (stop_on_captcha=True, configurable), keeps Chrome open for human action or
+  per-provider skipping, and processes eligible links inside 1 visible window
+  with up to 3 provider tabs using deliberate slow human-paced per-provider
+  cooldowns (default 90–180s).
 """
 
 from __future__ import annotations
@@ -22,11 +23,21 @@ import shutil
 import subprocess
 import threading
 import time
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Optional
 
+from app.config import get_ublock_launch_args, update_ublock_user_filters
 from app.utils.security import utc_now_iso, validate_https_url
+
+SOURCE_DOMAINS = {
+    "Google Flights": "google.com",
+    "Skyscanner": "skyscanner.com",
+    "KAYAK": "kayak.com",
+    "Kiwi": "kiwi.com",
+    "Expedia": "expedia.com",
+}
 
 DEFAULT_DELAY_MIN_S = 90.0
 DEFAULT_DELAY_MAX_S = 180.0
@@ -280,6 +291,7 @@ class AutoRunLinkTask:
     passenger_signature: str
     url: str
     batch_label: str = ""
+    run_id: Optional[str] = None
 
 
 @dataclass
@@ -288,6 +300,7 @@ class AutoRunState:
     active: bool = False
     playwright_available: bool = False
     search_id: Optional[str] = None
+    run_id: Optional[str] = None
     batch_label: str = ""
     auto_skip_captcha: bool = True
     stop_on_captcha: bool = True
@@ -318,6 +331,7 @@ class AutoRunState:
             "active": self.active,
             "playwright_available": self.playwright_available,
             "search_id": self.search_id,
+            "run_id": self.run_id,
             "batch_label": self.batch_label,
             "auto_skip_captcha": self.auto_skip_captcha,
             "stop_on_captcha": self.stop_on_captcha,
@@ -376,7 +390,8 @@ class AutoRunner:
         self._lock = threading.Lock()
         self._stop_event = threading.Event()
         self._human_action_event = threading.Event()
-        self._human_action: str = ""  # "resume" | "skip"
+        self._human_action: str = ""  # "resume" | "skip" | "skip_provider" | "stop"
+        self._pause_seq: int = 0
         self._thread: Optional[threading.Thread] = None
         self._status = AutoRunState(
             playwright_available=is_playwright_available(),
@@ -398,6 +413,41 @@ class AutoRunner:
         with self._lock:
             for k, v in kwargs.items():
                 setattr(self._status, k, v)
+            self._status.updated_at = utc_now_iso()
+
+    def _enter_human_pause(
+        self,
+        *,
+        state: str,
+        blocked_source: Optional[str],
+        human_reason: str,
+        alert_kind: str,
+        message: str,
+        current_link: Optional[dict[str, Any]] = None,
+    ) -> int:
+        with self._lock:
+            self._pause_seq += 1
+            self._human_action_event.clear()
+            self._human_action = ""
+            if current_link is not None:
+                self._status.current_link = current_link
+            self._status.state = state
+            self._status.blocked_source = blocked_source
+            self._status.human_reason = human_reason
+            self._status.alert_kind = alert_kind
+            self._status.message = message
+            self._status.updated_at = utc_now_iso()
+            return self._pause_seq
+
+    def _exit_human_pause(self, message: str = "") -> None:
+        with self._lock:
+            self._status.blocked_source = None
+            self._status.human_reason = None
+            self._status.alert_kind = None
+            if self._status.active and not self._stop_event.is_set():
+                self._status.state = "LOADING"
+                if message:
+                    self._status.message = message
             self._status.updated_at = utc_now_iso()
 
     def _append_result(self, entry: dict[str, Any]) -> None:
@@ -437,12 +487,17 @@ class AutoRunner:
             self._stop_event.clear()
             self._human_action_event.clear()
             self._human_action = ""
+            self._pause_seq = 0
             now = utc_now_iso()
+            run_id = f"run_{uuid.uuid4().hex[:12]}"
+            for task in tasks:
+                task.run_id = run_id
             self._status = AutoRunState(
                 state="STARTING",
                 active=True,
                 playwright_available=True,
                 search_id=search_id,
+                run_id=run_id,
                 batch_label=batch_label or f"{len(tasks)} link(s)",
                 auto_skip_captcha=skip_cap,
                 stop_on_captcha=stop_cap,
@@ -470,6 +525,13 @@ class AutoRunner:
                 return self._status.to_dict()
             self._human_action = "resume"
             self._human_action_event.set()
+            src = (self._status.current_link or {}).get("source") or self._status.blocked_source or "page"
+            self._status.state = "LOADING"
+            self._status.blocked_source = None
+            self._status.human_reason = None
+            self._status.alert_kind = None
+            self._status.message = f"Resuming and capturing results from {src}…"
+            self._status.updated_at = utc_now_iso()
         return self.get_status()
 
     def skip_current(self) -> dict[str, Any]:
@@ -478,21 +540,42 @@ class AutoRunner:
                 return self._status.to_dict()
             self._human_action = "skip"
             self._human_action_event.set()
+            src = (self._status.current_link or {}).get("source") or "link"
+            if self._status.state in ("WAITING_FOR_HUMAN", "STOPPED_CAPTCHA"):
+                self._status.state = "LOADING"
+            self._status.blocked_source = None
+            self._status.human_reason = None
+            self._status.alert_kind = None
+            self._status.message = f"Skipping current {src} link…"
+            self._status.updated_at = utc_now_iso()
         return self.get_status()
 
     def skip_provider(self) -> dict[str, Any]:
         with self._lock:
             if not self._status.active:
                 return self._status.to_dict()
+            prov = self._status.blocked_source or (self._status.current_link or {}).get("source") or "provider"
             self._human_action = "skip_provider"
             self._human_action_event.set()
+            if self._status.state in ("WAITING_FOR_HUMAN", "STOPPED_CAPTCHA"):
+                self._status.state = "LOADING"
+            self._status.blocked_source = None
+            self._status.human_reason = None
+            self._status.alert_kind = None
+            self._status.message = f"Skipping {prov} and continuing remaining providers…"
+            self._status.updated_at = utc_now_iso()
         return self.get_status()
 
     def stop(self) -> dict[str, Any]:
-        self._stop_event.set()
-        self._human_action = "stop"
-        self._human_action_event.set()
-        self._update(message="Stopping visible browser cleanly…")
+        with self._lock:
+            self._stop_event.set()
+            self._human_action = "stop"
+            self._human_action_event.set()
+            self._status.blocked_source = None
+            self._status.human_reason = None
+            self._status.alert_kind = None
+            self._status.message = "Stopping visible browser cleanly…"
+            self._status.updated_at = utc_now_iso()
         return self.get_status()
 
     def _wait_with_stop(self, seconds: float) -> bool:
@@ -509,11 +592,12 @@ class AutoRunner:
         except OSError:
             pass
         browser_info = detect_browser_binary()
+        ublock_args = get_ublock_launch_args()
         launch_kwargs: dict[str, Any] = {
             "user_data_dir": str(profile_dir),
             "headless": False,
             "viewport": {"width": 1280, "height": 900},
-            "args": ["--no-default-browser-check"],
+            "args": ["--no-default-browser-check", *ublock_args],
             # Allow Linux OS keyring decryption so cookies saved in Login Assistant work here too
             "ignore_default_args": ["--password-store=basic"],
         }
@@ -527,19 +611,31 @@ class AutoRunner:
 
     def _safe_read_page(self, page: Any) -> tuple[str, str, str]:
         try:
-            url = str(page.url or "")
+            closed_fn = getattr(page, "is_closed", None)
+            if callable(closed_fn) and closed_fn():
+                return "__CLOSED__", "", ""
         except Exception:
+            pass
+        try:
+            url = str(page.url or "")
+        except Exception as exc:
+            if "closed" in str(exc).lower():
+                return "__CLOSED__", "", ""
             url = ""
         title = ""
         try:
             title_fn = getattr(page, "title", None)
             if callable(title_fn):
                 title = str(title_fn() or "").strip()
-        except Exception:
+        except Exception as exc:
+            if "closed" in str(exc).lower():
+                return "__CLOSED__", "", ""
             title = ""
         try:
             text = str(page.evaluate("() => document.body ? document.body.innerText : ''") or "")
-        except Exception:
+        except Exception as exc:
+            if "closed" in str(exc).lower():
+                return "__CLOSED__", "", ""
             text = ""
         return url, text, title
 
@@ -595,6 +691,7 @@ class AutoRunner:
                 with self._lock:
                     self._status.state = "FAILED"
                     self._status.active = False
+                    self._status.blocked_source = None
                     self._status.human_reason = None
                     self._status.alert_kind = "failed"
                     self._status.finished_at = utc_now_iso()
@@ -671,11 +768,12 @@ class AutoRunner:
             pass
 
         browser_info = detect_browser_binary()
+        ublock_args = get_ublock_launch_args()
         launch_kwargs: dict[str, Any] = {
             "user_data_dir": str(self.profile_dir),
             "headless": False,
             "viewport": {"width": 1280, "height": 900},
-            "args": ["--no-default-browser-check"],
+            "args": ["--no-default-browser-check", *ublock_args],
             # Allow Linux OS keyring decryption so cookies saved in Login Assistant work here too
             "ignore_default_args": ["--password-store=basic"],
         }
@@ -695,10 +793,13 @@ class AutoRunner:
 
         def _refresh_status() -> None:
             with self._lock:
-                if self._status.state in ("WAITING_FOR_HUMAN", "STOPPED_CAPTCHA"):
+                if self._stop_event.is_set() or not self._status.active:
+                    return
+                if self._status.state in ("WAITING_FOR_HUMAN", "STOPPED_CAPTCHA", "COMPLETED", "STOPPED", "FAILED"):
                     return
                 if active_tabs:
                     self._status.state = "LOADING"
+                    self._status.blocked_source = None
                     done = (
                         self._status.completed_links
                         + self._status.skipped_links
@@ -849,12 +950,27 @@ class AutoRunner:
                             if self._stop_event.is_set():
                                 return
 
-                            if self._human_action_event.is_set() and self._human_action == "skip":
+                            if self._human_action_event.is_set() and self._human_action in ("skip", "skip_provider"):
                                 with self._lock:
                                     cur_id = (self._status.current_link or {}).get("link_id")
-                                if cur_id == task.link_id or max_tabs == 1:
+                                    if self._human_action_event.is_set() and self._human_action in ("skip", "skip_provider") and (
+                                        cur_id == task.link_id or max_tabs == 1 or self._human_action == "skip_provider"
+                                    ):
+                                        act_now = self._human_action
+                                        self._human_action_event.clear()
+                                        self._human_action = ""
+                                    else:
+                                        act_now = ""
+                                if act_now == "skip_provider":
+                                    provider_blocked.add(task.source)
+                                    skipped_status = "AUTO_SKIPPED_CAPTCHA"
+                                    skipped_reason = f"Skipped {task.source} & continuing remaining providers."
+                                    self._exit_human_pause(f"Skipped {task.source} — continuing remaining providers…")
+                                    break
+                                if act_now == "skip":
                                     skipped_status = "SKIPPED"
                                     skipped_reason = "Skipped by user"
+                                    self._exit_human_pause(f"Skipped {task.source} link…")
                                     break
 
                             cur_url, cur_text, cur_title = await self._async_safe_read_page(page)
@@ -870,88 +986,82 @@ class AutoRunner:
                                     if self._stop_event.is_set():
                                         return
                                     cur_url, cur_text, cur_title = await self._async_safe_read_page(page)
+                                    if cur_url == "__CLOSED__":
+                                        skipped_status = "FAILED"
+                                        skipped_reason = "Chrome tab/window closed unexpectedly — use Skip or restart Auto-Run."
+                                        break
                                     kind, reason = detect_challenge_kind(cur_text, cur_url, cur_title, task.source)
                                     if kind == "captcha":
                                         cap_reason = reason or cap_reason
                                         pause_gate.clear()
                                         try:
-                                            await page.bring_to_front()
-                                        except Exception:
-                                            pass
-                                        self._human_action_event.clear()
-                                        self._human_action = ""
-                                        with self._lock:
-                                            self._status.current_link = {
+                                            try:
+                                                await page.bring_to_front()
+                                            except Exception:
+                                                pass
+                                            link_info = {
                                                 "link_id": task.link_id,
                                                 "source": task.source,
                                                 "batch_label": task.batch_label,
                                                 "route": f"{task.origin} → {task.destination}",
                                                 "dates": f"{task.departure_date} – {task.return_date}",
                                             }
-                                        self._update(
-                                            state="STOPPED_CAPTCHA",
-                                            blocked_source=task.source,
-                                            human_reason=f"[Tab {tab_idx + 1} — {task.source}] {cap_reason}",
-                                            alert_kind="captcha",
-                                            message=(
-                                                f"PAUSED on CAPTCHA — {task.source} (Tab {tab_idx + 1}). Chrome stays open: "
-                                                f"solve CAPTCHA and click 'I Solved CAPTCHA — Continue', or click 'Skip {task.source} & Continue Others'."
-                                            ),
-                                        )
-                                        while not self._stop_event.is_set() and not self._human_action_event.is_set():
-                                            await asyncio.sleep(0.25)
-                                        action = self._human_action
-                                        self._human_action_event.clear()
-                                        self._human_action = ""
-                                        if self._stop_event.is_set() or action == "stop":
+                                            self._enter_human_pause(
+                                                state="STOPPED_CAPTCHA",
+                                                blocked_source=task.source,
+                                                human_reason=f"[Tab {tab_idx + 1} — {task.source}] {cap_reason}",
+                                                alert_kind="captcha",
+                                                message=(
+                                                    f"PAUSED on CAPTCHA — {task.source} (Tab {tab_idx + 1}). Chrome stays open: "
+                                                    f"solve CAPTCHA and click 'I Solved CAPTCHA — Continue', or click 'Skip {task.source} & Continue Others'."
+                                                ),
+                                                current_link=link_info,
+                                            )
+                                            while not self._stop_event.is_set() and not self._human_action_event.is_set():
+                                                await asyncio.sleep(0.25)
                                             with self._lock:
-                                                if "reason" not in captcha_halt:
-                                                    captcha_halt["source"] = task.source
-                                                    captcha_halt["tab"] = str(tab_idx + 1)
-                                                    captcha_halt["reason"] = cap_reason
-                                                self._status.skipped_links += 1
-                                                self._status.captcha_skipped_links += 1
-                                            self._append_result({
-                                                "link_id": task.link_id,
-                                                "source": task.source,
-                                                "route": f"{task.origin} → {task.destination}",
-                                                "dates": f"{task.departure_date} – {task.return_date}",
-                                                "status": "CAPTCHA_STOPPED",
-                                                "offers_parsed": 0,
-                                                "reason": f"{cap_reason} Auto-Run stopped.",
-                                            })
-                                            self._stop_event.set()
+                                                action = self._human_action
+                                                self._human_action_event.clear()
+                                                self._human_action = ""
+                                            if self._stop_event.is_set() or action == "stop":
+                                                with self._lock:
+                                                    if "reason" not in captcha_halt:
+                                                        captcha_halt["source"] = task.source
+                                                        captcha_halt["tab"] = str(tab_idx + 1)
+                                                        captcha_halt["reason"] = cap_reason
+                                                    self._status.skipped_links += 1
+                                                    self._status.captcha_skipped_links += 1
+                                                self._append_result({
+                                                    "link_id": task.link_id,
+                                                    "source": task.source,
+                                                    "route": f"{task.origin} → {task.destination}",
+                                                    "dates": f"{task.departure_date} – {task.return_date}",
+                                                    "status": "CAPTCHA_STOPPED",
+                                                    "offers_parsed": 0,
+                                                    "reason": f"{cap_reason} Auto-Run stopped.",
+                                                })
+                                                self._stop_event.set()
+                                                return
+                                            if action == "skip_provider":
+                                                provider_blocked.add(task.source)
+                                                skipped_status = "AUTO_SKIPPED_CAPTCHA"
+                                                skipped_reason = f"{cap_reason} Skipped {task.source} & continuing remaining providers."
+                                                self._exit_human_pause(f"Skipped {task.source} — continuing remaining providers…")
+                                                break
+                                            if action == "skip":
+                                                skipped_status = "SKIPPED"
+                                                skipped_reason = "Skipped by user"
+                                                self._exit_human_pause(f"Skipped {task.source} link…")
+                                                break
+                                            self._exit_human_pause(f"Checking {task.source} (Tab {tab_idx + 1}) after CAPTCHA action…")
+                                            _, after_text, _ = await self._async_safe_read_page(page)
+                                            if has_partial_results(task.source, after_text):
+                                                captured_text = after_text
+                                                break
+                                            deadline = time.monotonic() + 25.0
+                                            continue
+                                        finally:
                                             pause_gate.set()
-                                            return
-
-                                        pause_gate.set()
-                                        if action == "skip_provider":
-                                            provider_blocked.add(task.source)
-                                            skipped_status = "AUTO_SKIPPED_CAPTCHA"
-                                            skipped_reason = f"{cap_reason} Skipped {task.source} & continuing remaining providers."
-                                            self._update(state="LOADING", blocked_source=None, alert_kind=None, human_reason=None)
-                                            _refresh_status()
-                                            break
-                                        if action == "skip":
-                                            skipped_status = "SKIPPED"
-                                            skipped_reason = "Skipped by user"
-                                            self._update(state="LOADING", blocked_source=None, alert_kind=None, human_reason=None)
-                                            _refresh_status()
-                                            break
-                                        # action == "resume": user solved CAPTCHA in open Chrome window
-                                        self._update(
-                                            state="LOADING",
-                                            blocked_source=None,
-                                            human_reason=None,
-                                            alert_kind=None,
-                                            message=f"Checking {task.source} (Tab {tab_idx + 1}) after CAPTCHA action…",
-                                        )
-                                        _, after_text, _ = await self._async_safe_read_page(page)
-                                        if has_partial_results(task.source, after_text):
-                                            captured_text = after_text
-                                            break
-                                        deadline = time.monotonic() + 25.0
-                                        continue
 
                             if kind == "captcha" and auto_skip_captcha:
                                 skipped_status = "AUTO_SKIPPED_CAPTCHA"
@@ -965,62 +1075,67 @@ class AutoRunner:
                                         return
                                     # Re-check after acquiring human lock in case user already solved cookies
                                     cur_url, cur_text, cur_title = await self._async_safe_read_page(page)
+                                    if cur_url == "__CLOSED__":
+                                        skipped_status = "FAILED"
+                                        skipped_reason = "Chrome tab/window closed unexpectedly — use Skip or restart Auto-Run."
+                                        break
                                     kind, reason = detect_challenge_kind(cur_text, cur_url, cur_title, task.source)
                                     if kind is not None and reason:
+                                        pause_gate.clear()
                                         try:
-                                            await page.bring_to_front()
-                                        except Exception:
-                                            pass
-                                        self._human_action_event.clear()
-                                        self._human_action = ""
-                                        with self._lock:
-                                            self._status.current_link = {
+                                            try:
+                                                await page.bring_to_front()
+                                            except Exception:
+                                                pass
+                                            link_info = {
                                                 "link_id": task.link_id,
                                                 "source": task.source,
                                                 "batch_label": task.batch_label,
                                                 "route": f"{task.origin} → {task.destination}",
                                                 "dates": f"{task.departure_date} – {task.return_date}",
                                             }
-                                        self._update(
-                                            state="WAITING_FOR_HUMAN",
-                                            blocked_source=None,
-                                            human_reason=f"[Tab {tab_idx + 1} — {task.source}] {reason}",
-                                            alert_kind="consent",
-                                            message=(
-                                                f"Paused — {task.source} (Tab {tab_idx + 1}) needs cookie consent or action. "
-                                                "Complete it in that tab, then click 'Capture & Continue' (or 'Skip Link')."
-                                            ),
-                                        )
-                                        while not self._stop_event.is_set() and not self._human_action_event.is_set():
-                                            await asyncio.sleep(0.25)
-                                        if self._stop_event.is_set():
-                                            return
-                                        action = self._human_action
-                                        self._human_action_event.clear()
-                                        self._human_action = ""
-                                        if action == "skip_provider":
-                                            provider_blocked.add(task.source)
-                                            skipped_status = "AUTO_SKIPPED_CAPTCHA"
-                                            skipped_reason = f"Skipped {task.source} & continuing remaining providers."
-                                            self._update(alert_kind=None, human_reason=None)
-                                            break
-                                        if action == "skip":
-                                            skipped_status = "SKIPPED"
-                                            skipped_reason = "Skipped by user"
-                                            self._update(alert_kind=None, human_reason=None)
-                                            break
-                                        self._update(
-                                            state="LOADING",
-                                            human_reason=None,
-                                            alert_kind=None,
-                                            message=f"Checking {task.source} (Tab {tab_idx + 1}) after your action…",
-                                        )
-                                        _, after_text, _ = await self._async_safe_read_page(page)
-                                        if has_partial_results(task.source, after_text):
-                                            captured_text = after_text
-                                            break
-                                        deadline = time.monotonic() + 20.0
-                                        continue
+                                            self._enter_human_pause(
+                                                state="WAITING_FOR_HUMAN",
+                                                blocked_source=None,
+                                                human_reason=f"[Tab {tab_idx + 1} — {task.source}] {reason}",
+                                                alert_kind="consent",
+                                                message=(
+                                                    f"Paused — {task.source} (Tab {tab_idx + 1}) needs cookie consent or action. "
+                                                    "Complete it in that tab, then click 'Capture & Continue' (or 'Skip Link')."
+                                                ),
+                                                current_link=link_info,
+                                            )
+                                            while not self._stop_event.is_set() and not self._human_action_event.is_set():
+                                                await asyncio.sleep(0.25)
+                                            if self._stop_event.is_set():
+                                                return
+                                            with self._lock:
+                                                action = self._human_action
+                                                self._human_action_event.clear()
+                                                self._human_action = ""
+                                            if action == "stop":
+                                                self._stop_event.set()
+                                                return
+                                            if action == "skip_provider":
+                                                provider_blocked.add(task.source)
+                                                skipped_status = "AUTO_SKIPPED_CAPTCHA"
+                                                skipped_reason = f"Skipped {task.source} & continuing remaining providers."
+                                                self._exit_human_pause(f"Skipped {task.source} — continuing remaining providers…")
+                                                break
+                                            if action == "skip":
+                                                skipped_status = "SKIPPED"
+                                                skipped_reason = "Skipped by user"
+                                                self._exit_human_pause(f"Skipped {task.source} link…")
+                                                break
+                                            self._exit_human_pause(f"Checking {task.source} (Tab {tab_idx + 1}) after your action…")
+                                            _, after_text, _ = await self._async_safe_read_page(page)
+                                            if has_partial_results(task.source, after_text):
+                                                captured_text = after_text
+                                                break
+                                            deadline = time.monotonic() + 20.0
+                                            continue
+                                        finally:
+                                            pause_gate.set()
 
                             if is_results_page_ready(task.source, cur_text):
                                 if await self._async_wait_with_stop(1.5, pause_gate=pause_gate):
@@ -1039,42 +1154,70 @@ class AutoRunner:
                                     async with human_gate_lock:
                                         if self._stop_event.is_set():
                                             return
+                                        cur_url, cur_text, cur_title = await self._async_safe_read_page(page)
+                                        if cur_url == "__CLOSED__":
+                                            skipped_status = "FAILED"
+                                            skipped_reason = "Chrome tab/window closed unexpectedly — use Skip or restart Auto-Run."
+                                            break
+                                        if is_results_page_ready(task.source, cur_text) or has_partial_results(task.source, cur_text):
+                                            captured_text = cur_text
+                                            break
+                                        pause_gate.clear()
                                         try:
-                                            await page.bring_to_front()
-                                        except Exception:
-                                            pass
-                                        self._human_action_event.clear()
-                                        self._human_action = ""
-                                        self._update(
-                                            state="WAITING_FOR_HUMAN",
-                                            human_reason=(
-                                                f"[Tab {tab_idx + 1} — {task.source}] Results have not loaded yet (possibly waiting on cookie consent or page load). "
-                                                "Check that tab, accept cookies if shown, then click 'Capture & Continue' (or 'Skip Link')."
-                                            ),
-                                            alert_kind="consent",
-                                            message=f"Waiting for your action in {task.source} (Tab {tab_idx + 1})…",
-                                        )
-                                        while not self._stop_event.is_set() and not self._human_action_event.is_set():
-                                            await asyncio.sleep(0.25)
-                                        if self._stop_event.is_set():
-                                            return
-                                        action = self._human_action
-                                        self._human_action_event.clear()
-                                        self._human_action = ""
-                                        if action == "skip_provider":
-                                            provider_blocked.add(task.source)
-                                            skipped_status = "AUTO_SKIPPED_CAPTCHA"
-                                            skipped_reason = f"Skipped {task.source} & continuing remaining providers."
-                                            self._update(alert_kind=None, human_reason=None)
+                                            try:
+                                                await page.bring_to_front()
+                                            except Exception:
+                                                pass
+                                            link_info = {
+                                                "link_id": task.link_id,
+                                                "source": task.source,
+                                                "batch_label": task.batch_label,
+                                                "route": f"{task.origin} → {task.destination}",
+                                                "dates": f"{task.departure_date} – {task.return_date}",
+                                            }
+                                            self._enter_human_pause(
+                                                state="WAITING_FOR_HUMAN",
+                                                blocked_source=None,
+                                                human_reason=(
+                                                    f"[Tab {tab_idx + 1} — {task.source}] Results have not loaded yet (possibly waiting on cookie consent or page load). "
+                                                    "Check that tab, accept cookies if shown, then click 'Capture & Continue' (or 'Skip Link')."
+                                                ),
+                                                alert_kind="consent",
+                                                message=f"Waiting for your action in {task.source} (Tab {tab_idx + 1})…",
+                                                current_link=link_info,
+                                            )
+                                            while not self._stop_event.is_set() and not self._human_action_event.is_set():
+                                                await asyncio.sleep(0.25)
+                                            if self._stop_event.is_set():
+                                                return
+                                            with self._lock:
+                                                action = self._human_action
+                                                self._human_action_event.clear()
+                                                self._human_action = ""
+                                            if action == "stop":
+                                                self._stop_event.set()
+                                                return
+                                            if action == "skip_provider":
+                                                provider_blocked.add(task.source)
+                                                skipped_status = "AUTO_SKIPPED_CAPTCHA"
+                                                skipped_reason = f"Skipped {task.source} & continuing remaining providers."
+                                                self._exit_human_pause(f"Skipped {task.source} — continuing remaining providers…")
+                                                break
+                                            if action == "skip":
+                                                skipped_status = "SKIPPED"
+                                                skipped_reason = "Skipped by user"
+                                                self._exit_human_pause(f"Skipped {task.source} link…")
+                                                break
+                                            self._exit_human_pause(f"Capturing {task.source} (Tab {tab_idx + 1})…")
+                                            after_url, after_text, _ = await self._async_safe_read_page(page)
+                                            if after_url == "__CLOSED__":
+                                                skipped_status = "FAILED"
+                                                skipped_reason = "Chrome tab/window closed unexpectedly — use Skip or restart Auto-Run."
+                                                break
+                                            captured_text = after_text
                                             break
-                                        if action == "skip":
-                                            skipped_status = "SKIPPED"
-                                            skipped_reason = "Skipped by user"
-                                            self._update(alert_kind=None, human_reason=None)
-                                            break
-                                        self._update(state="LOADING", human_reason=None, alert_kind=None, message=f"Checking {task.source}…")
-                                        _, captured_text, _ = await self._async_safe_read_page(page)
-                                        break
+                                        finally:
+                                            pause_gate.set()
                                 snippet = " ".join((cur_text or "").split())[:90]
                                 diag = f" (title: '{cur_title}')" if cur_title else (f" (text: '{snippet}')" if snippet else "")
                                 skipped_status = "AUTO_SKIPPED_TIMEOUT"
@@ -1190,6 +1333,7 @@ class AutoRunner:
                     )
                 elif self._stop_event.is_set():
                     self._status.state = "STOPPED"
+                    self._status.blocked_source = None
                     self._status.human_reason = None
                     self._status.alert_kind = None
                     self._status.message = (
@@ -1198,6 +1342,7 @@ class AutoRunner:
                     )
                 else:
                     self._status.state = "COMPLETED"
+                    self._status.blocked_source = None
                     self._status.human_reason = None
                     self._status.alert_kind = "completed"
                     self._status.message = (
@@ -1256,10 +1401,13 @@ class AutoRunner:
 
         def _refresh_parallel_status() -> None:
             with self._lock:
-                if self._status.state == "WAITING_FOR_HUMAN":
+                if self._stop_event.is_set() or not self._status.active:
+                    return
+                if self._status.state in ("WAITING_FOR_HUMAN", "STOPPED_CAPTCHA", "COMPLETED", "STOPPED", "FAILED"):
                     return
                 if active_workers:
                     self._status.state = "LOADING"
+                    self._status.blocked_source = None
                     done = (
                         self._status.completed_links
                         + self._status.skipped_links
@@ -1391,18 +1539,32 @@ class AutoRunner:
                     skipped_reason: str = ""
 
                     while not self._stop_event.is_set():
-                        if self._human_action_event.is_set() and self._human_action == "skip":
+                        if self._human_action_event.is_set() and self._human_action in ("skip", "skip_provider"):
+                            with self._lock:
+                                act_now = self._human_action
+                                self._human_action_event.clear()
+                                self._human_action = ""
+                            if act_now == "skip_provider":
+                                provider_blocked.add(task.source)
+                                skipped_status = "AUTO_SKIPPED_CAPTCHA"
+                                skipped_reason = f"Skipped {task.source} & continuing remaining providers."
+                                self._exit_human_pause(f"Skipped {task.source} — continuing remaining providers…")
+                                break
                             skipped_status = "SKIPPED"
                             skipped_reason = "Skipped by user"
+                            self._exit_human_pause(f"Skipped {task.source} link…")
                             break
 
                         cur_url, cur_text, cur_title = self._safe_read_page(page)
+                        if cur_url == "__CLOSED__":
+                            skipped_status = "FAILED"
+                            skipped_reason = "Chrome tab/window closed unexpectedly — use Skip or restart Auto-Run."
+                            break
+
                         kind, reason = detect_challenge_kind(cur_text, cur_url, cur_title, task.source)
                         if kind == "captcha" and stop_on_captcha:
                             cap_reason = reason or "CAPTCHA / bot verification detected."
-                            self._human_action_event.clear()
-                            self._human_action = ""
-                            self._update(
+                            self._enter_human_pause(
                                 state="STOPPED_CAPTCHA",
                                 blocked_source=task.source,
                                 human_reason=f"[Tab 1 — {task.source}] {cap_reason}",
@@ -1414,9 +1576,10 @@ class AutoRunner:
                             )
                             while not self._stop_event.is_set() and not self._human_action_event.is_set():
                                 time.sleep(0.05)
-                            action = self._human_action
-                            self._human_action_event.clear()
-                            self._human_action = ""
+                            with self._lock:
+                                action = self._human_action
+                                self._human_action_event.clear()
+                                self._human_action = ""
                             if self._stop_event.is_set() or action == "stop":
                                 with self._lock:
                                     if "reason" not in captcha_halt:
@@ -1440,14 +1603,14 @@ class AutoRunner:
                                 provider_blocked.add(task.source)
                                 skipped_status = "AUTO_SKIPPED_CAPTCHA"
                                 skipped_reason = f"{cap_reason} Skipped {task.source} & continuing remaining providers."
-                                self._update(state="LOADING", blocked_source=None, alert_kind=None, human_reason=None)
+                                self._exit_human_pause(f"Skipped {task.source} — continuing remaining providers…")
                                 break
                             if action == "skip":
                                 skipped_status = "SKIPPED"
                                 skipped_reason = "Skipped by user"
-                                self._update(state="LOADING", blocked_source=None, alert_kind=None, human_reason=None)
+                                self._exit_human_pause(f"Skipped {task.source} link…")
                                 break
-                            self._update(state="LOADING", blocked_source=None, alert_kind=None, human_reason=None, message=f"Checking {task.source} after CAPTCHA…")
+                            self._exit_human_pause(f"Checking {task.source} after CAPTCHA…")
                             _, after_text, _ = self._safe_read_page(page)
                             if has_partial_results(task.source, after_text):
                                 captured_text = after_text
@@ -1462,10 +1625,9 @@ class AutoRunner:
                             break
 
                         if kind is not None and reason and max_workers == 1 and not (kind == "captcha" and auto_skip_captcha):
-                            self._human_action_event.clear()
-                            self._human_action = ""
-                            self._update(
+                            self._enter_human_pause(
                                 state="WAITING_FOR_HUMAN",
+                                blocked_source=None,
                                 human_reason=reason,
                                 alert_kind="consent",
                                 message=(
@@ -1474,22 +1636,28 @@ class AutoRunner:
                                 ),
                             )
                             while not self._stop_event.is_set() and not self._human_action_event.is_set():
-                                time.sleep(0.3)
+                                time.sleep(0.05)
                             if self._stop_event.is_set():
                                 return
-                            if self._human_action == "skip":
+                            with self._lock:
+                                action = self._human_action
+                                self._human_action_event.clear()
+                                self._human_action = ""
+                            if action == "stop":
+                                self._stop_event.set()
+                                return
+                            if action == "skip_provider":
+                                provider_blocked.add(task.source)
+                                skipped_status = "AUTO_SKIPPED_CAPTCHA"
+                                skipped_reason = f"Skipped {task.source} & continuing remaining providers."
+                                self._exit_human_pause(f"Skipped {task.source} — continuing remaining providers…")
+                                break
+                            if action == "skip":
                                 skipped_status = "SKIPPED"
                                 skipped_reason = "Skipped by user"
-                                self._update(alert_kind=None, human_reason=None)
+                                self._exit_human_pause(f"Skipped {task.source} link…")
                                 break
-                            self._human_action_event.clear()
-                            self._human_action = ""
-                            self._update(
-                                state="LOADING",
-                                human_reason=None,
-                                alert_kind=None,
-                                message=f"Checking loaded results for {task.source}…",
-                            )
+                            self._exit_human_pause(f"Checking loaded results for {task.source}…")
                             _, after_text, _ = self._safe_read_page(page)
                             if has_partial_results(task.source, after_text):
                                 captured_text = after_text
@@ -1518,25 +1686,45 @@ class AutoRunner:
                                 skipped_status = "AUTO_SKIPPED_TIMEOUT"
                                 skipped_reason = f"No flight results loaded before timeout{diag} — auto-skipped"
                                 break
-                            self._human_action_event.clear()
-                            self._human_action = ""
-                            self._update(
+                            self._enter_human_pause(
                                 state="WAITING_FOR_HUMAN",
+                                blocked_source=None,
                                 human_reason=(
                                     "Results did not finish loading automatically yet. "
                                     "Check the open browser window — once flights are visible, click 'Capture & Continue' (or 'Skip Link')."
                                 ),
+                                alert_kind="consent",
                                 message="Waiting for flights to appear in the browser window…",
                             )
                             while not self._stop_event.is_set() and not self._human_action_event.is_set():
-                                time.sleep(0.3)
+                                time.sleep(0.05)
                             if self._stop_event.is_set():
                                 return
-                            if self._human_action == "skip":
+                            with self._lock:
+                                action = self._human_action
+                                self._human_action_event.clear()
+                                self._human_action = ""
+                            if action == "stop":
+                                self._stop_event.set()
+                                return
+                            if action == "skip_provider":
+                                provider_blocked.add(task.source)
+                                skipped_status = "AUTO_SKIPPED_CAPTCHA"
+                                skipped_reason = f"Skipped {task.source} & continuing remaining providers."
+                                self._exit_human_pause(f"Skipped {task.source} — continuing remaining providers…")
+                                break
+                            if action == "skip":
                                 skipped_status = "SKIPPED"
                                 skipped_reason = "Skipped by user"
+                                self._exit_human_pause(f"Skipped {task.source} link…")
                                 break
-                            _, captured_text, _ = self._safe_read_page(page)
+                            self._exit_human_pause(f"Capturing {task.source}…")
+                            after_url, after_text, _ = self._safe_read_page(page)
+                            if after_url == "__CLOSED__":
+                                skipped_status = "FAILED"
+                                skipped_reason = "Chrome tab/window closed unexpectedly — use Skip or restart Auto-Run."
+                                break
+                            captured_text = after_text
                             break
 
                         if self._wait_with_stop(1.0):
@@ -1641,6 +1829,7 @@ class AutoRunner:
                 self._status.updated_at = self._status.finished_at
                 if captcha_halt:
                     self._status.state = "STOPPED_CAPTCHA"
+                    self._status.blocked_source = captcha_halt["source"]
                     self._status.human_reason = f"[Tab {captcha_halt['tab']} — {captcha_halt['source']}] {captcha_halt['reason']}"
                     self._status.alert_kind = "captcha"
                     self._status.message = (
@@ -1649,6 +1838,7 @@ class AutoRunner:
                     )
                 elif self._stop_event.is_set():
                     self._status.state = "STOPPED"
+                    self._status.blocked_source = None
                     self._status.human_reason = None
                     self._status.alert_kind = None
                     self._status.message = (
@@ -1657,6 +1847,7 @@ class AutoRunner:
                     )
                 else:
                     self._status.state = "COMPLETED"
+                    self._status.blocked_source = None
                     self._status.human_reason = None
                     self._status.alert_kind = "completed"
                     self._status.message = (
@@ -1668,6 +1859,7 @@ class AutoRunner:
             with self._lock:
                 self._status.state = "FAILED"
                 self._status.active = False
+                self._status.blocked_source = None
                 self._status.human_reason = None
                 self._status.alert_kind = "failed"
                 self._status.finished_at = utc_now_iso()
@@ -1737,12 +1929,14 @@ class AutoRunner:
                 self._login_url = ", ".join(safe_urls)
                 return self.get_login_status()
 
+            ublock_args = get_ublock_launch_args()
             cmd = [
                 exe_path,
                 f"--user-data-dir={self.profile_dir}",
                 "--no-first-run",
                 "--no-default-browser-check",
                 "--new-window",
+                *ublock_args,
                 *safe_urls,
             ]
             self._login_proc = subprocess.Popen(

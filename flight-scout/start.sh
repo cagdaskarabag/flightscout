@@ -21,14 +21,22 @@ PROJECT_ROOT="$SCRIPT_DIR"
 HOST="127.0.0.1"
 PORT="8000"
 VENV_PY="$PROJECT_ROOT/.venv/bin/python"
-DATA_DIR="$PROJECT_ROOT/data"
+if [[ -n "${FLIGHT_SCOUT_HOME:-}" ]]; then
+  STATE_DIR="$FLIGHT_SCOUT_HOME"
+elif [[ "${FLIGHT_SCOUT_PORTABLE:-}" == "1" ]]; then
+  STATE_DIR="$PROJECT_ROOT"
+else
+  STATE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/flight-scout"
+fi
+DATA_DIR="$STATE_DIR/data"
+REPORTS_DIR="$STATE_DIR/reports"
 PID_FILE="$DATA_DIR/flight_scout.pid"
 
-# 1. Create timestamped report directory FIRST
-mkdir -p "$PROJECT_ROOT/reports" "$DATA_DIR"
-chmod 700 "$PROJECT_ROOT/reports" "$DATA_DIR"
+# 1. Create timestamped report directory FIRST inside persistent STATE_DIR
+mkdir -p "$REPORTS_DIR" "$DATA_DIR"
+chmod 700 "$STATE_DIR" "$REPORTS_DIR" "$DATA_DIR"
 RUN_STAMP="$(date '+%Y-%m-%d_%H%M%S')"
-REPORT_DIR="$PROJECT_ROOT/reports/$RUN_STAMP"
+REPORT_DIR="$REPORTS_DIR/$RUN_STAMP"
 if [[ -e "$REPORT_DIR" ]]; then
   REPORT_DIR="${REPORT_DIR}_$$"
 fi
@@ -187,7 +195,7 @@ cd "$PROJECT_ROOT"
 if [[ "$FOREGROUND" -eq 1 ]]; then
   trap cleanup_fg EXIT
   trap handle_signal_fg INT TERM
-  printf 'Starting Flight Scout Option A+ (foreground) at http://%s:%s\n' "$HOST" "$PORT" | tee -a "$STARTUP_LOG"
+  printf 'Starting Flight Scout v0.103 (foreground) at http://%s:%s\n' "$HOST" "$PORT" | tee -a "$STARTUP_LOG"
   printf 'Run report directory: %s\n' "$REPORT_DIR" | tee -a "$STARTUP_LOG"
   printf 'Press Ctrl+C to stop cleanly.\n'
   "$VENV_PY" -m uvicorn app.main:app --host "$HOST" --port "$PORT" --no-access-log &
@@ -251,9 +259,11 @@ if [[ "$READY" -ne 1 ]]; then
   exit 1
 fi
 
-printf 'Flight Scout started in the background (terminal is free!).\n' | tee -a "$STARTUP_LOG"
+printf 'Flight Scout v0.103 started in the background (terminal is free!).\n' | tee -a "$STARTUP_LOG"
 printf '  URL:       http://%s:%s\n' "$HOST" "$PORT" | tee -a "$STARTUP_LOG"
 printf '  PID:       %s\n' "$SERVER_PID" | tee -a "$STARTUP_LOG"
+printf '  Data dir:  %s\n' "$DATA_DIR" | tee -a "$STARTUP_LOG"
+printf '  Reports:   %s\n' "$REPORT_DIR" | tee -a "$STARTUP_LOG"
 printf '  Log:       %s\n' "$SERVER_LOG" | tee -a "$STARTUP_LOG"
 printf '  PID file:  %s\n' "$PID_FILE" | tee -a "$STARTUP_LOG"
 printf '  Stop:      Click "Terminate Flight Scout" in the UI, or run: kill %s\n' "$SERVER_PID"

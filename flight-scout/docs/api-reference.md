@@ -58,6 +58,6 @@ Flight Scout exposes its REST API strictly on `http://127.0.0.1:8000` (OpenAPI/S
 | `POST /api/auto/skip` | Skip only the current paused link | `{}` |
 | `POST /api/auto/stop` | Stop Auto-Run & close automated browser cleanly | `{}` |
 | `GET /api/browser/login-status` | Check if Login Assistant window is active & which browser binary was detected | Read-only. |
-| `POST /api/browser/open-login` | Open plain non-automated Chrome/Chromium tabs sharing `data/browser_profile` | `{url?, urls?}` (HTTPS-only validated). |
+| `POST /api/browser/open-login` | Open plain non-automated Chrome/Chromium tabs sharing `~/.local/share/flight-scout/data/browser_profile` | `{url?, urls?}` (HTTPS-only validated). |
 | `POST /api/browser/close-login` | Terminate Login Assistant browser & wait for `SingletonLock` release | `{}` |
 | `POST /api/shutdown` | Stop browser runners, remove matching PID file & terminate server (`SIGTERM`) | Triggered by **Terminate Flight Scout** in UI. |

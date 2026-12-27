@@ -1,0 +1,141 @@
+{
+  "cdp_probe": {
+    "browser_info": null,
+    "error": null,
+    "provided": false,
+    "reachable": false,
+    "url": null
+  },
+  "errors": [
+    "Service on http://127.0.0.1:8000 returned HTTP 401 on /api/bootstrap. It does not appear to be an accessible Flight Scout instance (port may belong to another app)."
+  ],
+  "generated_at": "2026-12-26T20:58:27+00:00",
+  "limitations": [
+    "Script is strictly read-only: it never modifies app code, SQLite records, or search settings.",
+    "Script never calls chromium.launch() and never starts a secondary browser instance.",
+    "CAPTCHA states are never artificially triggered; they are captured only if already displayed.",
+    "No --cdp-url was supplied. Running Chromium sessions started without a localhost remote-debugging port cannot be attached safely without restarting the browser."
+  ],
+  "mode": "safe_read_only_capture",
+  "screenshots": [
+    {
+      "captured_at": null,
+      "filename": "01-main-screen.png",
+      "path": null,
+      "reason": "Service on http://127.0.0.1:8000 returned HTTP 401 on /api/bootstrap. It does not appear to be an accessible Flight Scout instance (port may belong to another app).",
+      "screen_id": "main-screen",
+      "size_bytes": 0,
+      "status": "NOT_CAPTURED",
+      "title": "Main application screen (header, navigation tabs, initial view)"
+    },
+    {
+      "captured_at": null,
+      "filename": "02-search-configuration.png",
+      "path": null,
+      "reason": "Service on http://127.0.0.1:8000 returned HTTP 401 on /api/bootstrap. It does not appear to be an accessible Flight Scout instance (port may belong to another app).",
+      "screen_id": "search-configuration",
+      "size_bytes": 0,
+      "status": "NOT_CAPTURED",
+      "title": "Plan Round-Trip Search form"
+    },
+    {
+      "captured_at": null,
+      "filename": "03-login-assistant-and-coverage.png",
+      "path": null,
+      "reason": "Service on http://127.0.0.1:8000 returned HTTP 401 on /api/bootstrap. It does not appear to be an accessible Flight Scout instance (port may belong to another app).",
+      "screen_id": "login-assistant-and-coverage",
+      "size_bytes": 0,
+      "status": "NOT_CAPTURED",
+      "title": "Browser Account & Login Assistant and Coverage Summary"
+    },
+    {
+      "captured_at": null,
+      "filename": "04-search-batches-and-progress.png",
+      "path": null,
+      "reason": "Service on http://127.0.0.1:8000 returned HTTP 401 on /api/bootstrap. It does not appear to be an accessible Flight Scout instance (port may belong to another app).",
+      "screen_id": "search-progress",
+      "size_bytes": 0,
+      "status": "NOT_CAPTURED",
+      "title": "Search batches and Visible Browser Auto-Run progress"
+    },
+    {
+      "captured_at": null,
+      "filename": "05-captcha-guidance.png",
+      "path": null,
+      "reason": "Service on http://127.0.0.1:8000 returned HTTP 401 on /api/bootstrap. It does not appear to be an accessible Flight Scout instance (port may belong to another app).",
+      "screen_id": "captcha-guidance",
+      "size_bytes": 0,
+      "status": "NOT_CAPTURED",
+      "title": "CAPTCHA guidance and pause alert"
+    },
+    {
+      "captured_at": null,
+      "filename": "06-smart-import.png",
+      "path": null,
+      "reason": "Service on http://127.0.0.1:8000 returned HTTP 401 on /api/bootstrap. It does not appear to be an accessible Flight Scout instance (port may belong to another app).",
+      "screen_id": "smart-import",
+      "size_bytes": 0,
+      "status": "NOT_CAPTURED",
+      "title": "Smart Import form (and Reconciliation if populated)"
+    },
+    {
+      "captured_at": null,
+      "filename": "07-compare-overview-and-filters.png",
+      "path": null,
+      "reason": "Service on http://127.0.0.1:8000 returned HTTP 401 on /api/bootstrap. It does not appear to be an accessible Flight Scout instance (port may belong to another app).",
+      "screen_id": "compare-overview",
+      "size_bytes": 0,
+      "status": "NOT_CAPTURED",
+      "title": "Compare & Rankings filters, status strip, and KPI summary"
+    },
+    {
+      "captured_at": null,
+      "filename": "08-compare-rankings-tables.png",
+      "path": null,
+      "reason": "Service on http://127.0.0.1:8000 returned HTTP 401 on /api/bootstrap. It does not appear to be an accessible Flight Scout instance (port may belong to another app).",
+      "screen_id": "rankings-tables",
+      "size_bytes": 0,
+      "status": "NOT_CAPTURED",
+      "title": "Cheapest, Fastest, and Best Balance comparison tables"
+    },
+    {
+      "captured_at": null,
+      "filename": "09-exclusions-and-data-quality.png",
+      "path": null,
+      "reason": "Service on http://127.0.0.1:8000 returned HTTP 401 on /api/bootstrap. It does not appear to be an accessible Flight Scout instance (port may belong to another app).",
+      "screen_id": "exclusions",
+      "size_bytes": 0,
+      "status": "NOT_CAPTURED",
+      "title": "Exclusions Explained summary and expandable detail list"
+    },
+    {
+      "captured_at": null,
+      "filename": "10-fx-and-history.png",
+      "path": null,
+      "reason": "Service on http://127.0.0.1:8000 returned HTTP 401 on /api/bootstrap. It does not appear to be an accessible Flight Scout instance (port may belong to another app).",
+      "screen_id": "fx-and-history",
+      "size_bytes": 0,
+      "status": "NOT_CAPTURED",
+      "title": "FX rates, Comparable Itinerary Matches, and Source Verifications"
+    }
+  ],
+  "script_version": "1.0.0",
+  "server_probe": {
+    "api_summary": {},
+    "auto_run_active": false,
+    "auto_run_state": null,
+    "base_url": "http://127.0.0.1:8000",
+    "error": "Service on http://127.0.0.1:8000 returned HTTP 401 on /api/bootstrap. It does not appear to be an accessible Flight Scout instance (port may belong to another app).",
+    "http_status": 401,
+    "is_flight_scout": false,
+    "reachable": true,
+    "search_count": 0,
+    "version": null
+  },
+  "summary": {
+    "captured": 0,
+    "error_count": 1,
+    "not_captured": 10,
+    "total_specs": 10
+  }
+}

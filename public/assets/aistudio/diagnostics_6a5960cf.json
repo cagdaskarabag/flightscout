@@ -1,0 +1,151 @@
+{
+  "metadata": {
+    "app_version": "0.103",
+    "generated_at_utc": "2026-12-27T00:16:48+00:00",
+    "python_executable": "/home/cagdas/Downloads/flight-scout/.venv/bin/python",
+    "python_version": "3.12.3",
+    "platform": "Linux 7.0.0-44-generic (x86_64)",
+    "redaction_enabled": true,
+    "screenshots": [
+      "01_search.png",
+      "02_import.png",
+      "03_compare_rankings.png",
+      "04_history_fx.png"
+    ],
+    "real_db_audit": {
+      "path": "/home/cagdas/.local/share/flight-scout/data/flight_scout.db",
+      "perms": "0o600",
+      "journal_mode": "wal",
+      "quick_check": "ok",
+      "counts": {
+        "searches": 14,
+        "offers": 2306,
+        "fx_rates": 31,
+        "import_batches": 282,
+        "offer_matches": 2306
+      },
+      "has_v102_columns": true,
+      "has_v103_columns": true
+    },
+    "unit_tests": {
+      "runner": "pytest",
+      "returncode": 0,
+      "output": "........................................................................ [ 98%]\n.                                                                        [100%]\n=============================== warnings summary ===============================\ntests/test_v102_acceptance.py::TestV102Acceptance::test_p0_autonomous_diagnostics_suite_outputs_and_redaction\n  /usr/lib/python3.12/importlib/__init__.py:90: PendingDeprecationWarning: Please use `import python_multipart` instead.\n    return _bootstrap._gcd_import(name[level:], package, level)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n73 passed, 1 warning in 11.24s"
+    },
+    "screenshot_csp_ignored_count": 0,
+    "pdf_engine": "playwright-chromium"
+  },
+  "totals": {
+    "PASS": 15,
+    "FAIL": 0,
+    "WARN": 0,
+    "SKIP": 0
+  },
+  "checks": [
+    {
+      "category": "A. Environment",
+      "name": "Python & Packages",
+      "status": "PASS",
+      "detail": "All packages available (fastapi=0.115.6, uvicorn=0.34.0, pydantic=2.10.4, multipart=0.0.20, playwright=stdlib, pytest=8.3.4, sqlite3=3.45.1)",
+      "duration_ms": 232.31
+    },
+    {
+      "category": "A. Environment",
+      "name": "Shell Scripts Syntax",
+      "status": "PASS",
+      "detail": "bash -n clean for kurulum.sh(rc=0,exec=True), start.sh(rc=0,exec=True), run_full_diagnostics.sh(rc=0,exec=True)",
+      "duration_ms": 4.05
+    },
+    {
+      "category": "A. Environment",
+      "name": "Capacity & Browser Binary",
+      "status": "PASS",
+      "detail": "cpus=8, mem_avail_mb=8946, workers=3, browser=Google Chrome (True)",
+      "duration_ms": 0.13
+    },
+    {
+      "category": "B. Security",
+      "name": "Localhost Guardrails & Sanitizers",
+      "status": "PASS",
+      "detail": "Host/Origin validation, HTTPS-only URL sanitizer, and HTML script stripping verified.",
+      "duration_ms": 0.32
+    },
+    {
+      "category": "B. Security",
+      "name": "Log & Artifact Secret Redaction",
+      "status": "PASS",
+      "detail": "All tokens, cookies, emails, query secrets, and CSRF headers scrubbed cleanly.",
+      "duration_ms": 0.02
+    },
+    {
+      "category": "C. Database",
+      "name": "Real SQLite Read-Only Audit",
+      "status": "PASS",
+      "detail": "Read-only audit untouched (mtime/size preserved); quick_check=ok, wal=wal, perms=0o600, offers=2306",
+      "duration_ms": 4.38
+    },
+    {
+      "category": "C. Database",
+      "name": "Isolated v0.103 Schema & Migration",
+      "status": "PASS",
+      "detail": "Temp legacy SQLite DB migrated cleanly to v0.103 schema (incl. autorun_run_id & index) preserving existing rows.",
+      "duration_ms": 34.57
+    },
+    {
+      "category": "D. Unit Tests",
+      "name": "Offline Automated Test Suite",
+      "status": "PASS",
+      "detail": "pytest exit=0 (73 passed, 1 warning in 11.24s)",
+      "duration_ms": 11422.91
+    },
+    {
+      "category": "E. Auto-Run",
+      "name": "Pause/Skip/Resume State Transitions",
+      "status": "PASS",
+      "detail": "skip_current, skip_provider, resume_capture, and stop all reset WAITING_FOR_HUMAN/STOPPED_CAPTCHA -> LOADING atomically.",
+      "duration_ms": 0.31
+    },
+    {
+      "category": "F. Parsers & Quality",
+      "name": "Multi-Provider Parsers & Quality Tiers",
+      "status": "PASS",
+      "detail": "Skyscanner A1/noise cleanup, KAYAK bag-fee/SAW/duration, Kiwi sidebar exclusion, and quality levels verified.",
+      "duration_ms": 2.39
+    },
+    {
+      "category": "F. Parsers & Quality",
+      "name": "Keyless CNB & ECB FX Parsers",
+      "status": "PASS",
+      "detail": "CNB daily.txt and ECB XML Decimal FX parsers verified.",
+      "duration_ms": 0.8
+    },
+    {
+      "category": "G. Ranking & History",
+      "name": "Isolation, Fastest Rules & Price History",
+      "status": "PASS",
+      "detail": "Destination cross-search + pax isolation, single-leg Fastest exclusion, and -400 CZK history comparison verified.",
+      "duration_ms": 0.19
+    },
+    {
+      "category": "H. CLI Output",
+      "name": "CLI Currency Formatting Check",
+      "status": "PASS",
+      "detail": "CLI summary prints price_czk with 'CZK' (and original price/currency separately), never 'CZK USD'.",
+      "duration_ms": 0.21
+    },
+    {
+      "category": "I. Live Server",
+      "name": "Read-Only Localhost HTTP & 403 Checks",
+      "status": "PASS",
+      "detail": "Live server healthy at 127.0.0.1:8000 (GET=200, Host/CSRF rejections=403).",
+      "duration_ms": 421.79
+    },
+    {
+      "category": "J. Headless UI",
+      "name": "Playwright UI Smoke & Screenshots",
+      "status": "PASS",
+      "detail": "Captured 4 UI screenshots on isolated ephemeral server with 0 app console/page errors.",
+      "duration_ms": 2848.44
+    }
+  ]
+}

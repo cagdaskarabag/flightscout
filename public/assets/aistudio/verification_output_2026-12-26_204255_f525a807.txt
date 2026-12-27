@@ -1,0 +1,313 @@
+# Flight Scout v0.100 — Local Verification Report
+version: 0.100
+generated_at_utc: 2026-12-26T19:42:55+00:00
+project_root: /home/cagdas/Downloads/flight-scout
+
+## Summary
+- [PASS] Script kurulum.sh: bash -n rc=0, executable=True
+- [PASS] Script start.sh: bash -n rc=0, executable=True
+- [PASS] Python Dependencies: All required packages importable
+- [PASS] Parallel Browser Capacity: CPU=8 cores, MemAvailable=12251 MiB (single-window multi-tab) -> max_workers=3 (3-provider parallel OK=True)
+- [PASS] Offline Tests (pytest): exit=0 in 11.03s
+- [PASS] Live CNB FX Fetch: HTTP 200, 31 currencies, rate_date=2026-12-23
+- [PASS] Live ECB FX Fetch: HTTP 200, 30 currencies, rate_date=2026-12-24
+- [PASS] GET / + Security Headers: HTTP 200, CSP/headers=OK
+- [PASS] GET /api/bootstrap: HTTP 200, csrf=True
+- [PASS] Security: Bad Host Rejected: HTTP 403 (expected 403)
+- [PASS] Security: Bad Origin Rejected: HTTP 403 (expected 403)
+- [PASS] Security: Missing CSRF Rejected: HTTP 403 (expected 403)
+- [PASS] Isolated Temp-DB E2E Pipeline: theo=150, fixtures_parsed=10, ranking=OK
+- [SKIP] Real-World Capture Files: No ./real_captures/ folder yet
+- [PASS] Existing SQLite DB Audit: journal_mode=wal, perms=0o600
+- [PASS] Real Offer Spot-Check: Total offers in DB: 982 | Cached FX rates: 31
+
+Totals: PASS=15  FAIL=0  WARN=0  SKIP=1
+
+## 1. Environment & Dependencies
+os: Linux 7.0.0-44-generic (x86_64)
+python_executable: /home/cagdas/Downloads/flight-scout/.venv/bin/python
+python_version: 3.12.3
+venv_active: True
+effective_uid_is_root: False
+PRETTY_NAME="Linux Mint 22.3"
+VERSION_ID="22.3"
+pkg.fastapi: OK (0.115.6)
+pkg.uvicorn: OK (0.34.0)
+pkg.pydantic: OK (2.10.4)
+pkg.multipart: OK (0.0.20)
+pkg.playwright: OK (stdlib)
+pkg.pytest: OK (8.3.4)
+pkg.sqlite3: OK (3.45.1)
+script.kurulum.sh: exists=True executable=True bash_n_rc=0
+script.start.sh: exists=True executable=True bash_n_rc=0
+parallel_capacity: cpu_count=8 mem_total_mb=15694 mem_available_mb=12251 recommended_max_workers=3
+
+## 2. Offline Test Suite
+runner: pytest
+returncode: 0
+duration_s: 11.034
+```
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.3.4, pluggy-1.7.0 -- /home/cagdas/Downloads/flight-scout/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/cagdas/Downloads/flight-scout
+plugins: anyio-4.16.0
+collecting ... collected 52 items
+
+tests/test_airports.py::TestAirports::test_resolve_city_names_multilingual PASSED [  1%]
+tests/test_airports.py::TestAirports::test_resolve_iata_and_autocomplete_labels PASSED [  3%]
+tests/test_airports.py::TestAirports::test_search_airports_returns_primary_first PASSED [  5%]
+tests/test_airports.py::TestAirports::test_unknown_city_raises_helpful_error PASSED [  7%]
+tests/test_auto_runner.py::TestAutoRunner::test_blocked_provider_skips_remaining_links_for_same_provider PASSED [  9%]
+tests/test_auto_runner.py::TestAutoRunner::test_browser_binary_detection PASSED [ 11%]
+tests/test_auto_runner.py::TestAutoRunner::test_captcha_auto_skips_when_stop_on_captcha_disabled PASSED [ 13%]
+tests/test_auto_runner.py::TestAutoRunner::test_captcha_pause_skip_provider_continues_others PASSED [ 15%]
+tests/test_auto_runner.py::TestAutoRunner::test_captcha_pauses_when_auto_skip_disabled PASSED [ 17%]
+tests/test_auto_runner.py::TestAutoRunner::test_captcha_stops_entire_run_by_default PASSED [ 19%]
+tests/test_auto_runner.py::TestAutoRunner::test_challenge_detection PASSED [ 21%]
+tests/test_auto_runner.py::TestAutoRunner::test_consent_pauses_even_when_auto_skip_captcha_true PASSED [ 23%]
+tests/test_auto_runner.py::TestAutoRunner::test_happy_path_imports_and_marks_researched PASSED [ 25%]
+tests/test_auto_runner.py::TestAutoRunner::test_multi_provider_tasks_including_kiwi_and_expedia PASSED [ 26%]
+tests/test_auto_runner.py::TestAutoRunner::test_parallel_capacity_assessment PASSED [ 28%]
+tests/test_auto_runner.py::TestAutoRunner::test_readiness_detection PASSED [ 30%]
+tests/test_auto_runner.py::TestAutoRunner::test_same_provider_delay_and_blocked_cooldown PASSED [ 32%]
+tests/test_auto_runner.py::TestAutoRunner::test_skip_and_non_https_blocked PASSED [ 34%]
+tests/test_deeplinks.py::TestDeepLinks::test_prg_ist_test_search_script_defaults_and_batches PASSED [ 36%]
+tests/test_deeplinks.py::TestDeepLinks::test_prioritized_batches_honest_coverage PASSED [ 38%]
+tests/test_deeplinks.py::TestDeepLinks::test_source_specific_unsupported_params_disclosed PASSED [ 40%]
+tests/test_deeplinks.py::TestDeepLinks::test_theoretical_combinations_math PASSED [ 42%]
+tests/test_fx.py::TestFxService::test_cnb_failure_falls_back_to_ecb_and_caches PASSED [ 44%]
+tests/test_fx.py::TestFxService::test_manual_override_and_missing_currency PASSED [ 46%]
+tests/test_fx.py::TestFxService::test_parse_cnb_english_date_header PASSED [ 48%]
+tests/test_fx.py::TestFxService::test_parse_cnb_handles_amount_scaling PASSED [ 50%]
+tests/test_fx.py::TestFxService::test_parse_ecb_cross_rate_to_czk PASSED [ 51%]
+tests/test_matching.py::TestMatching::test_approximate_match_explains_baggage_diff PASSED [ 53%]
+tests/test_matching.py::TestMatching::test_exact_match_computes_decimal_delta PASSED [ 55%]
+tests/test_matching.py::TestMatching::test_fx_only_change_separated_from_ticket_price PASSED [ 57%]
+tests/test_matching.py::TestMatching::test_match_prefers_exact_over_approximate PASSED [ 59%]
+tests/test_matching.py::TestMatching::test_native_and_fx_combined_change_and_czk_identity PASSED [ 61%]
+tests/test_matching.py::TestMatching::test_non_comparable_on_mixed_scope_or_airport_mismatch PASSED [ 63%]
+tests/test_parsers.py::TestParsers::test_csv_import_sanitizes_unsafe_url PASSED [ 65%]
+tests/test_parsers.py::TestParsers::test_empty_input_reports_zero PASSED [ 67%]
+tests/test_parsers.py::TestParsers::test_google_flights_live_innertext_single_newlines PASSED [ 69%]
+tests/test_parsers.py::TestParsers::test_google_flights_multiline_times_and_czech_nonstop PASSED [ 71%]
+tests/test_parsers.py::TestParsers::test_google_flights_text_multi_offer_and_reconciliation PASSED [ 73%]
+tests/test_parsers.py::TestParsers::test_html_xss_stripping_and_ambiguous_dollar PASSED [ 75%]
+tests/test_parsers.py::TestParsers::test_json_import_and_malformed_json PASSED [ 76%]
+tests/test_parsers.py::TestParsers::test_kiwi_and_expedia_source_detection PASSED [ 78%]
+tests/test_parsers.py::TestParsers::test_real_google_flights_full_page_paste PASSED [ 80%]
+tests/test_parsers.py::TestParsers::test_real_skyscanner_cz_full_page_paste PASSED [ 82%]
+tests/test_parsers.py::TestParsers::test_skyscanner_text_sample PASSED   [ 84%]
+tests/test_ranking.py::TestRanking::test_scope_isolation_and_balance_formula PASSED [ 86%]
+tests/test_security_reporting.py::TestSecurityAndReporting::test_atomic_reporter_diag_cap_and_retention PASSED [ 88%]
+tests/test_security_reporting.py::TestSecurityAndReporting::test_host_origin_and_redaction PASSED [ 90%]
+tests/test_security_reporting.py::TestSecurityAndReporting::test_legacy_offer_matches_migration_and_spot_check PASSED [ 92%]
+tests/test_security_reporting.py::TestSecurityAndReporting::test_resolve_state_dir_and_legacy_migration PASSED [ 94%]
+tests/test_security_reporting.py::TestSecurityAndReporting::test_sqlite_wal_mode_enabled PASSED [ 96%]
+tests/test_security_reporting.py::TestSecurityAndReporting::test_validators_and_decimal_parsing PASSED [ 98%]
+tests/test_security_reporting.py::TestSecurityAndReporting::test_verification_includes_spot_check_section PASSED [100%]
+
+============================= 52 passed in 10.88s ==============================
+```
+
+## 3. Live Keyless FX Feeds (Read-Only)
+CNB: http=200 time=0.09s currencies=31 rate_date=2026-12-23 sample={'EUR': '24.470000', 'USD': '22.915000', 'GBP': '29.238000', 'TRY': '0.445020', 'PLN': '5.522000'}
+ECB: http=200 time=0.14s currencies=30 rate_date=2026-12-24 sample={'EUR': '24.493000', 'USD': '22.901356', 'GBP': '29.256552', 'TRY': '0.443790', 'PLN': '5.536017'}
+
+## 4. Live Server & Security Middleware Checks
+GET /: status=200 bytes=19507
+security_headers: {"content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self';", "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "no-referrer"}
+GET /api/bootstrap: status=200 csrf_present=True searches=5 fx_rates=31 source_verifications=92
+GET /api/fx: status=200 bytes=3914
+GET /api/rankings: status=200 bytes=502944
+GET /api/history: status=200 bytes=176380
+Bad Host header test: status=403 (expected 403)
+Bad Origin header test: status=403 (expected 403)
+Missing CSRF POST test: status=403 (expected 403)
+
+## 5. Isolated End-to-End Pipeline Check (Temp DB)
+deep_links: theoretical=150 link_represented=28 batches=13
+fixture google_flights_sample.txt: source=Google Flights candidates=3 parsed=2 needs_review=1 unparseable=1
+fixture google_flights_sample.html: source=Google Flights candidates=2 parsed=2 needs_review=2 unparseable=0
+fixture skyscanner_sample.txt: source=Skyscanner candidates=2 parsed=2 needs_review=2 unparseable=0
+fixture offers_sample.csv: source=Google Flights candidates=2 parsed=2 needs_review=1 unparseable=0
+fixture offers_sample.json: source=Skyscanner candidates=2 parsed=2 needs_review=2 unparseable=0
+ranking_summary: {"total_offers": 10, "cheapest_eligible": 5, "fastest_eligible": 5, "balance_eligible": 3, "per_passenger_separate": 3, "needs_review": 8}
+sample_match: type=APPROXIMATE reasons=['Return airline differs (Turkish Airlines vs Unknown)']
+atomic_report_ok: True bytes=492
+
+## 6. Real-World Capture Parser Check (Optional)
+Optional folder ./real_captures/ does not exist.
+Tip: save genuine copied browser results (e.g. google_flights.txt, skyscanner.html) in ./real_captures/ and re-run this script.
+
+## 7. Existing Database & Latest Report Audit (Read-Only)
+db_path: /home/cagdas/.local/share/flight-scout/data/flight_scout.db perms=0o600 journal_mode=wal
+table.searches_rows: 5
+table.fx_rates_rows: 31
+table.import_batches_rows: 92
+table.offers_rows: 982
+table.offer_matches_rows: 982
+table.source_verifications_rows: 92
+source_verifications_recent:
+  - source=Google Flights date=2026-12-26 format=text parsed=7
+  - source=Expedia date=2026-12-26 format=text parsed=13
+  - source=Kiwi date=2026-12-26 format=text parsed=1
+  - source=Expedia date=2026-12-26 format=text parsed=13
+  - source=Kiwi date=2026-12-26 format=text parsed=1
+  - source=Google Flights date=2026-12-26 format=text parsed=7
+  - source=Kiwi date=2026-12-26 format=text parsed=1
+  - source=Expedia date=2026-12-26 format=text parsed=13
+  - source=Google Flights date=2026-12-26 format=text parsed=8
+  - source=Kiwi date=2026-12-26 format=text parsed=1
+
+reports_count: 5
+latest_report_dir: 2026-12-26_203242
+latest_report_files: ['application.log', 'diagnostics', 'environment.txt', 'errors.log', 'report.md', 'server.log', 'startup.log', 'test-results.txt']
+latest_report_md_excerpt:
+```
+# Flight Scout Option A — Execution Report
+
+- **Run Directory:** `2026-12-26_203242`
+- **Started At (UTC):** `2026-12-26T19:32:43+00:00`
+- **Finalized At (UTC):** `2026-12-26T19:32:43+00:00`
+- **Status:** `RUNNING`
+- **Exit Code:** `N/A`
+- **Summary:** Server run initialized.
+
+## Recent Events
+- None recorded.
+
+> Zero API keys, zero stealth/CAPTCHA bypass, zero secrets recorded. Auto-Run uses visible Playwright browser extraction (`headless=False`).
+
+```
+
+## 8. Real Offer Spot-Check (spot_check.py)
+command: spot_check.py --db /home/cagdas/.local/share/flight-scout/data/flight_scout.db --per-source 3 --total 10
+returncode: 0
+```
+=== Flight Scout v0.100 — Real Offer Spot-Check ===
+Total offers in DB: 982 | Cached FX rates: 31
+
+Provider quality overview:
+  - Expedia         total=500  needs_review=496  unknown_scope=459  missing_czk=494  missing_dur=489
+  - KAYAK           total=247  needs_review=247  unknown_scope=227  missing_czk=247  missing_dur=247
+  - Google Flights  total=181  needs_review=181  unknown_scope=104  missing_czk=0    missing_dur=181
+  - Kiwi            total=54   needs_review=54   unknown_scope=54   missing_czk=0    missing_dur=54
+
+Sampled 10 offer(s) for manual verification:
+
+[1] Expedia | id=off_8f335021977d
+    Captured : 2026-12-26T18:50:30+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> IST (req: PRG -> IST)
+    Dates    : 2027-02-10 -> 2027-02-13 | Pax: A2|C0[none]|IL0|IS0
+    Price    : ? ? | Scope: UNKNOWN | CZK: Unavailable
+    Flight   : KLM / Unknown | Stops: None/None | TotalDur: Unknown (layover=UNKNOWN)
+    Baggage  : UNKNOWN | NeedsReview: True | Uncertain: price_original, currency_original, return_airline, route_airports (defaulted from search form; verify actual IATA codes e.g. IST vs SAW), dates (defaulted from search form; verify exact departure/return), price_scope (confirm TOTAL_ITINERARY vs PER_PASSENGER), outbound_duration_min, return_duration_min, total_journey_duration_min, outbound_stops, return_stops, baggage_info
+    Open URL : https://www.expedia.com/Flights-Search?flight-type=on&mode=search&trip=roundtrip&leg1=from%3APRG%2Cto%3AIST%2Cdeparture%3A2027-02-10TANYT&leg2=from%3AIST%2Cto%3APRG%2Cdeparture%3A2027-02-13TANYT&passengers=adults%3A2 (reconstructed deep link)
+    Excerpt  : KLM (7)
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[2] Google Flights | id=off_d1429007bc01
+    Captured : 2026-12-26T18:39:32+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> IST (req: PRG -> IST)
+    Dates    : 2027-02-09 -> 2027-02-11 | Pax: A2|C0[none]|IL0|IS0
+    Price    : 14516 CZK | Scope: UNKNOWN | CZK: 14516.00 (IDENTITY 2026-12-26 rate=1)
+    Flight   : Turkish Airlines / Unknown | Stops: 0/None | TotalDur: Unknown (layover=YES)
+    Baggage  : UNKNOWN | NeedsReview: True | Uncertain: return_airline (Google Flights departing list shows outbound carrier only), return_airline, price_scope (confirm TOTAL_ITINERARY vs PER_PASSENGER), return_duration_min (only one duration found), total_journey_duration_min, return_stops (only one leg stops value detected), baggage_info
+    Open URL : https://www.google.com/travel/flights?q=Flights+to+IST+from+PRG+on+2027-02-09+through+2027-02-11+2+adults&curr=CZK&hl=en (reconstructed deep link)
+    Excerpt  : 7:20 PM – 12:05 AM+1 Turkish Airlines 2 hr 45 min PRG–IST Nonstop 275 kg CO2e Avg emissions CZK 14,516 round trip
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[3] KAYAK | id=off_fa41e3e411fe
+    Captured : 2026-12-26T19:01:40+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> IST (req: PRG -> IST)
+    Dates    : 2027-02-09 -> 2027-02-11 | Pax: A2|C0[none]|IL0|IS0
+    Price    : 317 ? | Scope: UNKNOWN | CZK: Unavailable
+    Flight   : Turkish Airlines / Turkish Airlines | Stops: 0/0 | TotalDur: Unknown (layover=UNKNOWN)
+    Baggage  : UNKNOWN | NeedsReview: True | Uncertain: currency_original (ambiguous '$' symbol; confirm USD/CAD/AUD), dates (defaulted from search form; verify exact departure/return), price_scope (confirm TOTAL_ITINERARY vs PER_PASSENGER), layover_included (confirm both leg durations include layovers), baggage_info
+    Open URL : https://www.kayak.com/flights/PRG-IST/2027-02-09/2027-02-11/2adults?sort=bestflight_a (reconstructed deep link)
+    Excerpt  : Light + EcoFly Select Go to next result Go to previous result Go to price section Go to result details Compare 7:20 pm – 12:05 am+1 Turkish Airlines nonstop 2h 45m PRG - IST 8:00 am – 8:35 am Turkish Airlines nonstop 2h 35m 
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[4] Kiwi | id=off_1dbff1522aea
+    Captured : 2026-12-26T18:04:23+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> IST (req: PRG -> IST)
+    Dates    : 2027-02-11 -> 2027-02-13 | Pax: A2|C0[none]|IL0|IS0
+    Price    : 7730 CZK | Scope: UNKNOWN | CZK: 7730.00 (IDENTITY 2026-12-26 rate=1)
+    Flight   : Unknown / Unknown | Stops: None/None | TotalDur: Unknown (layover=UNKNOWN)
+    Baggage  : UNKNOWN | NeedsReview: True | Uncertain: outbound_airline, return_airline, route_airports (defaulted from search form; verify actual IATA codes e.g. IST vs SAW), dates (defaulted from search form; verify exact departure/return), price_scope (confirm TOTAL_ITINERARY vs PER_PASSENGER), outbound_duration_min, return_duration_min, total_journey_duration_min, outbound_stops, return_stops, baggage_info
+    Open URL : https://www.kiwi.com/deep?from=PRG&to=IST&departure=2027-02-11&return=2027-02-13&adults=2&currency=CZK (reconstructed deep link)
+    Excerpt  : 7,730 Kč
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[5] Expedia | id=off_a055e9a53a34
+    Captured : 2026-12-26T18:03:35+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> IST (req: PRG -> IST)
+    Dates    : 2027-02-11 -> 2027-02-13 | Pax: A2|C0[none]|IL0|IS0
+    Price    : ? ? | Scope: UNKNOWN | CZK: Unavailable
+    Flight   : Austrian Airlines / Unknown | Stops: None/None | TotalDur: Unknown (layover=UNKNOWN)
+    Baggage  : UNKNOWN | NeedsReview: True | Uncertain: price_original, currency_original, return_airline, route_airports (defaulted from search form; verify actual IATA codes e.g. IST vs SAW), dates (defaulted from search form; verify exact departure/return), price_scope (confirm TOTAL_ITINERARY vs PER_PASSENGER), outbound_duration_min, return_duration_min, total_journey_duration_min, outbound_stops, return_stops, baggage_info
+    Open URL : https://www.expedia.com/Flights-Search?flight-type=on&mode=search&trip=roundtrip&leg1=from%3APRG%2Cto%3AIST%2Cdeparture%3A2027-02-11TANYT&leg2=from%3AIST%2Cto%3APRG%2Cdeparture%3A2027-02-13TANYT&passengers=adults%3A2 (reconstructed deep link)
+    Excerpt  : Austrian Airlines (17)
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[6] Google Flights | id=off_44a9de10ebe6
+    Captured : 2026-12-26T18:07:40+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> IST (req: PRG -> IST)
+    Dates    : 2027-02-10 -> 2027-02-13 | Pax: A2|C0[none]|IL0|IS0
+    Price    : 10093 CZK | Scope: UNKNOWN | CZK: 10093.00 (IDENTITY 2026-12-26 rate=1)
+    Flight   : TAROM / Unknown | Stops: 1/None | TotalDur: Unknown (layover=YES)
+    Baggage  : UNKNOWN | NeedsReview: True | Uncertain: return_airline (Google Flights departing list shows outbound carrier only), return_airline, price_scope (confirm TOTAL_ITINERARY vs PER_PASSENGER), return_duration_min (only one duration found), total_journey_duration_min, return_stops (only one leg stops value detected), baggage_info
+    Open URL : https://www.google.com/travel/flights?q=Flights+to+IST+from+PRG+on+2027-02-10+through+2027-02-13+2+adults&curr=CZK&hl=en (reconstructed deep link)
+    Excerpt  : 12:40 PM – 10:50 AM+1 TAROM 20 hr 10 min PRG–IST 1 stop 17 hr 5 min OTP 406 kg CO2e +41% emissions CZK 10,093 round trip
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[7] KAYAK | id=off_e8f40a628306
+    Captured : 2026-12-26T18:39:38+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> IST (req: PRG -> IST)
+    Dates    : 2027-02-09 -> 2027-02-11 | Pax: A2|C0[none]|IL0|IS0
+    Price    : 154 ? | Scope: UNKNOWN | CZK: Unavailable
+    Flight   : Turkish Airlines / Pegasus | Stops: 0/0 | TotalDur: Unknown (layover=UNKNOWN)
+    Baggage  : UNKNOWN | NeedsReview: True | Uncertain: currency_original (ambiguous '$' symbol; confirm USD/CAD/AUD), dates (defaulted from search form; verify exact departure/return), price_scope (confirm TOTAL_ITINERARY vs PER_PASSENGER), layover_included (confirm both leg durations include layovers), baggage_info
+    Open URL : https://www.kayak.com/flights/PRG-IST/2027-02-09/2027-02-11/2adults?sort=bestflight_a (reconstructed deep link)
+    Excerpt  : Economy Cabin Select Go to next result Go to previous result Go to price section Go to result details Compare flights once the results have fully loaded. 9:30 am – 2:20 pm Turkish Airlines nonstop 2h 50m PRG - IST 12:45 pm –
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[8] Kiwi | id=off_2fd4d8b28301
+    Captured : 2026-12-26T18:39:43+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> IST (req: PRG -> IST)
+    Dates    : 2027-02-09 -> 2027-02-11 | Pax: A2|C0[none]|IL0|IS0
+    Price    : 9381 CZK | Scope: UNKNOWN | CZK: 9381.00 (IDENTITY 2026-12-26 rate=1)
+    Flight   : Unknown / Unknown | Stops: 0/1 | TotalDur: Unknown (layover=UNKNOWN)
+    Baggage  : CHECKED_INCLUDED | NeedsReview: True | Uncertain: outbound_airline, return_airline, route_airports (defaulted from search form; verify actual IATA codes e.g. IST vs SAW), dates (defaulted from search form; verify exact departure/return), price_scope (confirm TOTAL_ITINERARY vs PER_PASSENGER), layover_included (confirm both leg durations include layovers)
+    Open URL : https://www.kiwi.com/deep?from=PRG&to=IST&departure=2027-02-09&return=2027-02-11&adults=2&currency=CZK (reconstructed deep link)
+    Excerpt  : Bags Cabin baggage Checked baggage Stops Any Direct Up to 1 stop Up to 2 stops Allow overnight stopovers Connections Self-transfer to different station/airport Allow return from a different station/airport Allow return to a diff
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[9] Expedia | id=off_0a5a6d1c27f3
+    Captured : 2026-12-26T18:07:23+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> IST (req: PRG -> IST)
+    Dates    : 2027-02-10 -> 2027-02-13 | Pax: A2|C0[none]|IL0|IS0
+    Price    : 159 ? | Scope: UNKNOWN | CZK: Unavailable
+    Flight   : Unknown / Unknown | Stops: None/None | TotalDur: Unknown (layover=UNKNOWN)
+    Baggage  : UNKNOWN | NeedsReview: True | Uncertain: currency_original (ambiguous '$' symbol; confirm USD/CAD/AUD), outbound_airline, return_airline, route_airports (defaulted from search form; verify actual IATA codes e.g. IST vs SAW), dates (defaulted from search form; verify exact departure/return), price_scope (confirm TOTAL_ITINERARY vs PER_PASSENGER), outbound_duration_min, return_duration_min, total_journey_duration_min, outbound_stops, return_stops, baggage_info
+    Open URL : https://www.expedia.com/Flights-Search?flight-type=on&mode=search&trip=roundtrip&leg1=from%3APRG%2Cto%3AIST%2Cdeparture%3A2027-02-10TANYT&leg2=from%3AIST%2Cto%3APRG%2Cdeparture%3A2027-02-13TANYT&passengers=adults%3A2 (reconstructed deep link)
+    Excerpt  : $159
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[10] Google Flights | id=off_9c06ba2a7ee6
+    Captured : 2026-12-26T19:34:54+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> IST (req: PRG -> IST)
+    Dates    : 2027-02-10 -> 2027-02-12 | Pax: A2|C0[none]|IL0|IS0
+    Price    : 12662 CZK | Scope: TOTAL_ITINERARY | CZK: 12662.00 (IDENTITY 2026-12-26 rate=1)
+    Flight   : LOT / Unknown | Stops: 1/None | TotalDur: Unknown (layover=YES)
+    Baggage  : UNKNOWN | NeedsReview: True | Uncertain: return_airline (Google Flights departing list shows outbound carrier only), return_airline, return_duration_min (only one duration found), total_journey_duration_min, return_stops (only one leg stops value detected), baggage_info
+    Open URL : https://www.google.com/travel/flights?q=Flights+to+IST+from+PRG+on+2027-02-10+through+2027-02-12+2+adults&curr=CZK&hl=en (reconstructed deep link)
+    Excerpt  : 9:35 AM – 5:35 PM LOT 6 hr PRG–IST 1 stop 2 hr WAW 446 kg CO2e +55% emissions CZK 12,662 round trip
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+Tip: If more than 20% of checked offers disagree with the live site, fix that provider's parser first.
+```

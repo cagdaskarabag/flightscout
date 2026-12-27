@@ -16,11 +16,13 @@ def compare_two_offers(new_offer: FlightOffer, prev_offer: FlightOffer) -> Match
     hard_mismatches: list[str] = []
     soft_diffs: list[str] = []
 
-    # 1. Airports (exact IATA match required for EXACT or APPROXIMATE)
+    # 1. Airports (exact IATA match and no airport_mismatch required)
     if (new_offer.origin_actual or "") != (prev_offer.origin_actual or ""):
         hard_mismatches.append(f"Origin differs ({new_offer.origin_actual or '?'} vs {prev_offer.origin_actual or '?'})")
     if (new_offer.destination_actual or "") != (prev_offer.destination_actual or ""):
         hard_mismatches.append(f"Destination differs ({new_offer.destination_actual or '?'} vs {prev_offer.destination_actual or '?'})")
+    if new_offer.airport_mismatch or prev_offer.airport_mismatch:
+        hard_mismatches.append("Airport mismatch flagged on snapshot")
 
     # 2. Dates (must match for EXACT; same route different dates = NON_COMPARABLE)
     if (new_offer.departure_date or "") != (prev_offer.departure_date or ""):
@@ -55,6 +57,8 @@ def compare_two_offers(new_offer: FlightOffer, prev_offer: FlightOffer) -> Match
         )
 
     # Soft/detail checks determining EXACT vs APPROXIMATE
+    if (new_offer.source_name or "Unknown").strip().lower() != (prev_offer.source_name or "Unknown").strip().lower():
+        soft_diffs.append(f"Source differs ({new_offer.source_name} vs {prev_offer.source_name})")
     if (new_offer.outbound_airline or "Unknown").lower() != (prev_offer.outbound_airline or "Unknown").lower():
         soft_diffs.append(f"Outbound airline differs ({new_offer.outbound_airline} vs {prev_offer.outbound_airline})")
     if (new_offer.return_airline or "Unknown").lower() != (prev_offer.return_airline or "Unknown").lower():
@@ -88,12 +92,61 @@ def compare_two_offers(new_offer: FlightOffer, prev_offer: FlightOffer) -> Match
     if new_offer.price_czk is not None and prev_offer.price_czk is not None:
         price_delta = str((new_offer.price_czk - prev_offer.price_czk).quantize(Decimal("0.01")))
 
+    prev_cur = (prev_offer.currency_original or "").strip().upper()
+    new_cur = (new_offer.currency_original or "").strip().upper()
+    same_known_cur = bool(prev_cur and new_cur and prev_cur == new_cur and prev_cur != "UNKNOWN")
+
+    orig_delta: Optional[str] = None
+    prev_orig_str = str(prev_offer.price_original) if prev_offer.price_original is not None else None
+    new_orig_str = str(new_offer.price_original) if new_offer.price_original is not None else None
+    if same_known_cur and new_offer.price_original is not None and prev_offer.price_original is not None:
+        orig_delta = str((new_offer.price_original - prev_offer.price_original).quantize(Decimal("0.01")))
+
+    prev_fx_str = str(prev_offer.fx_rate_used) if prev_offer.fx_rate_used is not None else None
+    new_fx_str = str(new_offer.fx_rate_used) if new_offer.fx_rate_used is not None else None
+    fx_changed: Optional[bool] = None
+    if same_known_cur and new_cur == "CZK":
+        fx_changed = False
+    elif prev_offer.fx_rate_used is not None and new_offer.fx_rate_used is not None:
+        fx_changed = new_offer.fx_rate_used != prev_offer.fx_rate_used
+    elif prev_offer.fx_rate_date and new_offer.fx_rate_date and prev_offer.fx_rate_date != new_offer.fx_rate_date:
+        fx_changed = True
+
+    price_change_note: Optional[str] = None
+    if orig_delta is not None:
+        if orig_delta == "0.00" and price_delta not in (None, "0.00") and fx_changed:
+            price_change_note = (
+                f"Ticket price unchanged ({new_orig_str} {new_cur}); "
+                f"CZK delta ({price_delta} CZK) is due to FX rate change ({prev_fx_str} -> {new_fx_str})."
+            )
+        elif fx_changed:
+            price_change_note = (
+                f"Original delta: {orig_delta} {new_cur}; "
+                f"CZK delta includes FX rate change ({prev_fx_str or '?'} -> {new_fx_str or '?'})."
+            )
+        elif fx_changed is False:
+            price_change_note = f"Original delta: {orig_delta} {new_cur} (no FX rate change)."
+        else:
+            price_change_note = f"Original delta: {orig_delta} {new_cur} (FX rate metadata incomplete)."
+    elif prev_cur and new_cur and prev_cur != new_cur and price_delta is not None:
+        price_change_note = (
+            f"Original currencies differ ({prev_cur} vs {new_cur}); CZK delta includes FX conversion."
+        )
+    elif price_delta is not None:
+        price_change_note = "CZK delta only (original currency/FX rate metadata incomplete)."
+
     dur_delta: Optional[int] = None
     if new_offer.total_journey_duration_min is not None and prev_offer.total_journey_duration_min is not None:
         dur_delta = new_offer.total_journey_duration_min - prev_offer.total_journey_duration_min
 
     match_type = MatchType.EXACT.value if not soft_diffs else MatchType.APPROXIMATE.value
-    reasons = ["Exact match on route, dates, airline, flight numbers, stops, passengers, baggage, fare, and scope."] if not soft_diffs else soft_diffs
+    reasons = (
+        ["Exact match on route, dates, airline, flight numbers, stops, passengers, baggage, fare, and scope."]
+        if not soft_diffs
+        else list(soft_diffs)
+    )
+    if fx_changed and price_change_note:
+        reasons.append(price_change_note)
 
     return MatchResult(
         new_offer_id=new_offer.offer_id,
@@ -107,6 +160,14 @@ def compare_two_offers(new_offer: FlightOffer, prev_offer: FlightOffer) -> Match
         duration_delta_min=dur_delta,
         previous_captured_at=prev_offer.imported_at,
         reasons=reasons,
+        currency_original=new_cur if same_known_cur else None,
+        previous_price_original=prev_orig_str,
+        new_price_original=new_orig_str,
+        original_price_delta=orig_delta,
+        previous_fx_rate=prev_fx_str,
+        new_fx_rate=new_fx_str,
+        fx_changed=fx_changed,
+        price_change_note=price_change_note,
     )
 
 

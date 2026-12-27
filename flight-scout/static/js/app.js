@@ -16,6 +16,9 @@
     titleFlashTimer: null,
     lastAlertSignature: "",
     activeDesktopNotif: null,
+    rankingsExpanded: {},
+    selectedRankSearchId: "",
+    autoActionPending: false,
   };
 
   function el(tag, attrs, children) {
@@ -61,6 +64,27 @@
     document.getElementById("statusBadge").textContent = text;
   }
 
+  const DESKTOP_ALERTS_KEY = "flight_scout_desktop_alerts_enabled";
+
+  function isDesktopAlertsEnabled() {
+    try {
+      const saved = window.localStorage.getItem(DESKTOP_ALERTS_KEY);
+      if (saved === "false") return false;
+      if (saved === "true") return true;
+    } catch {
+      // ignore storage errors
+    }
+    return true;
+  }
+
+  function setDesktopAlertsEnabled(enabled) {
+    try {
+      window.localStorage.setItem(DESKTOP_ALERTS_KEY, enabled ? "true" : "false");
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   function updateDesktopAlertsButton() {
     const btn = document.getElementById("enableAlertsBtn");
     if (!btn) return;
@@ -69,34 +93,73 @@
       btn.disabled = true;
       return;
     }
+    btn.disabled = false;
     if (Notification.permission === "granted") {
-      btn.textContent = "Desktop Alerts: Enabled";
-      btn.className = "btn btn-secondary btn-sm";
+      const on = isDesktopAlertsEnabled();
+      btn.textContent = on ? "Desktop Alerts: Enabled" : "Desktop Alerts: Disabled";
+      btn.className = on ? "btn btn-secondary btn-sm" : "btn btn-secondary btn-sm";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.title = on
+        ? "Click to mute Flight Scout desktop popup notifications (browser permission remains granted)."
+        : "Click to re-enable Flight Scout desktop popup notifications.";
     } else if (Notification.permission === "denied") {
       btn.textContent = "Desktop Alerts: Blocked in Browser";
       btn.className = "btn btn-secondary btn-sm";
+      btn.setAttribute("aria-pressed", "false");
+      btn.title = "Blocked in browser site settings. Click for instructions.";
     } else {
       btn.textContent = "Enable Desktop Alerts";
       btn.className = "btn btn-secondary btn-sm";
+      btn.setAttribute("aria-pressed", "false");
+      btn.title = "Request browser notification permission for Flight Scout alerts.";
     }
   }
 
-  async function requestDesktopPermission(showFeedback = false) {
+  async function toggleDesktopAlerts() {
     if (!("Notification" in window)) return;
-    if (Notification.permission === "default") {
-      try {
-        await Notification.requestPermission();
-      } catch {
-        // ignore
+    if (Notification.permission === "granted") {
+      const next = !isDesktopAlertsEnabled();
+      setDesktopAlertsEnabled(next);
+      updateDesktopAlertsButton();
+      if (next) {
+        showBanner("Desktop Alerts enabled for Flight Scout.", "ok");
+      } else {
+        showBanner("Desktop Alerts disabled for Flight Scout (muted in this app; browser permission remains granted). Sticky popups and sound alerts remain separate.", "info");
       }
+      return;
+    }
+    if (Notification.permission === "denied") {
+      updateDesktopAlertsButton();
+      showBanner("Desktop notifications are blocked in your browser site settings. Allow notifications for localhost in Chrome site settings to enable them.", "warn");
+      return;
+    }
+    try {
+      await Notification.requestPermission();
+    } catch {
+      // ignore
+    }
+    if (Notification.permission === "granted") {
+      setDesktopAlertsEnabled(true);
+      showBanner("Desktop notifications enabled. You can click the button again anytime to mute them.", "ok");
+    } else if (Notification.permission === "denied") {
+      showBanner("Desktop notifications are blocked by your browser settings; Flight Scout will still show sticky popups, sound chimes, and flashing tab titles.", "warn");
     }
     updateDesktopAlertsButton();
-    if (showFeedback) {
-      if (Notification.permission === "granted") {
-        showBanner("Desktop notifications enabled. You will receive system popups even while browsing inside Chrome.", "ok");
-      } else if (Notification.permission === "denied") {
-        showBanner("Desktop notifications are blocked by your browser settings; Flight Scout will still show sticky popups, sound chimes, and flashing tab titles.", "warn");
-      }
+  }
+
+  function updateAirportGuidanceNote() {
+    const note = document.getElementById("airportGuidanceNote");
+    if (!note) return;
+    const orig = (document.getElementById("origin")?.value || "").trim();
+    const dest = (document.getElementById("destinations")?.value || "").trim();
+    const combined = `${orig} ${dest}`.toLowerCase();
+    const hitAdana = /\b(ada|cov)\b/.test(combined) || combined.includes("adana") || combined.includes("cukurova") || combined.includes("çukurova");
+    if (hitAdana) {
+      note.textContent = "Adana flights may use Çukurova International Airport (COV). Verify the selected airport before starting the search.";
+      note.hidden = false;
+    } else {
+      note.textContent = "";
+      note.hidden = true;
     }
   }
 
@@ -188,7 +251,7 @@
 
     playAlertSound(kind);
 
-    if ("Notification" in window && Notification.permission === "granted") {
+    if ("Notification" in window && isDesktopAlertsEnabled() && Notification.permission === "granted") {
       try {
         if (state.activeDesktopNotif) {
           state.activeDesktopNotif.close();
@@ -327,7 +390,9 @@
     if (detail.destinations && detail.destinations[0]) {
       document.getElementById("importDest").value = detail.destinations[0];
     }
-    document.getElementById("rankValuePerHour").value = detail.value_per_hour_czk;
+    if (detail.value_per_hour_czk != null && Number.isFinite(Number(detail.value_per_hour_czk))) {
+      document.getElementById("rankValuePerHour").value = detail.value_per_hour_czk;
+    }
   }
 
   async function markResearched(linkId, researched) {
@@ -384,11 +449,25 @@
     clear(reviewArea);
     for (const o of result.offers || []) {
       const box = el("div", { className: o.needs_review ? "review-box" : "link-item" });
+      const qLevel = o.quality_level || (o.needs_review ? "UNVERIFIED" : "VERIFIED");
+      const qBadgeClass = qLevel === "VERIFIED" ? "badge-ok" : qLevel === "PARTIALLY_VERIFIED" ? "badge" : "badge-warn";
+      const qLabel = qLevel === "VERIFIED" ? "Verified" : qLevel === "PARTIALLY_VERIFIED" ? "Partial" : "Unverified";
       box.appendChild(
-        el("strong", {
-          textContent: `${o.origin_actual || "?"} -> ${o.destination_actual || "?"} | ${o.outbound_airline} | ${o.price_original ?? "Unknown"} ${o.currency_original || ""} (${o.price_scope})`,
-        })
+        el("div", null, [
+          el("span", { className: `badge ${qBadgeClass}`, textContent: qLabel }),
+          el("strong", {
+            textContent: `${o.origin_actual || "?"} -> ${o.destination_actual || "?"} | ${o.outbound_airline} | ${o.price_original ?? "Unknown"} ${o.currency_original || ""} (${o.price_scope})`,
+          }),
+        ])
       );
+      if ((o.quality_reasons || []).length > 0) {
+        box.appendChild(
+          el("div", {
+            className: "link-meta",
+            textContent: `Quality notes: ${o.quality_reasons.join("; ")}`,
+          })
+        );
+      }
       if ((o.uncertain_fields || []).length > 0) {
         box.appendChild(
           el("div", {
@@ -440,78 +519,398 @@
     }
   }
 
-  function renderOfferTable(container, rows, extraScore = false) {
+  function formatStops(outStops, retStops) {
+    const fmt = (v) => (v === 0 ? "Direct" : v != null ? `${v} stop` : "?");
+    if (outStops == null && retStops == null) return "—";
+    if (retStops == null) return fmt(outStops);
+    return `${fmt(outStops)} / ${fmt(retStops)}`;
+  }
+
+  function formatPaxShort(sig) {
+    if (!sig || sig === "Unknown") return "Unknown";
+    return sig;
+  }
+
+  function formatScoreCzk(score) {
+    if (score == null || Number.isNaN(Number(score))) return "Unavailable";
+    return Math.round(Number(score)).toLocaleString("en-US");
+  }
+
+  function renderOfferTable(container, rows, extraScore = false, tableKey = "default") {
     clear(container);
     if (!rows || rows.length === 0) {
       container.appendChild(el("div", { className: "empty-state", textContent: "No eligible offers." }));
       return;
     }
-    const headers = ["Route", "Dates", "Airline", "Price (Original)", "CZK", "Duration", "Scope / Source"];
+    const LIMIT = 25;
+    const isExpanded = Boolean(state.rankingsExpanded[tableKey]);
+    const visibleRows = isExpanded ? rows : rows.slice(0, LIMIT);
+
+    const headers = [
+      "Route",
+      "Dates",
+      "Airline",
+      "Pax",
+      "Stops",
+      "Price (Original)",
+      "CZK / History",
+      "Duration",
+      "Quality / Scope",
+      "Source / Captured",
+    ];
     if (extraScore) headers.push("Score (CZK)");
-    const table = el("table", { className: "data-table" });
+    headers.push("URL");
+
+    const table = el("table", { className: "data-table table-compact" });
     const thead = el("thead", null, [
       el("tr", null, headers.map((h) => el("th", { textContent: h }))),
     ]);
     const tbody = el("tbody");
-    for (const o of rows) {
-      const routeText = `${o.origin_actual || "?"} -> ${o.destination_actual || "?"}`;
-      const routeCell = el("td", null, [
-        document.createTextNode(routeText + " "),
-        o.airport_mismatch ? el("span", { className: "badge badge-warn", textContent: "AIRPORT MISMATCH" }) : null,
-      ]);
-      const durText = o.total_journey_duration_min ? `${Math.floor(o.total_journey_duration_min / 60)}h ${o.total_journey_duration_min % 60}m` : "Unavailable";
+    for (const o of visibleRows) {
+      const routeText = `${o.origin_actual || "?"} → ${o.destination_actual || "?"}`;
+      const routeChildren = [document.createTextNode(routeText)];
+      if (o.airport_mismatch) {
+        routeChildren.push(document.createTextNode(" "));
+        routeChildren.push(el("span", {
+          className: "badge badge-warn",
+          title: o.airport_mismatch_reason || "Airport mismatch detected",
+          textContent: "AIRPORT MISMATCH",
+        }));
+      }
+      const routeCell = el("td", { className: "nowrap-cell" }, routeChildren);
+      const datesCell = el("td", {
+        className: "nowrap-cell",
+        textContent: `${o.departure_date || "?"} → ${o.return_date || "?"}`,
+      });
+      const fmtMin = (m) => `${Math.floor(m / 60)}h ${m % 60}m`;
+      const outMin = Number(o.outbound_duration_min);
+      const retMin = Number(o.return_duration_min);
+      const totMin = Number(o.total_journey_duration_min);
+      let durText = "Unavailable";
+      let durSub = "";
+      if (outMin > 0 && retMin > 0 && totMin > 0) {
+        durText = fmtMin(totMin);
+      } else if (outMin > 0 && !(retMin > 0)) {
+        durText = `${fmtMin(outMin)} (Outbound only)`;
+      } else if (retMin > 0 && !(outMin > 0)) {
+        durText = `${fmtMin(retMin)} (Return only)`;
+      } else if (totMin > 0) {
+        durText = fmtMin(totMin);
+        durSub = "Leg breakdown unavailable";
+      }
       const fxInfo = o.fx_source ? ` (${o.fx_source} ${o.fx_rate_date})` : "";
+
+      const hist = o.price_history || {};
+      const histClass = hist.direction === "down" ? "hist-down" : hist.direction === "up" ? "hist-up" : "hist-none";
+      const histText = hist.has_history ? (hist.note || "History available") : (hist.note || "No comparable price history");
+      const czkCell = el("td", null, [
+        document.createTextNode(o.price_czk ? `${Math.round(Number(o.price_czk)).toLocaleString("en-US")} CZK${fxInfo}` : "Unavailable"),
+        el("span", {
+          className: `table-submeta ${histClass}`,
+          title: hist.price_change_note || hist.previous_search_label || "",
+          textContent: histText,
+        }),
+      ]);
+
+      const qLevel = o.quality_level || (o.needs_review ? "UNVERIFIED" : "VERIFIED");
+      const qBadgeClass = qLevel === "VERIFIED" ? "badge-ok" : qLevel === "PARTIALLY_VERIFIED" ? "badge" : "badge-warn";
+      const qLabel = qLevel === "VERIFIED" ? "Verified" : qLevel === "PARTIALLY_VERIFIED" ? "Partial" : "Unverified";
+      const qReasonsTitle = (o.quality_reasons || []).join("; ") || "All key fields verified";
+      const dupBadge = o.duplicate_count && o.duplicate_count > 1
+        ? el("span", { className: "badge", title: `${o.duplicate_count} identical captures collapsed in ranking view (raw history preserved)`, textContent: `×${o.duplicate_count}` })
+        : null;
+      const qualityCell = el("td", null, [
+        el("span", { className: `badge ${qBadgeClass}`, title: qReasonsTitle, textContent: qLabel }),
+        dupBadge,
+        el("span", { className: "table-submeta", textContent: o.price_scope || "UNKNOWN" }),
+      ]);
+
+      const capDate = o.capture_date || (o.imported_at ? String(o.imported_at).slice(0, 10) : "—");
+      const searchMeta = o.search_label || o.search_id || "Manual import";
+      const sourceCell = el("td", null, [
+        document.createTextNode(o.source_name || "Unknown"),
+        el("span", { className: "table-submeta", title: searchMeta, textContent: `Captured ${capDate}` }),
+      ]);
+
+      const safeUrl = safeHttpsUrl(o.source_url);
+      const urlType = o.source_url_type || (safeUrl ? "SEARCH_URL" : "NONE");
+      const urlTypeLabel = urlType === "DIRECT_URL" ? "Offer Link" : urlType === "SEARCH_URL" ? "Search Link" : "Unavailable";
+      const urlCell = el("td", { className: "nowrap-cell" }, [
+        safeUrl
+          ? el("a", {
+              className: "url-link",
+              href: safeUrl,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              title: urlTypeLabel,
+              textContent: urlTypeLabel,
+            })
+          : el("span", { className: "table-submeta", textContent: "Unavailable" }),
+      ]);
+
+      const airlineNodes = [document.createTextNode(`${o.outbound_airline || "Unknown"}`)];
+      if (o.outbound_times_display) {
+        airlineNodes.push(el("span", { className: "table-submeta", textContent: `Out: ${o.outbound_times_display}` }));
+      }
+      if (o.return_times_display) {
+        airlineNodes.push(el("span", { className: "table-submeta", textContent: `Ret: ${o.return_times_display}` }));
+      }
+      const fnList = [].concat(o.outbound_flight_numbers || [], o.return_flight_numbers || []).filter(Boolean);
+      if (fnList.length > 0) {
+        airlineNodes.push(el("span", { className: "table-submeta", textContent: fnList.join(" · ") }));
+      }
+      const airlineCell = el("td", null, airlineNodes);
+      const durNodes = [document.createTextNode(durText)];
+      if (durSub) durNodes.push(el("span", { className: "table-submeta", textContent: durSub }));
+      const durCell = el("td", { className: "nowrap-cell" }, durNodes);
+
       const tr = el("tr", null, [
         routeCell,
-        el("td", { textContent: `${o.departure_date || "?"} -> ${o.return_date || "?"}` }),
-        el("td", { textContent: `${o.outbound_airline || "Unknown"}` }),
-        el("td", { textContent: o.price_original ? `${o.price_original} ${o.currency_original || ""}` : "Unavailable" }),
-        el("td", { textContent: o.price_czk ? `${o.price_czk} CZK${fxInfo}` : "Unavailable" }),
-        el("td", { textContent: durText }),
-        el("td", { textContent: `${o.price_scope} / ${o.source_name}` }),
+        datesCell,
+        airlineCell,
+        el("td", { className: "nowrap-cell", textContent: formatPaxShort(o.passenger_signature) }),
+        el("td", { className: "nowrap-cell", textContent: formatStops(o.outbound_stops, o.return_stops) }),
+        el("td", { className: "nowrap-cell", textContent: o.price_original ? `${o.price_original} ${o.currency_original || ""}` : "Unavailable" }),
+        czkCell,
+        durCell,
+        qualityCell,
+        sourceCell,
       ]);
-      if (extraScore) tr.appendChild(el("td", { textContent: String(o.balance_score_czk ?? "Unavailable") }));
+      if (extraScore) tr.appendChild(el("td", { className: "nowrap-cell", textContent: formatScoreCzk(o.balance_score_czk) }));
+      tr.appendChild(urlCell);
       tbody.appendChild(tr);
     }
     table.appendChild(thead);
     table.appendChild(tbody);
     container.appendChild(el("div", { className: "table-scroll" }, [table]));
+
+    if (rows.length > LIMIT) {
+      const toggleBtn = el("button", {
+        type: "button",
+        className: "btn btn-secondary btn-sm",
+        textContent: isExpanded ? `Show Top ${LIMIT}` : `Show All (${rows.length})`,
+        onClick: () => {
+          state.rankingsExpanded[tableKey] = !isExpanded;
+          renderOfferTable(container, rows, extraScore, tableKey);
+        },
+      });
+      container.appendChild(el("div", { className: "show-more-row" }, [
+        el("span", {
+          textContent: isExpanded
+            ? `Showing all ${rows.length} unique offers.`
+            : `Showing top ${LIMIT} of ${rows.length} unique offers.`,
+        }),
+        toggleBtn,
+      ]));
+    }
+  }
+
+  function populateSelect(selectEl, options, selectedValue) {
+    clear(selectEl);
+    for (const opt of options) {
+      const node = el("option", { value: opt.value, textContent: opt.label });
+      if (opt.value === selectedValue) node.selected = true;
+      selectEl.appendChild(node);
+    }
+  }
+
+  function validateVphInput() {
+    const inp = document.getElementById("rankValuePerHour");
+    const errEl = document.getElementById("rankVphError");
+    const raw = (inp.value || "").trim();
+    if (raw === "") {
+      errEl.textContent = "Please enter a CZK / hour value between 0 and 10000.";
+      errEl.hidden = false;
+      return null;
+    }
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num < 0 || num > 10000) {
+      errEl.textContent = "CZK / hour must be a valid number between 0 and 10000.";
+      errEl.hidden = false;
+      return null;
+    }
+    errEl.hidden = true;
+    errEl.textContent = "";
+    return num;
+  }
+
+  function renderExclusionsSection(exBox, data) {
+    clear(exBox);
+    const summary = data.exclusions_summary || [];
+    const rawList = data.exclusions || [];
+    if (!rawList.length && !summary.length) {
+      exBox.appendChild(el("div", { className: "empty-state", textContent: "No excluded offers." }));
+      return;
+    }
+
+    if (summary.length) {
+      const tbl = el("table", { className: "data-table table-compact" });
+      tbl.appendChild(el("thead", null, [
+        el("tr", null, ["Source", "Route", "Scope", "Reason", "Count"].map((h) => el("th", { textContent: h }))),
+      ]));
+      const tb = el("tbody");
+      for (const row of summary) {
+        tb.appendChild(el("tr", null, [
+          el("td", { className: "nowrap-cell", textContent: row.source_name }),
+          el("td", { className: "nowrap-cell", textContent: row.route }),
+          el("td", { className: "nowrap-cell", textContent: row.price_scope }),
+          el("td", { textContent: row.reason }),
+          el("td", { className: "nowrap-cell", textContent: String(row.count) }),
+        ]));
+      }
+      tbl.appendChild(tb);
+      exBox.appendChild(el("div", { className: "table-scroll" }, [tbl]));
+    }
+
+    if (rawList.length) {
+      const details = el("details", { className: "exclusions-details" });
+      details.appendChild(el("summary", { textContent: `Show individual exclusion rows (${rawList.length})` }));
+      const rawWrap = el("div", { className: "exclusions-raw-list" });
+      const cap = 200;
+      for (const ex of rawList.slice(0, cap)) {
+        rawWrap.appendChild(
+          el("div", {
+            className: "link-meta",
+            textContent: `${ex.route} (${ex.source_name}, ${ex.price_scope}): ${(ex.reasons || []).join(" ")}`,
+          })
+        );
+      }
+      if (rawList.length > cap) {
+        rawWrap.appendChild(el("div", {
+          className: "empty-state",
+          textContent: `Showing first ${cap} of ${rawList.length} individual rows. See grouped summary table above.`,
+        }));
+      }
+      details.appendChild(rawWrap);
+      exBox.appendChild(details);
+    }
   }
 
   async function loadRankings() {
+    const vph = validateVphInput();
+    if (vph === null) return;
+
+    const btn = document.getElementById("refreshRankingsBtn");
+    const searchSel = document.getElementById("rankSearchFilter");
+    const destSel = document.getElementById("rankDestinationFilter");
+    const routeSel = document.getElementById("rankRouteFilter");
+    const sourceSel = document.getElementById("rankSourceFilter");
+    const paxSel = document.getElementById("rankPaxFilter");
+    const metaBox = document.getElementById("rankMetaStatus");
+
+    const origBtnText = btn.textContent || "Recalculate";
+    btn.disabled = true;
+    clear(btn);
+    btn.appendChild(el("span", { className: "spinner-inline", "aria-hidden": "true" }));
+    btn.appendChild(document.createTextNode("Recalculating..."));
+
     try {
-      const vph = Number(document.getElementById("rankValuePerHour").value || 400);
-      const data = await apiFetch(`/api/rankings?value_per_hour=${encodeURIComponent(vph)}`);
+      const params = new URLSearchParams();
+      params.set("value_per_hour", String(vph));
+      const chosenSearch = searchSel.value || state.selectedRankSearchId || (state.activeSearch ? state.activeSearch.search_id : "");
+      if (chosenSearch === "__ALL__") {
+        params.set("include_all", "true");
+      } else if (chosenSearch === "__DEST__") {
+        // Cross-search destination lookup (pax-isolated by backend)
+      } else if (chosenSearch) {
+        params.set("search_id", chosenSearch);
+      }
+      if (destSel && destSel.value) params.set("destination", destSel.value);
+      if (routeSel.value) params.set("route", routeSel.value);
+      if (sourceSel.value) params.set("source", sourceSel.value);
+      if ((chosenSearch === "__ALL__" || chosenSearch === "__DEST__") && paxSel.value) {
+        params.set("pax_signature", paxSel.value);
+      }
+
+      const data = await apiFetch(`/api/rankings?${params.toString()}`);
+      const fm = data.filter_meta || {};
+
+      // Populate Search scope dropdown (default is ALWAYS latest/selected search, NEVER All!)
+      const searchOptions = (fm.available_searches || []).map((s) => ({
+        value: s.search_id,
+        label: s.label,
+      }));
+      searchOptions.push({ value: "__DEST__", label: "Cross-Search by Destination (Pax-Isolated)" });
+      searchOptions.push({ value: "__ALL__", label: "All Saved Searches (Mixed Pax/Dates)" });
+      const activeSearchVal = fm.include_all
+        ? "__ALL__"
+        : (fm.selected_search_id || (fm.destination_filter ? "__DEST__" : "__ALL__"));
+      state.selectedRankSearchId = activeSearchVal;
+      populateSelect(searchSel, searchOptions, activeSearchVal);
+
+      if (destSel) {
+        populateSelect(
+          destSel,
+          [{ value: "", label: "All destinations" }, ...(fm.available_destinations || []).map((d) => ({ value: d, label: d }))],
+          fm.destination_filter || ""
+        );
+      }
+      populateSelect(
+        routeSel,
+        [{ value: "", label: "All routes in scope" }, ...(fm.available_routes || []).map((r) => ({ value: r, label: r }))],
+        fm.route_filter || ""
+      );
+      populateSelect(
+        sourceSel,
+        [{ value: "", label: "All sources" }, ...(fm.available_sources || []).map((s) => ({ value: s, label: s }))],
+        fm.source_filter || ""
+      );
+      if (fm.include_all || (!fm.selected_search_id && fm.destination_filter)) {
+        paxSel.disabled = false;
+        const defaultPaxLabel = fm.include_all
+          ? "All passenger mixes"
+          : `Default (${fm.expected_pax_signature || "Matched"})`;
+        populateSelect(
+          paxSel,
+          [{ value: "", label: defaultPaxLabel }, ...(fm.available_pax_signatures || []).map((p) => ({ value: p, label: p }))],
+          fm.pax_filter || ""
+        );
+      } else {
+        paxSel.disabled = true;
+        populateSelect(paxSel, [{ value: "", label: fm.expected_pax_signature || "Matched to search" }], "");
+      }
+
       const c = data.summary_counts;
+      const dedup = data.dedup_summary || { raw_count: c.total_offers, unique_count: c.total_offers, duplicates_collapsed: 0 };
+      const calcTime = fm.calculated_at ? new Date(fm.calculated_at).toLocaleTimeString() : new Date().toLocaleTimeString();
+
+      clear(metaBox);
+      metaBox.appendChild(el("span", { textContent: `Last calculated: ${calcTime}` }));
+      metaBox.appendChild(el("span", { textContent: `CZK/hour used: ${vph}` }));
+      metaBox.appendChild(el("span", { textContent: `Scope: ${fm.search_label || "Selected search"}` }));
+      if (dedup.duplicates_collapsed > 0) {
+        metaBox.appendChild(el("span", {
+          textContent: `Deduplicated: ${dedup.raw_count} raw → ${dedup.unique_count} unique (${dedup.duplicates_collapsed} collapsed)`,
+        }));
+      }
+      if (fm.pax_mismatch_excluded > 0) {
+        metaBox.appendChild(el("span", {
+          className: "badge badge-warn",
+          textContent: `Excluded ${fm.pax_mismatch_excluded} mismatched Pax row(s)`,
+        }));
+      }
+      metaBox.hidden = false;
+
       renderKpis(document.getElementById("rankingKpis"), [
-        ["Total Offers", c.total_offers],
+        ["Unique Offers", c.total_offers],
+        ["Duplicates Collapsed", dedup.duplicates_collapsed],
         ["Cheapest Eligible", c.cheapest_eligible],
         ["Fastest Eligible", c.fastest_eligible],
         ["Best Balance Eligible", c.balance_eligible],
         ["Per-Passenger Only", c.per_passenger_separate],
         ["Needs Review", c.needs_review],
       ]);
-      renderOfferTable(document.getElementById("tableCheapest"), data.cheapest);
-      renderOfferTable(document.getElementById("tableFastest"), data.fastest);
-      renderOfferTable(document.getElementById("tableBalance"), data.best_balance, true);
-      renderOfferTable(document.getElementById("tablePerPax"), data.per_passenger_separate);
-
-      const exBox = document.getElementById("tableExclusions");
-      clear(exBox);
-      if (!data.exclusions.length) {
-        exBox.appendChild(el("div", { className: "empty-state", textContent: "No excluded offers." }));
-      } else {
-        for (const ex of data.exclusions) {
-          exBox.appendChild(
-            el("div", {
-              className: "link-meta",
-              textContent: `${ex.route} (${ex.source_name}, ${ex.price_scope}): ${ex.reasons.join(" ")}`,
-            })
-          );
-        }
-      }
+      renderOfferTable(document.getElementById("tableCheapest"), data.cheapest, false, "cheapest");
+      renderOfferTable(document.getElementById("tableFastest"), data.fastest, false, "fastest");
+      renderOfferTable(document.getElementById("tableBalance"), data.best_balance, true, "balance");
+      renderOfferTable(document.getElementById("tablePerPax"), data.per_passenger_separate, false, "perpax");
+      renderExclusionsSection(document.getElementById("tableExclusions"), data);
     } catch (err) {
       showBanner(`Could not load rankings: ${err.message}`, "error");
+    } finally {
+      btn.disabled = false;
+      clear(btn);
+      btn.textContent = origBtnText;
     }
   }
 
@@ -540,11 +939,18 @@
       } else {
         for (const m of hist.matches) {
           const badgeClass = m.match_type === "EXACT" ? "badge-ok" : m.match_type === "APPROXIMATE" ? "badge-warn" : "badge";
+          const nativePart = m.original_price_delta != null && m.currency_original
+            ? `Native: ${m.original_price_delta} ${m.currency_original} | `
+            : "";
+          const fxTag = m.fx_changed === true ? " [FX changed]" : "";
+          const detailParts = [];
+          if (m.price_change_note) detailParts.push(m.price_change_note);
+          if (m.reasons && m.reasons.length) detailParts.push(m.reasons.join(" "));
           mBox.appendChild(
             el("div", { className: "link-item" }, [
               el("span", { className: `badge ${badgeClass}`, textContent: m.match_type }),
-              el("strong", { textContent: `Price Delta: ${m.price_delta_czk ?? "N/A"} CZK | Duration Delta: ${m.duration_delta_min ?? "N/A"} min` }),
-              el("div", { className: "link-meta", textContent: (m.reasons || []).join(" ") }),
+              el("strong", { textContent: `${nativePart}CZK Delta: ${m.price_delta_czk ?? "N/A"} CZK${fxTag} | Duration Delta: ${m.duration_delta_min ?? "N/A"} min` }),
+              el("div", { className: "link-meta", textContent: detailParts.join(" ") }),
             ])
           );
         }
@@ -588,6 +994,15 @@
 
     setupAirportAutocomplete("origin", "originSuggestions", false);
     setupAirportAutocomplete("destinations", "destSuggestions", true);
+    updateAirportGuidanceNote();
+    for (const fieldId of ["origin", "destinations"]) {
+      const fEl = document.getElementById(fieldId);
+      if (fEl) {
+        fEl.addEventListener("input", updateAirportGuidanceNote);
+        fEl.addEventListener("change", updateAirportGuidanceNote);
+        fEl.addEventListener("blur", updateAirportGuidanceNote);
+      }
+    }
 
     document.querySelectorAll(".tab-btn").forEach((b) => {
       b.addEventListener("click", () => switchTab(b.dataset.tab));
@@ -620,8 +1035,10 @@
           body: JSON.stringify(payload),
         });
         renderSearchDetail(detail);
+        state.selectedRankSearchId = detail.search_id;
         document.getElementById("origin").value = detail.origin;
         document.getElementById("destinations").value = (detail.destinations || []).join(", ");
+        updateAirportGuidanceNote();
         setStatus("Search Plan Saved");
         showBanner(`Created ${detail.batches.length} prioritized batch(es) for ${detail.origin} → ${(detail.destinations || []).join(", ")}. Theoretical: ${detail.theoretical_combinations}, Link-represented: ${detail.link_represented_combinations}.`, "ok");
       } catch (err) {
@@ -701,6 +1118,50 @@
     });
 
     document.getElementById("refreshRankingsBtn").addEventListener("click", loadRankings);
+    document.getElementById("rankSearchFilter").addEventListener("change", () => {
+      state.selectedRankSearchId = document.getElementById("rankSearchFilter").value;
+      const destEl = document.getElementById("rankDestinationFilter");
+      if (destEl && state.selectedRankSearchId !== "__DEST__" && state.selectedRankSearchId !== "__ALL__") {
+        destEl.value = "";
+      }
+      document.getElementById("rankRouteFilter").value = "";
+      document.getElementById("rankSourceFilter").value = "";
+      document.getElementById("rankPaxFilter").value = "";
+      state.rankingsExpanded = {};
+      loadRankings();
+    });
+    const rankDestEl = document.getElementById("rankDestinationFilter");
+    if (rankDestEl) {
+      rankDestEl.addEventListener("change", () => {
+        const chosenDest = rankDestEl.value;
+        const searchEl = document.getElementById("rankSearchFilter");
+        if (chosenDest) {
+          if (searchEl && searchEl.value !== "__ALL__") {
+            state.selectedRankSearchId = "__DEST__";
+            if (Array.from(searchEl.options).some((opt) => opt.value === "__DEST__")) {
+              searchEl.value = "__DEST__";
+            }
+          }
+        } else if (state.selectedRankSearchId === "__DEST__") {
+          state.selectedRankSearchId = state.activeSearch ? state.activeSearch.search_id : "";
+          if (searchEl) searchEl.value = state.selectedRankSearchId;
+        }
+        document.getElementById("rankRouteFilter").value = "";
+        document.getElementById("rankSourceFilter").value = "";
+        document.getElementById("rankPaxFilter").value = "";
+        state.rankingsExpanded = {};
+        loadRankings();
+      });
+    }
+    document.getElementById("rankRouteFilter").addEventListener("change", loadRankings);
+    document.getElementById("rankSourceFilter").addEventListener("change", loadRankings);
+    document.getElementById("rankPaxFilter").addEventListener("change", loadRankings);
+    document.getElementById("rankValuePerHour").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        loadRankings();
+      }
+    });
     document.getElementById("refreshFxBtn").addEventListener("click", async () => {
       try {
         const res = await apiFetch("/api/fx/refresh", { method: "POST" });
@@ -732,41 +1193,59 @@
     });
     // --- Visible Playwright Auto-Run controls ---
     updateDesktopAlertsButton();
-    document.getElementById("enableAlertsBtn").addEventListener("click", () => requestDesktopPermission(true));
+    document.getElementById("enableAlertsBtn").addEventListener("click", toggleDesktopAlerts);
     document.getElementById("stickyNotifyCloseBtn").addEventListener("click", hideStickyNotification);
     document.getElementById("stickyNotifyJumpBtn").addEventListener("click", () => {
       switchTab("search");
       const card = document.getElementById("autoRunCard");
       if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
     });
-    async function handleResumeCapture() {
-      hideStickyNotification();
+
+    const AUTO_ACTION_BUTTON_IDS = [
+      "autoResumeBtn",
+      "autoSkipBtn",
+      "autoSkipProviderBtn",
+      "autoStopBtn",
+      "alertResumeBtn",
+      "alertSkipLinkBtn",
+      "alertSkipProviderBtn",
+      "stickyNotifyContinueBtn",
+      "stickyNotifySkipBtn",
+      "stickyNotifySkipProviderBtn",
+    ];
+
+    function setAutoControlsDisabled(disabled) {
+      state.autoActionPending = Boolean(disabled);
+      for (const id of AUTO_ACTION_BUTTON_IDS) {
+        const node = document.getElementById(id);
+        if (node) node.disabled = Boolean(disabled);
+      }
+    }
+
+    async function runAutoAction(endpoint, errorPrefix, hideAlert = true) {
+      if (state.autoActionPending) return;
+      setAutoControlsDisabled(true);
+      if (hideAlert) hideStickyNotification();
       try {
-        const st = await apiFetch("/api/auto/resume", { method: "POST" });
+        const st = await apiFetch(endpoint, { method: "POST" });
         renderAutoStatus(st);
       } catch (err) {
-        showBanner(`Could not resume: ${err.message}`, "error");
+        showBanner(`${errorPrefix}: ${err.message}`, "error");
+      } finally {
+        setAutoControlsDisabled(false);
       }
+    }
+
+    async function handleResumeCapture() {
+      await runAutoAction("/api/auto/resume", "Could not resume", true);
     }
 
     async function handleSkipLink() {
-      hideStickyNotification();
-      try {
-        const st = await apiFetch("/api/auto/skip", { method: "POST" });
-        renderAutoStatus(st);
-      } catch (err) {
-        showBanner(`Could not skip: ${err.message}`, "error");
-      }
+      await runAutoAction("/api/auto/skip", "Could not skip", true);
     }
 
     async function handleSkipProvider() {
-      hideStickyNotification();
-      try {
-        const st = await apiFetch("/api/auto/skip-provider", { method: "POST" });
-        renderAutoStatus(st);
-      } catch (err) {
-        showBanner(`Could not skip provider: ${err.message}`, "error");
-      }
+      await runAutoAction("/api/auto/skip-provider", "Could not skip provider", true);
     }
 
     function handleRestartWithoutBlocked() {
@@ -805,13 +1284,7 @@
     document.getElementById("alertResumeWithoutBlockedBtn").addEventListener("click", handleRestartWithoutBlocked);
 
     document.getElementById("autoStopBtn").addEventListener("click", async () => {
-      hideStickyNotification();
-      try {
-        const st = await apiFetch("/api/auto/stop", { method: "POST" });
-        renderAutoStatus(st);
-      } catch (err) {
-        showBanner(`Could not stop: ${err.message}`, "error");
-      }
+      await runAutoAction("/api/auto/stop", "Could not stop", true);
     });
     document.getElementById("autoViewResultsBtn").addEventListener("click", () => switchTab("results"));
 
@@ -965,7 +1438,8 @@
 
   function maybeNotifyTransition(st) {
     if (!st) return;
-    const sig = `${st.state}|${st.active ? 1 : 0}|${st.human_reason || ""}|${st.completed_links || 0}|${st.captcha_skipped_links || 0}|${st.failed_links || 0}`;
+    const curLinkId = (st.current_link && st.current_link.link_id) || "";
+    const sig = `${st.state}|${st.active ? 1 : 0}|${st.blocked_source || ""}|${curLinkId}|${st.human_reason || ""}|${st.completed_links || 0}|${st.captcha_skipped_links || 0}|${st.failed_links || 0}`;
     if (st.state === "LOADING" || st.state === "STARTING" || st.state === "IDLE") {
       if (state.lastAlertSignature && !state.lastAlertSignature.startsWith("LOADING")) {
         hideStickyNotification();
@@ -1028,10 +1502,16 @@
       (st.state === "FAILED" || st.state === "STOPPED_CAPTCHA") ? "badge-danger" : ""
     );
 
-    const blockedSrc = st.blocked_source || (st.current_link && st.current_link.source) || (
+    const blockedSrc = st.blocked_source || (
+      st.state === "STOPPED_CAPTCHA" && st.current_link && st.current_link.source
+    ) || (
       (st.results || []).slice().reverse().find((r) => r.status === "CAPTCHA_STOPPED")?.source
     ) || null;
-    if (blockedSrc) state.lastBlockedSource = blockedSrc;
+    if (blockedSrc) {
+      state.lastBlockedSource = blockedSrc;
+    } else if (st.state === "LOADING" || st.state === "STARTING" || st.state === "COMPLETED" || st.state === "STOPPED") {
+      state.lastBlockedSource = null;
+    }
 
     document.getElementById("autoRunMessage").textContent = st.message || "";
     setStatus(
@@ -1070,7 +1550,7 @@
 
     const doneCount = (st.completed_links || 0) + (st.skipped_links || 0) + (st.failed_links || 0);
     const pct = st.total_links > 0 ? Math.min(100, Math.round((doneCount / st.total_links) * 100)) : 0;
-    document.getElementById("autoRunProgressBar").style.width = `${pct}%`;
+    document.getElementById("autoRunProgressBar").value = pct;
 
     renderKpis(document.getElementById("autoRunStats"), [
       ["Progress (All Batches)", `${doneCount} / ${st.total_links || 0}`],
@@ -1240,7 +1720,6 @@
 
   async function startAutoRun(searchId, batchId, maxLinks, skipSources = []) {
     try {
-      await requestDesktopPermission(false);
       hideStickyNotification();
       state.lastAlertSignature = "";
       const pacingEl = document.getElementById("autoRunPacing");

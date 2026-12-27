@@ -1,6 +1,6 @@
 # Visible Browser Automation & CAPTCHA Handling
 
-Flight Scout's `AutoRunner` (`app/services/auto_runner.py`) automates repetitive multi-date tab opening and visible text capture **strictly inside a visible browser window (`headless=False`)** using your local persistent profile (`data/browser_profile/`).
+Flight Scout's `AutoRunner` (`app/services/auto_runner.py`) automates repetitive multi-date tab opening and visible text capture **strictly inside a visible browser window (`headless=False`)** using your persistent local profile (`~/.local/share/flight-scout/data/browser_profile/`).
 
 ---
 
@@ -18,7 +18,7 @@ Many flight portals show one-time cookie walls (`consent.google.*`, Kiwi, Expedi
 
 To avoid both issues:
 1. In **Browser Account & Login Assistant**, click **Open Checked Providers (Separate Tabs in 1 Window)** (or run `run_prg_ist_test_search.py --open-login`).
-2. `AutoRunner.open_login_browser()` spawns your detected system browser (preferring `/usr/bin/google-chrome`) via `subprocess.Popen` on `data/browser_profile/` **without** `--enable-automation`.
+2. `AutoRunner.open_login_browser()` spawns your detected system browser (preferring `/usr/bin/google-chrome`) via `subprocess.Popen` on `~/.local/share/flight-scout/data/browser_profile/` **without** `--enable-automation`.
 3. Sign into Google / provider accounts and accept cookie banners at your own pace across all open tabs.
 4. Click **Close Login Browser** (or press `[Enter]` in CLI `--open-login`) so cookies flush cleanly and `SingletonLock` releases before starting Auto-Run.
 

@@ -2,7 +2,8 @@
 """Flight Scout — Option A: Local Verification & Diagnostic Bundle Script.
 
 Runs comprehensive local checks without modifying your real SQLite database,
-and writes a single sanitized, shareable report file:
+invokes standalone spot_check.py (read-only) to include sampled offer quality
+results, and writes a single sanitized, shareable report file:
   verification_output_YYYY-MM-DD_HHMMSS.txt
 
 Usage (inside flight-scout/):
@@ -14,6 +15,7 @@ Optional:
   Put real copied flight text/HTML snippets into ./real_captures/
   (e.g. google_flights.txt, skyscanner.txt) to include parser reconciliation
   diagnostics in the report.
+  Pass --skip-spot-check to omit the spot_check.py section.
 """
 
 from __future__ import annotations
@@ -43,6 +45,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from app.config import (  # noqa: E402
+    APP_VERSION,
     BIND_HOST,
     BIND_PORT,
     CNB_DAILY_URL,
@@ -77,7 +80,8 @@ class ReportWriter:
 
     def render(self) -> str:
         header = [
-            "# Flight Scout Option A — Local Verification Report",
+            f"# Flight Scout v{APP_VERSION} — Local Verification Report",
+            f"version: {APP_VERSION}",
             f"generated_at_utc: {datetime.now(timezone.utc).replace(microsecond=0).isoformat()}",
             f"project_root: {PROJECT_ROOT}",
             "",
@@ -542,15 +546,108 @@ def section_existing_state(rw: ReportWriter) -> None:
     rw.add_section("7. Existing Database & Latest Report Audit (Read-Only)", lines)
 
 
+def section_spot_check(
+    rw: ReportWriter,
+    skip_spot_check: bool = False,
+    per_source: int = 3,
+    total: int = 10,
+    seed: int | None = None,
+) -> None:
+    """Invoke standalone spot_check.py (read-only) and embed its output in the report."""
+    lines: list[str] = []
+    title = "8. Real Offer Spot-Check (spot_check.py)"
+    if skip_spot_check:
+        rw.record("Real Offer Spot-Check", "SKIP", "--skip-spot-check specified")
+        rw.add_section(title, ["Skipped via --skip-spot-check."])
+        return
+
+    spot_script = PROJECT_ROOT / "spot_check.py"
+    if not spot_script.exists():
+        rw.record("Real Offer Spot-Check", "FAIL", "spot_check.py not found")
+        rw.add_section(title, [f"Missing script: {spot_script}"])
+        return
+
+    if not DB_PATH.exists():
+        rw.record("Real Offer Spot-Check", "SKIP", "DB not created yet")
+        rw.add_section(title, [f"No database file yet at {DB_PATH}."])
+        return
+
+    cmd = [
+        sys.executable,
+        str(spot_script),
+        "--db",
+        str(DB_PATH),
+        "--per-source",
+        str(per_source),
+        "--total",
+        str(total),
+    ]
+    if seed is not None:
+        cmd.extend(["--seed", str(seed)])
+
+    env = dict(os.environ)
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    lines.append(
+        f"command: {spot_script.name} --db {DB_PATH} --per-source {per_source} --total {total}"
+        + (f" --seed {seed}" if seed is not None else "")
+    )
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(PROJECT_ROOT),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except subprocess.TimeoutExpired:
+        rw.record("Real Offer Spot-Check", "FAIL", "spot_check.py timed out after 30s")
+        rw.add_section(title, lines + ["ERROR: subprocess timed out after 30s."])
+        return
+    except OSError as exc:
+        err_msg = sanitize_text_for_log(str(exc), max_bytes=512)
+        rw.record("Real Offer Spot-Check", "FAIL", f"{type(exc).__name__}: {err_msg}")
+        rw.add_section(title, lines + [f"ERROR: {type(exc).__name__}: {err_msg}"])
+        return
+
+    lines.append(f"returncode: {proc.returncode}")
+    if proc.returncode == 0:
+        out_clean = sanitize_text_for_log((proc.stdout or "").strip(), max_bytes=24576)
+        lines.append("```")
+        lines.append(out_clean)
+        lines.append("```")
+        summary_line = next(
+            (ln.strip() for ln in out_clean.splitlines() if ln.startswith("Total offers in DB:")),
+            "Completed",
+        )
+        if "WARNING: fx_rates table is empty" in out_clean:
+            rw.record("Real Offer Spot-Check", "WARN", f"{summary_line} (fx_rates empty — refresh in Tab 4)")
+        else:
+            rw.record("Real Offer Spot-Check", "PASS", summary_line)
+    else:
+        err_clean = sanitize_text_for_log(((proc.stderr or "") + "\n" + (proc.stdout or "")).strip(), max_bytes=2048)
+        lines.append(err_clean or "(no output)")
+        if "0 offers" in err_clean.lower():
+            rw.record("Real Offer Spot-Check", "SKIP", "Database contains 0 offers yet")
+        else:
+            rw.record("Real Offer Spot-Check", "FAIL", f"exit={proc.returncode}: {err_clean[:200]}")
+
+    rw.add_section(title, lines)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run Flight Scout Option A local verification checks.")
     parser.add_argument("--skip-network", action="store_true", help="Skip live CNB/ECB HTTPS fetches.")
+    parser.add_argument("--skip-spot-check", action="store_true", help="Skip calling standalone spot_check.py.")
+    parser.add_argument("--spot-per-source", type=int, default=3, help="Max sampled offers per provider for spot_check.py (default: 3).")
+    parser.add_argument("--spot-total", type=int, default=10, help="Max total sampled offers for spot_check.py (default: 10).")
+    parser.add_argument("--spot-seed", type=int, default=None, help="Optional random seed for spot_check.py.")
     parser.add_argument("--host", default=BIND_HOST, help="Server host (default 127.0.0.1).")
     parser.add_argument("--port", type=int, default=BIND_PORT, help="Server port (default 8000).")
     args = parser.parse_args()
 
     rw = ReportWriter()
-    print("=== Flight Scout Option A — Local Verification ===")
+    print(f"=== Flight Scout v{APP_VERSION} — Local Verification ===")
     section_environment(rw)
     section_offline_tests(rw)
     live_rates = section_live_fx(rw, skip_network=args.skip_network)
@@ -558,6 +655,13 @@ def main() -> int:
     section_isolated_e2e(rw, live_rates=live_rates)
     section_real_captures(rw)
     section_existing_state(rw)
+    section_spot_check(
+        rw,
+        skip_spot_check=args.skip_spot_check,
+        per_source=args.spot_per_source,
+        total=args.spot_total,
+        seed=args.spot_seed,
+    )
 
     stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
     out_file = PROJECT_ROOT / f"verification_output_{stamp}.txt"

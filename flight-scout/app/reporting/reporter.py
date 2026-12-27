@@ -110,8 +110,10 @@ def build_allowlisted_environment_text() -> str:
         f"python_version: {sys.version.split()[0]}",
         f"venv_active: {sys.prefix != sys.base_prefix}",
         f"disk_free_approx: {disk_free_gb}",
-        "api_keys_used: false (Option A zero-API architecture)",
-        "browser_scraping_used: false",
+        "api_keys_used: false (Option A+ zero-API architecture)",
+        "browser_automation_used: true (visible Playwright assisted mode when Auto-Run is invoked)",
+        "browser_visible: true (headless=False enforced)",
+        "stealth_or_bypass_used: false (zero CAPTCHA bypass, zero proxy rotation)",
     ]
     return "\n".join(lines) + "\n"
 
@@ -231,7 +233,10 @@ class RunReporter:
         if not self.events:
             lines.append("- None recorded.")
         lines.append("")
-        lines.append("> Zero API keys, zero scraping, zero secrets recorded.")
+        lines.append(
+            "> Zero API keys, zero stealth/CAPTCHA bypass, zero secrets recorded. "
+            "Auto-Run uses visible Playwright browser extraction (`headless=False`)."
+        )
         lines.append("")
         if self.status in ("SUCCESS", "STOPPED", "FAILED"):
             lines.insert(0, "<!-- FLIGHT_SCOUT_APP_REPORT -->")

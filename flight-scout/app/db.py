@@ -84,6 +84,7 @@ CREATE TABLE IF NOT EXISTS fx_rates (
 CREATE TABLE IF NOT EXISTS import_batches (
     import_batch_id TEXT PRIMARY KEY,
     search_id TEXT,
+    autorun_run_id TEXT,
     source_name TEXT NOT NULL,
     capture_date TEXT NOT NULL,
     input_format TEXT NOT NULL,
@@ -100,6 +101,7 @@ CREATE TABLE IF NOT EXISTS offers (
     offer_id TEXT PRIMARY KEY,
     search_id TEXT,
     import_batch_id TEXT NOT NULL,
+    autorun_run_id TEXT,
     source_name TEXT NOT NULL,
     capture_date TEXT NOT NULL,
     input_format TEXT NOT NULL,
@@ -136,8 +138,11 @@ CREATE TABLE IF NOT EXISTS offers (
     fx_fetched_at TEXT,
     freshness TEXT NOT NULL,
     source_url TEXT,
+    source_url_type TEXT NOT NULL DEFAULT 'NONE',
     uncertain_fields_json TEXT NOT NULL,
     needs_review INTEGER NOT NULL DEFAULT 0,
+    quality_level TEXT NOT NULL DEFAULT 'UNVERIFIED',
+    quality_reasons_json TEXT NOT NULL DEFAULT '[]',
     raw_excerpt TEXT NOT NULL,
     imported_at TEXT NOT NULL,
     FOREIGN KEY (import_batch_id) REFERENCES import_batches(import_batch_id) ON DELETE CASCADE
@@ -151,6 +156,14 @@ CREATE TABLE IF NOT EXISTS offer_matches (
     previous_price_czk TEXT,
     new_price_czk TEXT,
     price_delta_czk TEXT,
+    currency_original TEXT,
+    previous_price_original TEXT,
+    new_price_original TEXT,
+    original_price_delta TEXT,
+    previous_fx_rate TEXT,
+    new_fx_rate TEXT,
+    fx_changed INTEGER,
+    price_change_note TEXT,
     previous_duration_min INTEGER,
     new_duration_min INTEGER,
     duration_delta_min INTEGER,
@@ -196,10 +209,70 @@ def connect_db(db_path: Path) -> sqlite3.Connection:
     return conn
 
 
+OFFER_MATCHES_MIGRATIONS: tuple[tuple[str, str], ...] = (
+    ("currency_original", "TEXT"),
+    ("previous_price_original", "TEXT"),
+    ("new_price_original", "TEXT"),
+    ("original_price_delta", "TEXT"),
+    ("previous_fx_rate", "TEXT"),
+    ("new_fx_rate", "TEXT"),
+    ("fx_changed", "INTEGER"),
+    ("price_change_note", "TEXT"),
+)
+
+
+IMPORT_BATCHES_MIGRATIONS: tuple[tuple[str, str], ...] = (
+    ("autorun_run_id", "TEXT"),
+)
+
+
+OFFERS_MIGRATIONS: tuple[tuple[str, str], ...] = (
+    ("source_url_type", "TEXT NOT NULL DEFAULT 'NONE'"),
+    ("quality_level", "TEXT NOT NULL DEFAULT 'UNVERIFIED'"),
+    ("quality_reasons_json", "TEXT NOT NULL DEFAULT '[]'"),
+    ("autorun_run_id", "TEXT"),
+)
+
+
 def init_db(db_path: Path) -> None:
     conn = connect_db(db_path)
     try:
         conn.executescript(SCHEMA_SQL)
+        existing_batch_cols = {
+            str(r["name"])
+            for r in conn.execute("PRAGMA table_info(import_batches);").fetchall()
+        }
+        for col_name, col_type in IMPORT_BATCHES_MIGRATIONS:
+            if col_name not in existing_batch_cols:
+                conn.execute(f"ALTER TABLE import_batches ADD COLUMN {col_name} {col_type};")
+
+        existing_match_cols = {
+            str(r["name"])
+            for r in conn.execute("PRAGMA table_info(offer_matches);").fetchall()
+        }
+        for col_name, col_type in OFFER_MATCHES_MIGRATIONS:
+            if col_name not in existing_match_cols:
+                conn.execute(f"ALTER TABLE offer_matches ADD COLUMN {col_name} {col_type};")
+
+        existing_offer_cols = {
+            str(r["name"])
+            for r in conn.execute("PRAGMA table_info(offers);").fetchall()
+        }
+        added_offer_cols: set[str] = set()
+        for col_name, col_type in OFFERS_MIGRATIONS:
+            if col_name not in existing_offer_cols:
+                conn.execute(f"ALTER TABLE offers ADD COLUMN {col_name} {col_type};")
+                added_offer_cols.add(col_name)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_offers_autorun ON offers(autorun_run_id);")
+        if "source_url_type" in added_offer_cols:
+            conn.execute(
+                "UPDATE offers SET source_url_type = 'SEARCH_URL' "
+                "WHERE source_url IS NOT NULL AND TRIM(source_url) != '' AND source_url_type = 'NONE';"
+            )
+        if "quality_level" in added_offer_cols:
+            conn.execute(
+                "UPDATE offers SET quality_level = CASE WHEN needs_review = 0 THEN 'VERIFIED' ELSE 'UNVERIFIED' END;"
+            )
     finally:
         conn.close()
 
@@ -501,6 +574,7 @@ class FlightScoutRepository:
         offers: list[FlightOffer],
         matches: list[dict[str, Any]],
         record_source_verification: bool = False,
+        autorun_run_id: Optional[str] = None,
     ) -> None:
         now = utc_now_iso()
         conn = self._conn()
@@ -509,15 +583,16 @@ class FlightScoutRepository:
             conn.execute(
                 """
                 INSERT INTO import_batches (
-                    import_batch_id, search_id, source_name, capture_date,
+                    import_batch_id, search_id, autorun_run_id, source_name, capture_date,
                     input_format, verification_status, candidate_blocks_detected,
                     parsed_offers_count, needs_review_count,
                     unparseable_blocks_json, warnings_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     import_batch_id,
                     search_id,
+                    autorun_run_id,
                     source_name,
                     capture_date,
                     input_format,
@@ -533,14 +608,18 @@ class FlightScoutRepository:
             for offer in offers:
                 self._insert_offer_row(conn, offer)
             for m in matches:
+                fx_flag = None if m.get("fx_changed") is None else (1 if m.get("fx_changed") else 0)
                 conn.execute(
                     """
                     INSERT INTO offer_matches (
                         new_offer_id, previous_offer_id, match_type,
                         previous_price_czk, new_price_czk, price_delta_czk,
+                        currency_original, previous_price_original, new_price_original,
+                        original_price_delta, previous_fx_rate, new_fx_rate,
+                        fx_changed, price_change_note,
                         previous_duration_min, new_duration_min, duration_delta_min,
                         previous_captured_at, reasons_json, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         m["new_offer_id"],
@@ -549,6 +628,14 @@ class FlightScoutRepository:
                         m.get("previous_price_czk"),
                         m.get("new_price_czk"),
                         m.get("price_delta_czk"),
+                        m.get("currency_original"),
+                        m.get("previous_price_original"),
+                        m.get("new_price_original"),
+                        m.get("original_price_delta"),
+                        m.get("previous_fx_rate"),
+                        m.get("new_fx_rate"),
+                        fx_flag,
+                        m.get("price_change_note"),
                         m.get("previous_duration_min"),
                         m.get("new_duration_min"),
                         m.get("duration_delta_min"),
@@ -588,7 +675,7 @@ class FlightScoutRepository:
         conn.execute(
             """
             INSERT INTO offers (
-                offer_id, search_id, import_batch_id, source_name, capture_date,
+                offer_id, search_id, import_batch_id, autorun_run_id, source_name, capture_date,
                 input_format, verification_status, origin_requested, destination_requested,
                 origin_actual, destination_actual, airport_mismatch, airport_mismatch_reason,
                 departure_date, return_date, outbound_airline, return_airline, operating_airline,
@@ -598,10 +685,12 @@ class FlightScoutRepository:
                 baggage_info, fare_conditions, passenger_signature,
                 price_original, currency_original, price_scope, price_czk,
                 fx_source, fx_rate_date, fx_rate_used, fx_fetched_at,
-                freshness, source_url, uncertain_fields_json, needs_review,
+                freshness, source_url, source_url_type,
+                uncertain_fields_json, needs_review,
+                quality_level, quality_reasons_json,
                 raw_excerpt, imported_at
             ) VALUES (
-                ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?,
                 ?, ?, ?, ?,
                 ?, ?, ?, ?,
                 ?, ?, ?, ?, ?,
@@ -611,7 +700,9 @@ class FlightScoutRepository:
                 ?, ?, ?,
                 ?, ?, ?, ?,
                 ?, ?, ?, ?,
-                ?, ?, ?, ?,
+                ?, ?, ?,
+                ?, ?,
+                ?, ?,
                 ?, ?
             )
             """,
@@ -619,6 +710,7 @@ class FlightScoutRepository:
                 o.offer_id,
                 o.search_id,
                 o.import_batch_id,
+                o.autorun_run_id,
                 o.source_name,
                 o.capture_date,
                 o.input_format,
@@ -655,8 +747,11 @@ class FlightScoutRepository:
                 o.fx_fetched_at,
                 o.freshness,
                 o.source_url,
+                o.source_url_type,
                 json.dumps(o.uncertain_fields),
                 1 if o.needs_review else 0,
+                o.quality_level,
+                json.dumps(o.quality_reasons),
                 o.raw_excerpt,
                 o.imported_at,
             ),
@@ -689,8 +784,12 @@ class FlightScoutRepository:
             "destination_actual",
             "airport_mismatch",
             "airport_mismatch_reason",
+            "source_url",
+            "source_url_type",
             "uncertain_fields",
             "needs_review",
+            "quality_level",
+            "quality_reasons",
         }
         fields = []
         values = []
@@ -699,6 +798,9 @@ class FlightScoutRepository:
                 continue
             if k == "uncertain_fields":
                 fields.append("uncertain_fields_json = ?")
+                values.append(json.dumps(v))
+            elif k == "quality_reasons":
+                fields.append("quality_reasons_json = ?")
                 values.append(json.dumps(v))
             elif k in ("airport_mismatch", "needs_review"):
                 fields.append(f"{k} = ?")
@@ -757,6 +859,7 @@ class FlightScoutRepository:
                 {
                     "import_batch_id": r["import_batch_id"],
                     "search_id": r["search_id"],
+                    "autorun_run_id": r["autorun_run_id"] if "autorun_run_id" in r.keys() else None,
                     "source_name": r["source_name"],
                     "capture_date": r["capture_date"],
                     "input_format": r["input_format"],
@@ -787,6 +890,14 @@ class FlightScoutRepository:
                     "previous_price_czk": r["previous_price_czk"],
                     "new_price_czk": r["new_price_czk"],
                     "price_delta_czk": r["price_delta_czk"],
+                    "currency_original": r["currency_original"],
+                    "previous_price_original": r["previous_price_original"],
+                    "new_price_original": r["new_price_original"],
+                    "original_price_delta": r["original_price_delta"],
+                    "previous_fx_rate": r["previous_fx_rate"],
+                    "new_fx_rate": r["new_fx_rate"],
+                    "fx_changed": None if r["fx_changed"] is None else bool(r["fx_changed"]),
+                    "price_change_note": r["price_change_note"],
                     "previous_duration_min": r["previous_duration_min"],
                     "new_duration_min": r["new_duration_min"],
                     "duration_delta_min": r["duration_delta_min"],
@@ -823,10 +934,28 @@ class FlightScoutRepository:
             conn.close()
 
     def _row_to_offer(self, r: sqlite3.Row) -> FlightOffer:
+        keys = set(r.keys())
+        source_url = r["source_url"]
+        raw_url_type = r["source_url_type"] if "source_url_type" in keys else None
+        if raw_url_type in ("DIRECT_URL", "SEARCH_URL"):
+            source_url_type = raw_url_type
+        elif source_url:
+            source_url_type = "SEARCH_URL"
+        else:
+            source_url_type = "NONE"
+        quality_level = r["quality_level"] if "quality_level" in keys and r["quality_level"] else (
+            "PARTIALLY_VERIFIED" if r["needs_review"] else "VERIFIED"
+        )
+        raw_reasons = r["quality_reasons_json"] if "quality_reasons_json" in keys else "[]"
+        try:
+            quality_reasons = json.loads(raw_reasons or "[]")
+        except Exception:
+            quality_reasons = []
         return FlightOffer(
             offer_id=r["offer_id"],
             search_id=r["search_id"],
             import_batch_id=r["import_batch_id"],
+            autorun_run_id=r["autorun_run_id"] if "autorun_run_id" in keys else None,
             source_name=r["source_name"],
             capture_date=r["capture_date"],
             input_format=r["input_format"],
@@ -862,9 +991,12 @@ class FlightScoutRepository:
             fx_rate_used=Decimal(r["fx_rate_used"]) if r["fx_rate_used"] is not None else None,
             fx_fetched_at=r["fx_fetched_at"],
             freshness=r["freshness"],
-            source_url=r["source_url"],
+            source_url=source_url,
+            source_url_type=source_url_type,
             uncertain_fields=json.loads(r["uncertain_fields_json"]),
             needs_review=bool(r["needs_review"]),
+            quality_level=quality_level,
+            quality_reasons=quality_reasons,
             raw_excerpt=r["raw_excerpt"],
             imported_at=r["imported_at"],
         )

@@ -50,6 +50,18 @@ class RunStatus(str, Enum):
     FAILED = "FAILED"
 
 
+class QualityLevel(str, Enum):
+    VERIFIED = "VERIFIED"
+    PARTIALLY_VERIFIED = "PARTIALLY_VERIFIED"
+    UNVERIFIED = "UNVERIFIED"
+
+
+class SourceUrlType(str, Enum):
+    DIRECT_URL = "DIRECT_URL"
+    SEARCH_URL = "SEARCH_URL"
+    NONE = "NONE"
+
+
 @dataclass(frozen=True)
 class PassengerComposition:
     adults: int = 1
@@ -207,16 +219,21 @@ class FlightOffer:
     fx_fetched_at: Optional[str] = None
     freshness: str = FreshnessStatus.HISTORICAL.value
     source_url: Optional[str] = None
+    source_url_type: str = SourceUrlType.NONE.value
     uncertain_fields: list[str] = field(default_factory=list)
     needs_review: bool = False
+    quality_level: str = QualityLevel.UNVERIFIED.value
+    quality_reasons: list[str] = field(default_factory=list)
     raw_excerpt: str = ""
     imported_at: str = ""
+    autorun_run_id: Optional[str] = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "offer_id": self.offer_id,
             "search_id": self.search_id,
             "import_batch_id": self.import_batch_id,
+            "autorun_run_id": self.autorun_run_id,
             "source_name": self.source_name,
             "capture_date": self.capture_date,
             "input_format": self.input_format,
@@ -253,8 +270,11 @@ class FlightOffer:
             "fx_fetched_at": self.fx_fetched_at,
             "freshness": self.freshness,
             "source_url": self.source_url,
+            "source_url_type": self.source_url_type,
             "uncertain_fields": self.uncertain_fields,
             "needs_review": self.needs_review,
+            "quality_level": self.quality_level,
+            "quality_reasons": self.quality_reasons,
             "raw_excerpt": self.raw_excerpt,
             "imported_at": self.imported_at,
         }
@@ -287,6 +307,14 @@ class MatchResult:
     duration_delta_min: Optional[int]
     previous_captured_at: Optional[str]
     reasons: list[str] = field(default_factory=list)
+    currency_original: Optional[str] = None
+    previous_price_original: Optional[str] = None
+    new_price_original: Optional[str] = None
+    original_price_delta: Optional[str] = None
+    previous_fx_rate: Optional[str] = None
+    new_fx_rate: Optional[str] = None
+    fx_changed: Optional[bool] = None
+    price_change_note: Optional[str] = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

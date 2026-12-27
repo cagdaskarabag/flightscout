@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Flight Scout — Option A: Idempotent local installer for Linux Mint 22.3
-# Local-only | Zero API keys | Zero Playwright/Chromium | .venv only
+# Flight Scout — Option A+: Idempotent local installer for Linux Mint 22.3
+# Local-only | Zero API keys | Visible Playwright/Chrome | .venv only
 
 set -Eeuo pipefail
 
@@ -9,6 +9,16 @@ PROJECT_ROOT="$SCRIPT_DIR"
 LOG_FILE="$PROJECT_ROOT/installation.log"
 VENV_DIR="$PROJECT_ROOT/.venv"
 REQ_FILE="$PROJECT_ROOT/requirements.txt"
+
+if [[ -n "${FLIGHT_SCOUT_HOME:-}" ]]; then
+  STATE_DIR="$FLIGHT_SCOUT_HOME"
+elif [[ "${FLIGHT_SCOUT_PORTABLE:-}" == "1" ]]; then
+  STATE_DIR="$PROJECT_ROOT"
+else
+  STATE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/flight-scout"
+fi
+DATA_DIR="$STATE_DIR/data"
+REPORTS_DIR="$STATE_DIR/reports"
 
 REDACT_PATTERN='(Bearer[[:space:]]+[^[:space:]]+|api[_-]?key=[^[:space:]&]+|token=[^[:space:]&]+|password=[^[:space:]&]+)'
 
@@ -34,11 +44,14 @@ run_logged() {
   fi
 }
 
-# Handle accidental sudo execution by dropping privileges to SUDO_USER.
+# Handle accidental sudo execution without recursive chown across PROJECT_ROOT.
 if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
   if [[ -n "${SUDO_USER:-}" && "${SUDO_USER}" != "root" ]]; then
-    echo "INFO: Invoked as root via sudo; dropping privileges to '$SUDO_USER'."
-    chown -R "$SUDO_USER":"$(id -gn "$SUDO_USER")" "$PROJECT_ROOT" 2>/dev/null || true
+    echo "INFO: Invoked as root via sudo; dropping privileges to '$SUDO_USER' (no recursive chown applied)."
+    if ! sudo -u "$SUDO_USER" test -w "$PROJECT_ROOT"; then
+      echo "ERROR: '$PROJECT_ROOT' is not writable by '$SUDO_USER'. Fix ownership explicitly before running ./kurulum.sh as your normal user." >&2
+      exit 1
+    fi
     exec sudo -u "$SUDO_USER" -H bash "$PROJECT_ROOT/kurulum.sh" "$@"
   else
     echo "ERROR: Do not run kurulum.sh directly as root. Run as your normal user." >&2
@@ -50,7 +63,7 @@ fi
 touch "$LOG_FILE"
 chmod 600 "$LOG_FILE"
 log_line "============================================================"
-log_line "Flight Scout Option A installer started"
+log_line "Flight Scout v0.103 installer started"
 log_line "PROJECT_ROOT=$PROJECT_ROOT"
 log_line "USER=$(id -un)"
 
@@ -105,17 +118,44 @@ fi
 
 run_logged "Install pinned dependencies into .venv" "$VENV_PIP" install --disable-pip-version-check -r "$REQ_FILE"
 
-# Install Chromium for visible Playwright assisted mode (Option A+)
-if run_logged "Install Playwright Chromium browser" "$VENV_PY" -m playwright install chromium; then
-  log_line "OK: Chromium binary ready for visible Auto-Run mode."
-else
-  log_line "WARN: Chromium download failed. You can retry later with: .venv/bin/python -m playwright install chromium"
-  log_line "WARN: If Linux system libraries are missing, run: sudo .venv/bin/python -m playwright install-deps chromium"
+# Detect any usable system Chromium-family browser (preferred for Login Assistant & Google Sign-In)
+SYSTEM_BROWSER=""
+for bin in google-chrome google-chrome-stable microsoft-edge microsoft-edge-stable brave-browser chromium chromium-browser; do
+  if command -v "$bin" >/dev/null 2>&1; then
+    SYSTEM_BROWSER="$(command -v "$bin")"
+    break
+  fi
+done
+if [[ -n "$SYSTEM_BROWSER" ]]; then
+  log_line "INFO: Detected system browser binary: $SYSTEM_BROWSER"
 fi
 
-# Ensure local runtime directories exist with restrictive permissions
-mkdir -p "$PROJECT_ROOT/data" "$PROJECT_ROOT/data/browser_profile" "$PROJECT_ROOT/reports"
-chmod 700 "$PROJECT_ROOT/data" "$PROJECT_ROOT/data/browser_profile" "$PROJECT_ROOT/reports"
+# Install Chromium for visible Playwright assisted mode (Option A+)
+if run_logged "Install Playwright Chromium browser" "$VENV_PY" -m playwright install chromium; then
+  log_line "OK: Playwright Chromium binary ready for visible Auto-Run mode."
+elif [[ -n "$SYSTEM_BROWSER" ]]; then
+  log_line "WARN: Playwright Chromium download failed, but system browser '$SYSTEM_BROWSER' is available."
+  log_line "WARN: If you need Playwright's bundled Chromium later, run: sudo .venv/bin/python -m playwright install-deps chromium && .venv/bin/python -m playwright install chromium"
+else
+  log_line "ERROR: Playwright Chromium installation failed AND no system Chrome/Chromium binary was found."
+  log_line "ERROR: Install Google Chrome, or run: sudo .venv/bin/python -m playwright install-deps chromium && .venv/bin/python -m playwright install chromium"
+  exit 1
+fi
+
+# Verify a real browser executable exists for Playwright (either system binary or Playwright cache)
+run_logged "Verify browser binary availability" bash -c "cd '$PROJECT_ROOT' && '$VENV_PY' -c \"from pathlib import Path; from app.services.auto_runner import detect_browser_binary; info = detect_browser_binary(); p = info.get('path'); assert p and Path(p).is_file(), f'No usable browser binary detected: {info}'; print('browser-ok:', info['name'], p)\""
+
+# Ensure persistent user-state directories exist outside code folder with restrictive permissions
+mkdir -p "$DATA_DIR" "$DATA_DIR/browser_profile" "$DATA_DIR/extensions/ublock" "$REPORTS_DIR"
+chmod 700 "$STATE_DIR" "$DATA_DIR" "$DATA_DIR/browser_profile" "$DATA_DIR/extensions" "$REPORTS_DIR"
+
+if [[ -d "$PROJECT_ROOT/extensions/ublock" ]]; then
+  cp -R "$PROJECT_ROOT/extensions/ublock/." "$DATA_DIR/extensions/ublock/"
+  chmod -R 700 "$DATA_DIR/extensions/ublock"
+fi
+
+# Migrate any legacy in-folder data/ & reports/ safely into persistent STATE_DIR
+run_logged "Migrate legacy data & browser profile if present" bash -c "cd '$PROJECT_ROOT' && '$VENV_PY' -c \"from app.config import migrate_legacy_state; print('migration:', migrate_legacy_state())\""
 
 # Syntax check across all app and test Python files
 run_logged "Compile Python bytecode check" bash -c "cd '$PROJECT_ROOT' && '$VENV_PY' -m compileall -q app tests"
@@ -126,8 +166,14 @@ run_logged "Verify FastAPI/Uvicorn/Pydantic imports" "$VENV_PY" -c "import fasta
 # Run offline test suite only (no live internet required)
 run_logged "Run offline pytest suite" bash -c "cd '$PROJECT_ROOT' && '$VENV_PY' -m pytest -q tests"
 
-# Ensure start.sh is executable
-chmod +x "$PROJECT_ROOT/start.sh"
+# Ensure executables
+chmod +x "$PROJECT_ROOT/start.sh" "$PROJECT_ROOT/spot_check.py"
+if [[ -f "$PROJECT_ROOT/run_full_diagnostics.sh" ]]; then
+  chmod +x "$PROJECT_ROOT/run_full_diagnostics.sh"
+fi
 
+log_line "Persistent state directory: $STATE_DIR"
 log_line "INSTALLATION RESULT: SUCCESS"
-echo "Flight Scout Option A installed successfully. Start with: ./start.sh"
+echo "Flight Scout v0.103 installed successfully."
+echo "Persistent saves & logins: $DATA_DIR"
+echo "Start with: ./start.sh"

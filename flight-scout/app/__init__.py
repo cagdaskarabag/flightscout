@@ -1,3 +1,3 @@
 """Flight Scout Option A — Local-first flight decision-support package."""
 
-__version__ = "1.0.0"
+__version__ = "0.103"

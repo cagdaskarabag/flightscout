@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Flight Scout Ad & Tracker Blocker",
+  "version": "1.0.0",
+  "description": "Lightweight built-in ad and tracker blocker for Google Flights, Skyscanner, KAYAK, Kiwi, and Expedia.",
+  "permissions": [
+    "declarativeNetRequest"
+  ],
+  "host_permissions": [
+    "*://*.google.com/*",
+    "*://*.google.cz/*",
+    "*://*.skyscanner.com/*",
+    "*://*.skyscanner.cz/*",
+    "*://*.kayak.com/*",
+    "*://*.kayak.cz/*",
+    "*://*.kiwi.com/*",
+    "*://*.expedia.com/*",
+    "*://*.expedia.cz/*"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "ruleset_1",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  }
+}

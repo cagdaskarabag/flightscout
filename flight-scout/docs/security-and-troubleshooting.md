@@ -13,7 +13,7 @@ Flight Scout assumes a **single-user local desktop environment** (`http://127.0.
 | **Per-Process CSRF Token** | `secrets.token_urlsafe(32)` validated via `secrets.compare_digest()` on every `POST`/`PUT`/`PATCH`/`DELETE`. |
 | **HTTP Security Headers** | `Content-Security-Policy` (`default-src 'self'`, `script-src 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`. |
 | **XSS-Safe UI & Imports** | `static/js/app.js` renders fields with `createElement` + `textContent`; HTML snippets pass `strip_html_safely()`; all URLs require `https://` without embedded credentials (`validate_https_url()`). |
-| **File & DB Permissions** | `data/flight_scout.db` (`0o600`, WAL mode), `data/browser_profile/` (`0o700`), `reports/*/` (`0o700`), `installation.log` (`0o600`). |
+| **File & DB Permissions** | `~/.local/share/flight-scout/data/flight_scout.db` (`0o600`, WAL mode), `~/.local/share/flight-scout/data/browser_profile/` (`0o700`), `~/.local/share/flight-scout/reports/*/` (`0o700`), `installation.log` (`0o600`). |
 | **Log & Report Redaction** | `sanitize_text_for_log()` redacts Bearer/Basic tokens, cookies, secret query params, and email addresses; `environment.txt` uses a strict allowlist (never dumps `os.environ`). |
 | **Atomic Reporting & Caps** | `atomic_write_text()` performs `write -> flush -> fsync -> chmod 0o600 -> os.replace -> dir fsync`; reports prune to max `30` folders / `500 MiB`, diagnostics cap at `64 KiB` / `25 MiB` per run, imports cap at `2 MiB`. |
 
@@ -23,7 +23,7 @@ Flight Scout assumes a **single-user local desktop environment** (`http://127.0.
 
 ### `table.fx_rates_rows: 0` or Non-CZK Offers Excluded from Cheapest/Best Balance
 - **Cause:** `_run_import_pipeline()` looks up exchange rates strictly from the local SQLite `fx_rates` cache (`allow_network=False`) so imports never hang on network calls. If you haven't refreshed central-bank rates yet, `EUR`/`USD`/`GBP` offers import cleanly with `price_czk = None`.
-- **Fix:** Open Tab **4. History & Sources** and click **Refresh CNB/ECB Rates** (`POST /api/fx/refresh`). All cached CNB/ECB rates persist in `data/flight_scout.db` for 18 hours (and remain usable as stale cached rates with transparent `rate_date` thereafter).
+- **Fix:** Open Tab **4. History & Sources** and click **Refresh CNB/ECB Rates** (`POST /api/fx/refresh`). All cached CNB/ECB rates persist in `~/.local/share/flight-scout/data/flight_scout.db` for 18 hours (and remain usable as stale cached rates with transparent `rate_date` thereafter).
 
 ### Google Flights Shows "Sign in" or Rejects Sign-In Inside Auto-Run
 - **Cause:** Google blocks login flows started inside Playwright-launched windows showing `"Chrome is being controlled by automated test software"`.
@@ -45,7 +45,7 @@ Flight Scout assumes a **single-user local desktop environment** (`http://127.0.
 - **Fix:**
   ```bash
   sudo .venv/bin/python -m playwright install-deps chromium
-  rm -f data/browser_profile/Singleton*
+  rm -f ~/.local/share/flight-scout/data/browser_profile/Singleton*
   ```
 
 ### Need to Share Diagnostics?

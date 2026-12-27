@@ -10,7 +10,7 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div>
-          <h1>Flight Scout</h1>
+          <h1>Flight Scout <span class="badge version-badge">v0.103</span></h1>
           <p class="subtitle">Local family flight decision support — visible Chromium assisted mode (zero API keys, zero CAPTCHA bypass)</p>
         </div>
         <div class="header-actions">
@@ -99,6 +99,7 @@
               <label class="checkbox-label"><input type="checkbox" value="Kiwi" checked /> Kiwi</label>
               <label class="checkbox-label"><input type="checkbox" value="Expedia" checked /> Expedia</label>
             </fieldset>
+            <div id="airportGuidanceNote" class="full-width airport-guidance" role="status" hidden></div>
             <div class="full-width actions-row">
               <button type="submit" class="btn btn-primary">Generate Prioritized Search Batches</button>
               <button type="button" id="openImportFromSearchBtn" class="btn btn-secondary">Open Smart Import</button>
@@ -109,10 +110,10 @@
         <div class="card">
           <h2>Browser Account &amp; Login Assistant</h2>
           <p class="hint">
-            Opens a normal, non-automated browser window using <code>data/browser_profile</code> with separate tabs so you can accept cookie walls once and sign into accounts at your own pace. Never click &ldquo;Sign in&rdquo; inside an automated run window (&ldquo;controlled by automated test software&rdquo;), as Google rejects sign-ins started inside automated windows &mdash; always sign in here first, then close this login window before starting Auto-Run.
+            Opens a normal, non-automated browser window using your persistent profile (<code>~/.local/share/flight-scout/data/browser_profile</code> — preserved across code folder updates) with separate tabs so you can accept cookie walls once and sign into accounts at your own pace. Never click &ldquo;Sign in&rdquo; inside an automated run window (&ldquo;controlled by automated test software&rdquo;), as Google rejects sign-ins started inside automated windows &mdash; always sign in here first, then close this login window before starting Auto-Run.
           </p>
           <p id="browserEngineHint" class="hint" hidden></p>
-          <div class="actions-row" style="flex-wrap: wrap;">
+          <div class="actions-row actions-row-wrap">
             <button type="button" id="openLoginAllBtn" class="btn btn-primary">Open Checked Providers (Separate Tabs in 1 Window)</button>
             <button type="button" id="openLoginGoogleBtn" class="btn btn-secondary">Google Flights</button>
             <button type="button" id="openLoginSkyscannerBtn" class="btn btn-secondary">Skyscanner</button>
@@ -121,7 +122,7 @@
             <button type="button" id="openLoginExpediaBtn" class="btn btn-secondary">Expedia</button>
             <button type="button" id="closeLoginBrowserBtn" class="btn btn-danger" hidden>Close Login Browser</button>
           </div>
-          <p id="loginBrowserStatusText" class="hint" style="margin-top: 0.5rem; font-weight: 500;" hidden></p>
+          <p id="loginBrowserStatusText" class="hint login-status-text" hidden></p>
         </div>
 
         <div id="coverageCard" class="card" hidden>
@@ -131,24 +132,24 @@
             Coverage is sampled and import-driven — never exhaustive. Each link encodes exactly one
             date pair and displays unsupported parameters explicitly.
           </p>
-          <div class="actions-row" style="align-items: center; flex-wrap: wrap;">
-            <label style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; margin: 0;">
+          <div class="actions-row actions-row-center">
+            <label class="pace-label">
               Pace per site:
-              <select id="autoRunPacing" style="width: auto; padding: 0.35rem 0.5rem;">
+              <select id="autoRunPacing" class="pace-select">
                 <option value="slow" selected>Slow Human Pace (90–180s / site — Recommended)</option>
                 <option value="moderate">Moderate (40–80s / site)</option>
                 <option value="gentle">Gentle (15–30s / site)</option>
               </select>
             </label>
-            <label class="checkbox-label" style="margin: 0;">
+            <label class="checkbox-label compact-check">
               <input type="checkbox" id="stopOnCaptchaCheck" checked /> Stop immediately on CAPTCHA
             </label>
-            <label class="checkbox-label" style="margin: 0;">
+            <label class="checkbox-label compact-check">
               <input type="checkbox" id="soundAlertsCheck" checked /> Sound alerts
             </label>
             <button type="button" id="enableAlertsBtn" class="btn btn-secondary btn-sm">Enable Desktop Alerts</button>
           </div>
-          <div class="actions-row" style="margin-top: 0.6rem; flex-wrap: wrap;">
+          <div class="actions-row actions-row-spaced">
             <button type="button" id="autoRunNextBtn" class="btn btn-primary">Auto-Run All Pending Links</button>
             <button type="button" id="copyNextBatchBtn" class="btn btn-secondary">Copy Next Batch URLs</button>
             <button type="button" id="openNextLinkBtn" class="btn btn-secondary">Open Next Unresearched Link</button>
@@ -166,16 +167,14 @@
           <div id="autoRunAlert" class="review-box" hidden>
             <strong id="autoRunAlertTitle">Action needed in the browser window</strong>
             <p id="autoRunAlertReason"></p>
-            <div id="autoRunAlertActions" class="actions-row" style="margin-top: 0.55rem;">
+            <div id="autoRunAlertActions" class="actions-row actions-row-spaced">
               <button type="button" id="alertResumeBtn" class="btn btn-primary btn-sm" hidden>I Solved It — Capture &amp; Continue</button>
               <button type="button" id="alertSkipProviderBtn" class="btn btn-secondary btn-sm" hidden>Skip Provider &amp; Continue Others</button>
               <button type="button" id="alertSkipLinkBtn" class="btn btn-secondary btn-sm" hidden>Skip This Link</button>
               <button type="button" id="alertResumeWithoutBlockedBtn" class="btn btn-primary btn-sm" hidden>Skip Blocked Provider &amp; Run Remaining</button>
             </div>
           </div>
-          <div class="progress-track" aria-label="Auto-run progress">
-            <div id="autoRunProgressBar" class="progress-fill"></div>
-          </div>
+          <progress id="autoRunProgressBar" class="progress-bar" max="100" value="0" aria-label="Auto-run progress"></progress>
           <div id="autoRunStats" class="kpi-grid"></div>
           <div class="actions-row">
             <button type="button" id="autoResumeBtn" class="btn btn-primary" hidden>Capture &amp; Continue</button>
@@ -280,18 +279,51 @@
             <div>
               <h2>Scope-Safe Comparisons &amp; CZK Rankings</h2>
               <p class="hint">
-                UNKNOWN price scopes are excluded from Cheapest &amp; Best Balance. PER_PASSENGER rows
-                are shown separately (never fabricated into family totals).
+                Isolated to the selected search and passenger composition by default. UNKNOWN price scopes
+                are excluded from Cheapest &amp; Best Balance. PER_PASSENGER rows are shown separately.
+                Rankings collapse duplicate captures of the exact same flight (raw History is preserved).
               </p>
             </div>
-            <div class="inline-controls">
+            <div class="inline-controls rank-filter-actions">
               <label>
                 CZK / hour
                 <input id="rankValuePerHour" type="number" min="0" max="10000" step="50" value="400" />
               </label>
-              <button type="button" id="refreshRankingsBtn" class="btn btn-secondary">Recalculate</button>
+              <button type="button" id="refreshRankingsBtn" class="btn btn-primary">Recalculate</button>
             </div>
           </div>
+          <div class="rank-filter-bar">
+            <label class="rank-filter-search">
+              Search Scope
+              <select id="rankSearchFilter"></select>
+            </label>
+            <label>
+              Destination
+              <select id="rankDestinationFilter">
+                <option value="">All destinations</option>
+              </select>
+            </label>
+            <label>
+              Route
+              <select id="rankRouteFilter">
+                <option value="">All routes in scope</option>
+              </select>
+            </label>
+            <label>
+              Source
+              <select id="rankSourceFilter">
+                <option value="">All sources</option>
+              </select>
+            </label>
+            <label>
+              Pax
+              <select id="rankPaxFilter">
+                <option value="">Matched to search</option>
+              </select>
+            </label>
+          </div>
+          <p id="rankVphError" class="inline-error" role="alert" hidden></p>
+          <div id="rankMetaStatus" class="rank-meta-status" hidden></div>
           <div id="rankingKpis" class="kpi-grid"></div>
         </div>
 

@@ -100,6 +100,13 @@ class TestDeepLinks(unittest.TestCase):
         import run_prg_ist_test_search
 
         args = run_prg_ist_test_search.parse_args([])
+        self.assertFalse(args.pause_on_captcha)
+        self.assertFalse(run_prg_ist_test_search.should_stop_on_captcha(args))
+        pause_args = run_prg_ist_test_search.parse_args(["--pause-on-captcha"])
+        self.assertTrue(run_prg_ist_test_search.should_stop_on_captcha(pause_args))
+        override_args = run_prg_ist_test_search.parse_args(["--pause-on-captcha", "--continue-on-captcha"])
+        self.assertFalse(run_prg_ist_test_search.should_stop_on_captcha(override_args))
+
         payload = run_prg_ist_test_search.build_search_payload(args)
         self.assertEqual(payload["origin"], "PRG")
         self.assertEqual(payload["destinations"], ["IST"])

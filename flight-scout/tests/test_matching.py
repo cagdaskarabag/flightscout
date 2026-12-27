@@ -73,6 +73,57 @@ class TestMatching(unittest.TestCase):
         self.assertEqual(chosen.previous_offer_id, "p_exact")
         self.assertEqual(chosen.match_type, MatchType.EXACT.value)
 
+    def test_fx_only_change_separated_from_ticket_price(self) -> None:
+        prev = _offer(
+            offer_id="p_eur",
+            price_original=Decimal("200.00"),
+            currency_original="EUR",
+            fx_rate_used=Decimal("24.500000"),
+            fx_rate_date="2026-12-20",
+            price_czk=Decimal("4900.00"),
+        )
+        new = _offer(
+            offer_id="n_eur",
+            price_original=Decimal("200.00"),
+            currency_original="EUR",
+            fx_rate_used=Decimal("25.000000"),
+            fx_rate_date="2026-12-25",
+            price_czk=Decimal("5000.00"),
+        )
+        res = compare_two_offers(new, prev)
+        self.assertEqual(res.match_type, MatchType.EXACT.value)
+        self.assertEqual(res.currency_original, "EUR")
+        self.assertEqual(res.original_price_delta, "0.00")
+        self.assertEqual(res.price_delta_czk, "100.00")
+        self.assertTrue(res.fx_changed)
+        self.assertIn("unchanged", res.price_change_note or "")
+
+    def test_native_and_fx_combined_change_and_czk_identity(self) -> None:
+        prev_eur = _offer(
+            offer_id="p_eur",
+            price_original=Decimal("200.00"),
+            currency_original="EUR",
+            fx_rate_used=Decimal("24.500000"),
+            price_czk=Decimal("4900.00"),
+        )
+        new_eur = _offer(
+            offer_id="n_eur",
+            price_original=Decimal("210.00"),
+            currency_original="EUR",
+            fx_rate_used=Decimal("25.000000"),
+            price_czk=Decimal("5250.00"),
+        )
+        res_eur = compare_two_offers(new_eur, prev_eur)
+        self.assertEqual(res_eur.original_price_delta, "10.00")
+        self.assertEqual(res_eur.price_delta_czk, "350.00")
+        self.assertTrue(res_eur.fx_changed)
+
+        prev_czk = _offer(offer_id="p_czk", price_original=Decimal("10000.00"), currency_original="CZK", price_czk=Decimal("10000.00"))
+        new_czk = _offer(offer_id="n_czk", price_original=Decimal("9500.00"), currency_original="CZK", price_czk=Decimal("9500.00"))
+        res_czk = compare_two_offers(new_czk, prev_czk)
+        self.assertEqual(res_czk.original_price_delta, "-500.00")
+        self.assertFalse(res_czk.fx_changed)
+
 
 if __name__ == "__main__":
     unittest.main()
