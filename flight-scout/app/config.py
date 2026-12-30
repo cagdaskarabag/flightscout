@@ -127,7 +127,7 @@ def migrate_legacy_state(
     return summary
 
 
-APP_VERSION = "0.103"
+APP_VERSION = "0.110"
 
 BIND_HOST = "127.0.0.1"
 BIND_PORT = 8000

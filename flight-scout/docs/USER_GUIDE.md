@@ -1,26 +1,27 @@
-# Flight Scout — End-User Guide (`v0.103`)
+# Flight Scout — End-User Guide (`v0.110`)
 
 Welcome to **Flight Scout**. This guide explains how to plan a trip, collect flight prices in your visible browser, compare options fairly in **CZK**, and understand warnings—in plain English, with no technical background required.
 
 Flight Scout runs privately on your own computer (`http://127.0.0.1:8000`). No paid API keys are needed, and Flight Scout never tries to sneak past "I am not a robot" checks (CAPTCHAs).
 
-> **Screenshot note:** The screenshots below are **real, verified captures** from Flight Scout `v0.103` (see [`images/README.md`](images/README.md)). States that cannot be safely triggered in automated checks (such as live CAPTCHA pauses) are explicitly marked **Not yet captured**.
+> **Screenshot note:** The screenshots below are **real, verified captures from Flight Scout `v0.103`** (see [`images/README.md`](images/README.md)). `v0.110` adds **Tab 5 (Data Explorer)**, **AI Decision Assistant**, **Shareable HTML Export**, US airline recognition, price/export formatting fixes, and compact PDF printing. States that cannot be safely triggered in automated checks (such as live CAPTCHA pauses) are explicitly marked **Not yet captured**.
 
 ---
 
-## Quick Overview: The 4 Tabs
+## Quick Overview: The 5 Tabs
 
 1. **1. Search & Link Batches** — Describe your trip, sign into flight websites once (optional), and run or open generated search links.
 2. **2. Smart Import** — Paste copied flight results or upload a saved file manually.
-3. **3. Compare & Rankings** — Compare **Cheapest**, **Fastest**, **Best Balance**, and **Per-Passenger** offers fairly in CZK.
+3. **3. Compare & Rankings** — Compare **Cheapest**, **Fastest**, **Best Balance**, and **Per-Passenger** offers fairly in CZK, generate a copy-ready **AI Decision Prompt**, or download a **Shareable HTML Report**.
 4. **4. History & Sources** — Refresh exchange rates, check how prices changed between separate runs, and review past import logs.
+5. **5. Data Explorer** — Read-only browser across all stored offers with filters, KPIs, and Parsed ↔ Sanitized Raw inspection.
 
 ---
 
 ## Top Header & Safe Shutdown
 
 At the top of every tab you see:
-- **Version Badge (`v0.103`)** identifies the version currently running.
+- **Version Badge (`v0.110`)** identifies the version currently running.
 - **Status Badge** (`Ready (Localhost Only)`, `Auto-Run: LOADING`, etc.) shows what Flight Scout is doing right now.
 - **Terminate Flight Scout (red button)** asks for confirmation before safely closing Flight Scout and any open automated browser.
 
@@ -40,7 +41,7 @@ Always use **Terminate Flight Scout → Yes, Terminate** when you finish for the
 4. **Target Stay (days) & Stay Tolerance (± days)** — Example: Target `7` with Tolerance `2` checks trips from 5 to 9 days long.
 5. **Travelers** — Enter **Adults**, **Children Ages** (comma-separated, ages 2–17), **Infants on lap** (left box), and **Infants in seat** (right box).
 6. **Value per Hour (CZK)** — How much one hour of saved travel time is worth to you (used for **Best Balance**). Higher values favor faster flights.
-7. **Deep-Link Sources** — Check the websites you want (**Google Flights**, **Skyscanner**, **KAYAK**, **Kiwi**, **Expedia**).
+7. **Deep-Link Sources** — Check the websites you want (**Google Flights**, **Skyscanner**, **KAYAK**, **Kiwi**, **Expedia**). *(In `v0.104`, **Kiwi** starts unchecked by default because recent live captures returned no offers—you can still check it manually anytime.)*
 8. Click **Generate Prioritized Search Batches**.
 
 ### Step 2: Optional Login Assistant (Recommended Before Auto-Run)
@@ -100,9 +101,9 @@ After importing, **Import Reconciliation** lists every parsed offer and any text
 By default, Tab 3 isolates comparisons to **one saved search and passenger mix** so different trips or family sizes never mix.
 
 ### The Four Tables
-1. **Cheapest (`TOTAL_ITINERARY in CZK`):** Lowest verified total trip price converted to CZK.
+1. **Cheapest (`TOTAL_ITINERARY in CZK`):** Lowest verified total trip price converted to CZK (must have a confirmed total-trip scope, valid currency, and non-`Unverified` quality; **durations are optional** for Cheapest).
 2. **Fastest (`Verified Total Duration incl. Layovers`):** Shortest round-trip flight **only** when total price scope, currency, quality, and **both outbound and return durations** are verified.
-   - *Why might Fastest show `0`?* In `v0.103`, Flight Scout refuses to put **per-person** fares or **single-leg** durations into Fastest. Seeing `0` means no complete, verified total-itinerary offer had both leg durations yet—check **Per-Passenger Offers** and **Exclusions Explained** below.
+   - *Why might Fastest show `0`?* Since `v0.103`, Flight Scout refuses to put **per-person** fares or **single-leg** durations into Fastest. Seeing `0` means no complete, verified total-itinerary offer had both leg durations yet—check **Per-Passenger Offers** and **Exclusions Explained** below.
 3. **Best Balance:** Ranks flights by `price_czk + (duration_hours × CZK/hour)`. Lower score = better balance of cost and time.
 4. **Per-Passenger Offers (Shown Separately):** Displays per-person fares clearly without guessing a total family price (since child/infant taxes differ by airline).
 
@@ -134,9 +135,18 @@ Scroll to **Exclusions Explained** to see a grouped summary explaining why any o
 
 ---
 
+## Tab 5 — Data Explorer (Read-Only)
+
+Use **Tab 5** to inspect every saved offer without changing your database:
+- Filter by search, passenger mix, provider, quality level, price scope, review flag, CZK range, or keyword.
+- Click any row to compare **Parsed Fields** side-by-side with its **Sanitized Raw Excerpt** (useful when checking unusual prices or carrier names).
+
+---
+
 ## Quick Troubleshooting
 
 - **Foreign prices show `Missing CZK conversion`:** Open **Tab 4** and click **Refresh CNB/ECB Rates**, then check **Tab 3** again.
 - **No results from Kiwi / lots of reviews from Expedia & KAYAK:** Travel sites frequently change page layouts; check **Import Reconciliation** or open the search link directly to double-check fares before booking.
 - **Google refuses sign-in inside Auto-Run:** Close Auto-Run, use **Login Assistant** on Tab 1 to sign in normally, close the login window, then re-run.
-- **Printing / Saving a comparison as PDF:** Press `Ctrl+P` on Tab 3—Flight Scout automatically switches to a clean print layout hiding menus and action buttons.
+- **Printing / Saving a comparison as PDF:** Press `Ctrl+P` on Tab 3—Flight Scout automatically switches to a compact print layout hiding menus, action buttons, and expanded raw exclusion rows (`v0.110`).
+- **Existing old offers after an upgrade:** Flight Scout never alters or deletes previously saved SQLite rows; run a fresh search to capture offers with newer parser fixes.

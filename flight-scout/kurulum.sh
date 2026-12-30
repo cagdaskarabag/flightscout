@@ -63,7 +63,7 @@ fi
 touch "$LOG_FILE"
 chmod 600 "$LOG_FILE"
 log_line "============================================================"
-log_line "Flight Scout v0.103 installer started"
+log_line "Flight Scout v0.106 installer started"
 log_line "PROJECT_ROOT=$PROJECT_ROOT"
 log_line "USER=$(id -un)"
 
@@ -174,6 +174,6 @@ fi
 
 log_line "Persistent state directory: $STATE_DIR"
 log_line "INSTALLATION RESULT: SUCCESS"
-echo "Flight Scout v0.103 installed successfully."
+echo "Flight Scout v0.106 installed successfully."
 echo "Persistent saves & logins: $DATA_DIR"
 echo "Start with: ./start.sh"

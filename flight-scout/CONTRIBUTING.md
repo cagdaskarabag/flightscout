@@ -48,4 +48,15 @@ To run the full diagnostic & live security check (requires `./start.sh` running 
 1. Capture real-world copied text/HTML samples manually (never commit personal booking references, emails, or account cookies).
 2. Add pure-function parser logic in `app/services/parsers.py` and keep `uncertain_fields` explicit whenever a field is inferred or missing.
 3. Add deterministic offline regression tests and minimal sanitized fixtures under `tests/fixtures/` and `tests/test_parsers.py`.
-4. Update `docs/providers-and-smart-import.md` if URL encoding or supported parameters changed.
+4. Update `docs/DATA_QUALITY_AND_RANKING.md` if parsing, currency, scope, or ranking behavior changed.
+
+## Release Checklist (Mandatory for Every `vXXX` Release)
+
+Before packaging any new `flight-scout-vXXX.zip` archive:
+
+1. Bump version consistently in `app/__init__.py`, `app/config.py`, `app/diagnostics.py`, `start.sh`, and `static/index.html` (`?v=0.XXX` cache-busters + header badge).
+2. Run full offline tests (`pytest` or `python3 -m unittest discover -s tests -t .`), `bash -n`, `py_compile`, and `node --check static/js/app.js`.
+3. **Update documentation in the same release (never defer):**
+   - **Always:** `docs/CHANGELOG.md`, `docs/PROJECT_STATUS.md`, `docs/TESTING_AND_VALIDATION.md`, `docs/DOCUMENTATION_STATUS.md`, `docs/HANDOVER.md`, and `README.md`.
+   - **When affected:** `docs/DATA_QUALITY_AND_RANKING.md`, `docs/FEATURE_STATUS.md`, `docs/KNOWN_ISSUES.md`, `docs/ROADMAP.md`, `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`, and `docs/DATA_MODEL.md`.
+4. Never write fabricated test counts, unverified live claims, emails, names, tokens, or local user paths into any doc or fixture.

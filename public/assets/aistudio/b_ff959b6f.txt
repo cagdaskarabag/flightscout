@@ -1,0 +1,294 @@
+FILE LEN: 5443
+marker 'Departing flights' at: 2644
+marker 'Sort by' at: 2782
+marker 'Latest departure' at: 5398
+
+=== AFTER 'Sort by' ===
+Sort by
+Recommended
+Price: low to high
+Price: high to low
+Shortest duration
+Longest duration
+Earliest departure
+Latest depar
+... [TRUNCATED]
+CapturedExcerpt:
+Skip to main content
+Shop travel
+Open app
+USD
+•
+List your property
+Support
+Trips
+Ç
+Çağdaş
+Blue tier
+Change your search
+Roundtrip
+One-way
+Multi-city
+Leaving from
+Going to
+Dates
+Thu, Feb 18 - Sun, Feb 21
+Travelers, Cabin class
+2 travelers, Economy
+Search
+Price Tracking
+Watch prices
+Get notified when prices change
+Filter by
+Stops
+Stops
+From
+
+Nonstop (6)
+
+$164
+
+1 Stop (45)
+
+$192
+
+2+ Stops (40)
+
+$444
+Airlines
+Airlines
+From
+
+Turkish Airlines (42)
+
+$164
+
+LOT-Polish Airlines (20)
+
+$213
+
+Lufthansa (19)
+
+$194
+
+Austrian Airlines (15)
+
+$446
+
+KLM (9)
+
+$192
+
+Swiss International Air Lines (7)
+
+$463
+
+Aegean (3)
+
+$310
+
+Air France (2)
+
+$472
+
+Air Baltic (1)
+
+$387
+
+Air Dolomiti (1)
+
+$626
+
+Air Arabia (1)
+
+$578
+
+SKY express (1)
+
+$276
+
+Iberia (1)
+
+$475
+
+Air Serbia (3)
+
+$208
+
+Pegasus Airlines (3)
+
+$180
+
+Brussels Airlines (3)
+
+$521
+
+AJET (1)
+
+$184
+Show less
+Preferred class
+Preferred class
+From
+
+Basic [REDACTED] (90)
+
+Fares may not include seats or bags
+
+$164
+
+Economy (59)
+
+$251
+
+Business class (59)
+
+$514
+Travel and baggage
+Seat choice included
+$251
+Carry-on bag included
+$164
+Refundable fare
+$315
+Changes included
+$251
+Total travel time
+Under 28h
+Departure time in Prague
+Morning
+(5:00am - 11:59am)
+Afternoon
+(12:00pm - 5:59pm)
+Evening
+(6:00pm - 11:59pm)
+Arrival time in Istanbul
+Early Morning
+(12:00am - 4:59am)
+Morning
+(5:00am - 11:59am)
+Afternoon
+(12:00pm - 5:59pm)
+Evening
+(6:00pm - 11:59pm)
+Arrival airports
+Arrival airports
+From
+
+IST (Istanbul) (81)
+
+$164
+
+SAW (Istanbul) (10)
+
+$180
+Layover airport
+Layover airport
+From
+
+WAW (Warsaw) (20)
+
+$213
+
+VIE (Vienna) (15)
+
+$446
+
+BEG (Belgrade) (13)
+
+$208
+
+FRA (Frankfurt) (13)
+
+$194
+
+OTP (Bucharest) (12)
+
+$444
+
+AMS (Amsterdam) (9)
+
+$192
+
+SOF (Sofia) (9)
+
+$457
+
+ZRH (Zürich) (7)
+
+$463
+
+ATH (Athens) (6)
+
+$276
+
+MUC (Munich) (6)
+
+$471
+
+BRU (Brussels) (3)
+
+$521
+
+BUD (Budapest) (3)
+
+$521
+
+CDG (Paris) (2)
+
+$472
+
+RMO (Chișinău) (2)
+
+$561
+
+BCN (Barcelona) (1)
+
+$475
+
+RIX (Riga) (1)
+
+$387
+
+SHJ (Sharjah) (1)
+
+$578
+
+SKP (Skopje) (1)
+
+$516
+
+TIA (Tirana) (1)
+
+$517
+Show less
+Select your departure to Istanbul
+Flexible dates: Price comparison for nearby dates
+Mon, Feb 15
+$173
+Tue, Feb 16
+$164
+Wed, Feb 17
+$164
+Thu, Feb 18
+$164
+Fri, Feb 19
+$191
+Sat, Feb 20
+$193
+Sun, Feb 21
+$193
+Departing flights
+How our sort order and personalized savings work
+Opens in a new tab
+Final prices and fees are confirmed before you pay.
+Sort by
+Recommended
+Price: low to high
+Price: high to low
+Shortest duration
+Longest duration
+Earliest departure
+Latest departure
+Earliest arrival
+Latest arri

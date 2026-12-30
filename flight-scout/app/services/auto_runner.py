@@ -256,6 +256,8 @@ def is_results_page_ready(source: str, visible_text: str) -> bool:
         still_scanning = bool(scan_m and int(scan_m.group(1)) < int(scan_m.group(2)))
         return has_cards and not still_scanning
     if source in ("Kiwi", "Expedia", "KAYAK"):
+        if source == "KAYAK" and re.search(r"\b(?:[0-9]{1,2})%\s*complete\b|\bcomplete\.\s*loading\b", low):
+            return False
         return len(GOOGLE_PRICE_RE.findall(visible_text)) >= 2 and bool(FLIGHT_SIGNAL_RE.search(visible_text))
     return len(GOOGLE_PRICE_RE.findall(visible_text)) >= 2
 
@@ -275,6 +277,8 @@ def has_partial_results(source: str, visible_text: str) -> bool:
     if source == "Skyscanner":
         return bool(SKY_CARD_RE.search(visible_text))
     if source in ("Kiwi", "Expedia", "KAYAK"):
+        if source == "KAYAK" and re.search(r"\b(?:[0-9]{1,2})%\s*complete\b|\bcomplete\.\s*loading\b", low):
+            return False
         return bool(GOOGLE_PRICE_RE.search(visible_text)) and bool(FLIGHT_SIGNAL_RE.search(visible_text))
     return bool(GOOGLE_PRICE_RE.search(visible_text))
 
@@ -976,7 +980,7 @@ class AutoRunner:
                             cur_url, cur_text, cur_title = await self._async_safe_read_page(page)
                             if cur_url == "__CLOSED__":
                                 skipped_status = "FAILED"
-                                skipped_reason = "Chrome tab/window closed unexpectedly — use Skip or restart Auto-Run."
+                                skipped_reason = "Chrome tab/window closed — completed links are already saved. Click 'Auto-Run All Pending Links' to resume remaining links."
                                 break
 
                             kind, reason = detect_challenge_kind(cur_text, cur_url, cur_title, task.source)
@@ -988,7 +992,7 @@ class AutoRunner:
                                     cur_url, cur_text, cur_title = await self._async_safe_read_page(page)
                                     if cur_url == "__CLOSED__":
                                         skipped_status = "FAILED"
-                                        skipped_reason = "Chrome tab/window closed unexpectedly — use Skip or restart Auto-Run."
+                                        skipped_reason = "Chrome tab/window closed — completed links are already saved. Click 'Auto-Run All Pending Links' to resume remaining links."
                                         break
                                     kind, reason = detect_challenge_kind(cur_text, cur_url, cur_title, task.source)
                                     if kind == "captcha":
@@ -1077,7 +1081,7 @@ class AutoRunner:
                                     cur_url, cur_text, cur_title = await self._async_safe_read_page(page)
                                     if cur_url == "__CLOSED__":
                                         skipped_status = "FAILED"
-                                        skipped_reason = "Chrome tab/window closed unexpectedly — use Skip or restart Auto-Run."
+                                        skipped_reason = "Chrome tab/window closed — completed links are already saved. Click 'Auto-Run All Pending Links' to resume remaining links."
                                         break
                                     kind, reason = detect_challenge_kind(cur_text, cur_url, cur_title, task.source)
                                     if kind is not None and reason:
@@ -1157,7 +1161,7 @@ class AutoRunner:
                                         cur_url, cur_text, cur_title = await self._async_safe_read_page(page)
                                         if cur_url == "__CLOSED__":
                                             skipped_status = "FAILED"
-                                            skipped_reason = "Chrome tab/window closed unexpectedly — use Skip or restart Auto-Run."
+                                            skipped_reason = "Chrome tab/window closed — completed links are already saved. Click 'Auto-Run All Pending Links' to resume remaining links."
                                             break
                                         if is_results_page_ready(task.source, cur_text) or has_partial_results(task.source, cur_text):
                                             captured_text = cur_text
@@ -1212,7 +1216,7 @@ class AutoRunner:
                                             after_url, after_text, _ = await self._async_safe_read_page(page)
                                             if after_url == "__CLOSED__":
                                                 skipped_status = "FAILED"
-                                                skipped_reason = "Chrome tab/window closed unexpectedly — use Skip or restart Auto-Run."
+                                                skipped_reason = "Chrome tab/window closed — completed links are already saved. Click 'Auto-Run All Pending Links' to resume remaining links."
                                                 break
                                             captured_text = after_text
                                             break
@@ -1558,7 +1562,7 @@ class AutoRunner:
                         cur_url, cur_text, cur_title = self._safe_read_page(page)
                         if cur_url == "__CLOSED__":
                             skipped_status = "FAILED"
-                            skipped_reason = "Chrome tab/window closed unexpectedly — use Skip or restart Auto-Run."
+                            skipped_reason = "Chrome tab/window closed — completed links are already saved. Click 'Auto-Run All Pending Links' to resume remaining links."
                             break
 
                         kind, reason = detect_challenge_kind(cur_text, cur_url, cur_title, task.source)
@@ -1722,7 +1726,7 @@ class AutoRunner:
                             after_url, after_text, _ = self._safe_read_page(page)
                             if after_url == "__CLOSED__":
                                 skipped_status = "FAILED"
-                                skipped_reason = "Chrome tab/window closed unexpectedly — use Skip or restart Auto-Run."
+                                skipped_reason = "Chrome tab/window closed — completed links are already saved. Click 'Auto-Run All Pending Links' to resume remaining links."
                                 break
                             captured_text = after_text
                             break

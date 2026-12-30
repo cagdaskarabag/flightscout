@@ -1,0 +1,10 @@
+=== Flight Scout v0.106 Tek-Tik Kontrol (2026-12-29_210840) ===
+[1/6] Yedek aliniyor -> /home/cagdas/flight-scout-yedek-2026-12-29_210840
+[2/6] ZIP bulundu: /home/cagdas/Downloads/flight-scout-v0.106.zip
+[/home/cagdas/Downloads/flight-scout-v0.106.zip]
+  End-of-central-directory signature not found.  Either this file is not
+  a zipfile, or it constitutes one disk of a multi-part archive.  In the
+  latter case the central directory and zipfile comment will be found on
+  the last disk(s) of this archive.
+unzip:  cannot find zipfile directory in one of /home/cagdas/Downloads/flight-scout-v0.106.zip or
+        /home/cagdas/Downloads/flight-scout-v0.106.zip.zip, and cannot find /home/cagdas/Downloads/flight-scout-v0.106.zip.ZIP, period.

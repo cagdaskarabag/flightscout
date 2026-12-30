@@ -1,4 +1,4 @@
-# Flight Scout — Option A+ (v0.103)
+# Flight Scout — Option A+ (v0.110)
 
 > Local-only family flight decision-support system for Linux Mint (`http://127.0.0.1:8000`) featuring visible Playwright Chromium/Chrome automation, multi-provider prioritized deep links, Smart Import reconciliation, keyless CNB/ECB currency conversion, scope-safe CZK rankings, and autonomous QA diagnostics.
 
@@ -8,13 +8,13 @@
 
 ## Key Features
 
-- **Prioritized Deep-Link Batches (5 Providers):** Builds `ANCHOR`, `SHOULDER`, and `EXTENDED` round-trip link groups across **Google Flights**, **Skyscanner**, **KAYAK**, **Kiwi**, and **Expedia**. Tracks **theoretical combinations**, **link-represented date pairs**, and **manually researched links** separately with explicit disclosure of supported/unsupported URL parameters.
+- **Prioritized Deep-Link Batches (5 Providers):** Builds `ANCHOR`, `SHOULDER`, and `EXTENDED` round-trip link groups across **Google Flights**, **Skyscanner**, **KAYAK**, **Kiwi** *(unchecked by default since `v0.104` until live DOM capture is verified; still selectable manually)*, and **Expedia**. Tracks **theoretical combinations**, **link-represented date pairs**, and **manually researched links** separately with explicit disclosure of supported/unsupported URL parameters.
 - **Browser Account & Login Assistant (`~/.local/share/flight-scout/data/browser_profile`):** Launches a plain, non-automated system Chrome/Chromium window (without Playwright WebDriver flags) with separate tabs per provider so you can sign in and clear cookie banners once before running automation.
 - **1-Window × Up-to-3-Tab Assisted Runner:** Detects system CPU & RAM (`assess_parallel_capacity`) to run up to **3 distinct providers concurrently** in separate tabs inside one persistent browser window while enforcing per-provider human pacing (`90–180s` recommended default).
-- **CAPTCHA Pause & Per-Provider Skip Controls:** Stops or pauses cleanly when a CAPTCHA/bot gate is detected (`STOPPED_CAPTCHA`), keeps the Chrome window open on screen, raises a sticky UI alert + optional desktop notification + audio beep, and lets you either solve it & continue or click **`Skip [Provider] & Continue Others`** without losing remaining providers.
-- **Smart Import, Data Quality & URL Attribution:** Parses plain text, sanitized HTML snippets, CSV, and JSON (plus manual structured fallback), classifies offers cleanly into `VERIFIED`, `PARTIALLY_VERIFIED`, and `UNVERIFIED`, tracks `DIRECT_URL` vs `SEARCH_URL` vs `NONE`, detects airport mismatches (`IST` vs `SAW`), rejects ancillary bag/seat fees and sidebars/ads, and preserves `unparseable_blocks` honestly.
-- **Keyless Central-Bank FX & Scope-Safe CZK Rankings:** Uses live Czech National Bank (`daily.txt`, primary) and European Central Bank (`eurofxref-daily.xml`, fallback) feeds cached in SQLite with `Decimal` precision and manual overrides. Strictly isolates `TOTAL_ITINERARY`, `PER_PASSENGER`, `UNKNOWN`, and `passenger_signature`, requires both outbound & return leg durations for **Fastest**, and supports cross-search **Destination** filtering with strict passenger isolation.
-- **Import-Driven Price History:** Enriches Compare & Rankings rows with capture date, origin search label, and strictly comparable historical price deltas (`price_history`) or explicit `"No comparable price history"`, while keeping `EXACT` / `APPROXIMATE` / `NON_COMPARABLE` match logs in History.
+- **CAPTCHA Pause & Per-Provider Skip Controls:** Stops or pauses cleanly when a CAPTCHA/bot gate is detected (`STOPPED_CAPTCHA`), keeps the Chrome window open on screen, raises a sticky UI alert + optional desktop notification + audio beep, and lets you either solve it & continue or click **`Skip [Provider] & Continue Others`** without losing remaining providers. If a tab is closed accidentally, completed links remain saved and **`Auto-Run All Pending Links`** resumes remaining links (`v0.105`).
+- **Smart Import, Data Quality & URL Attribution:** Parses plain text, sanitized HTML snippets, CSV, and JSON (plus manual structured fallback), classifies offers cleanly into `VERIFIED`, `PARTIALLY_VERIFIED`, and `UNVERIFIED`, tracks `DIRECT_URL` vs `SEARCH_URL` vs `NONE`, detects airport mismatches (`IST` vs `SAW`), rejects bare `$` currency guesses and `"round trip"`-only scope assumptions (`v0.104`), recognizes Skyscanner CZ `"Celková cena"` & GF `"1 adult"` headers, rejects KAYAK loading/header/paid-placement blocks, Expedia filter sidebars & count rows, and Kiwi guarantee/self-transfer badges (`v0.105`), and preserves `unparseable_blocks` honestly.
+- **Keyless Central-Bank FX & Scope-Safe CZK Rankings:** Uses live Czech National Bank (`daily.txt`, primary) and European Central Bank (`eurofxref-daily.xml`, fallback) feeds cached in SQLite with `Decimal` precision and manual overrides. Strictly isolates `TOTAL_ITINERARY`, `PER_PASSENGER`, `UNKNOWN`, and `passenger_signature`, requires valid currency & non-`UNVERIFIED` quality for **Cheapest** (durations optional), requires both outbound & return leg durations for **Fastest**, and supports cross-search **Destination** filtering with strict passenger isolation.
+- **Wave 1 Data & Decision Tools (`v0.106`):** Read-only **Tab 5 Data Explorer** (`mode=ro`, filters, KPIs, pagination, Parsed ↔ Sanitized Raw inspector), zero-API **AI Decision Assistant** (deterministic copy-ready prompt for ChatGPT/Gemini with anti-hallucination rules), and **Shareable Single-File HTML Export** (`GET /api/rankings/export`, `html.escape()`, zero scripts/CDNs).
 - **Hardened Localhost Security & Persistent XDG State:** Strict `Host` / `Origin` + per-process CSRF validation, `X-Frame-Options: DENY`, strict CSP, XSS-safe DOM rendering (`createElement` + `textContent`), `0o600` SQLite WAL database, and runtime state stored under `~/.local/share/flight-scout/` so updating the code folder never deletes saved searches, offers, FX cache, or cookies.
 
 ---
@@ -81,7 +81,7 @@ chmod +x kurulum.sh start.sh
 
 All runtime state (`flight_scout.db`, `browser_profile/`, `reports/`, `flight_scout.pid`) is stored outside the code folder at `~/.local/share/flight-scout/` (override with `FLIGHT_SCOUT_HOME=/path` or set `FLIGHT_SCOUT_PORTABLE=1` to keep everything inside the folder).
 - **Normal updates (once on `~/.local/share/flight-scout/`):** You can safely delete the old `flight-scout/` code folder, unzip the new release, and run `./kurulum.sh && ./start.sh` — all saved offers, FX cache, and logins remain intact.
-- **Upgrading from an older release that stored `data/` inside `flight-scout/`:** Extract the new ZIP over your existing folder once (`unzip -o flight-scout-option-a.zip`) and run `./kurulum.sh` — Flight Scout automatically migrates your WAL database, cookies, and reports into `~/.local/share/flight-scout/` cleanly.
+- **Upgrading from an older release that stored `data/` inside `flight-scout/`:** Extract the new ZIP over your existing folder once (`unzip -o flight-scout-v0.110.zip`) and run `./kurulum.sh` — Flight Scout automatically migrates your WAL database, cookies, and reports into `~/.local/share/flight-scout/` cleanly.
 
 ### 3. First-Time Login & Automated Test Search (`PRG -> IST`)
 
@@ -93,10 +93,10 @@ All runtime state (`flight_scout.db`, `browser_profile/`, `reports/`, `flight_sc
 ### 4. Audit Real Imported Offers (`spot_check.py`)
 
 ```bash
-.venv/bin/python spot_check.py --per-source 3 --total 10
+.venv/bin/python spot_check.py --cheapest-eligible --per-source 3 --total 10
 ```
 
-Randomly samples offers across every provider in `~/.local/share/flight-scout/data/flight_scout.db` (read-only), prints extracted prices, scopes, durations, stops, excerpts, and clickable verification links so you can spot-check accuracy against the live sites.
+Randomly samples offers across every provider in `~/.local/share/flight-scout/data/flight_scout.db` (read-only `mode=ro`), optionally scoped via `--search-id` and `--cheapest-eligible`, prints extracted prices, scopes, separate `OutDur` / `RetDur` leg durations, stops, excerpts, and clickable verification links so you can spot-check accuracy against the live sites.
 
 ### 5. Autonomous Full QA & Diagnostics Suite
 
@@ -120,13 +120,17 @@ You can also run the standalone text verification bundle:
 
 | Guide | Contents |
 | :--- | :--- |
-| [**Architecture & Data Model**](docs/architecture.md) | Module layout, SQLite WAL schema, request lifecycle, single-window tab pool, and reporting retention. |
-| [**Setup, Launchers & CLI**](docs/setup-and-cli.md) | `kurulum.sh` / `start.sh` behavior, Google Chrome vs Playwright Chromium keyring handling, and CLI flags. |
-| [**Providers & Smart Import**](docs/providers-and-smart-import.md) | 5 deep-link URL formats, honest parameter caveats, multi-format parsing, airport mismatch flags, and reconciliation. |
-| [**Visible Automation & CAPTCHA Handling**](docs/automation-and-captcha.md) | Pacing presets, consent/login workflow, `STOPPED_CAPTCHA` pause gate, Skip Provider controls, and 3-layer alerts. |
-| [**FX Conversion, Ranking & History**](docs/ranking-fx-and-history.md) | CNB/ECB parsing, `Decimal` arithmetic, `price_scope` isolation, `Best Balance` formula, and `EXACT`/`APPROXIMATE` matching. |
-| [**Localhost HTTP API Reference**](docs/api-reference.md) | All GET/POST/PATCH endpoints, CSRF & Host/Origin headers, request schemas, and response shapes. |
-| [**Security & Troubleshooting**](docs/security-and-troubleshooting.md) | Security controls, atomic reporting, log redaction, and fixes for common runtime issues. |
+| [**Project Status**](docs/PROJECT_STATUS.md) | Current `v0.110` snapshot, verified evidence summary, and non-negotiable constraints. |
+| [**Developer Handover**](docs/HANDOVER.md) | Recommended reading order, active gaps, and mandatory `vXXX` release docs checklist. |
+| [**Architecture & API**](docs/ARCHITECTURE.md) | Module layout, runtime paths, Auto-Run state machine, and REST endpoints. |
+| [**Data Model & Migrations**](docs/DATA_MODEL.md) | Exact 8-table SQLite WAL schema, indexes, ER diagram, and additive migrations. |
+| [**Data Quality, FX & Ranking**](docs/DATA_QUALITY_AND_RANKING.md) | `v0.104`–`v0.110` price regex/overlap fix, US carriers, strict `price_scope`, CNB/ECB FX, and 9-rule history guards. |
+| [**End-User Guide**](docs/USER_GUIDE.md) | Plain-language walkthrough of all 5 tabs, exports, and compact PDF printing. |
+| [**Operator Guide**](docs/OPERATOR_GUIDE.md) | Installation, upgrades, backup/restore, `spot_check.py`, diagnostics, and recovery. |
+| [**Testing & Validation**](docs/TESTING_AND_VALIDATION.md) | Offline vs Linux Mint vs live-site verification matrix (`110` tests). |
+| [**Security & Privacy**](docs/SECURITY_AND_PRIVACY.md) | Localhost security controls, strict CSP, secret redaction, and trust boundaries. |
+| [**Known Issues**](docs/KNOWN_ISSUES.md) & [**Changelog**](docs/CHANGELOG.md) | Issues (`KI-001`–`KI-015`), `v0.107`–`v0.110` fixes, and release history. |
+| [**Documentation Inventory**](docs/DOCUMENTATION_STATUS.md) | Full index of canonical docs, legacy references, and mandatory release sync rules. |
 
 ---
 
@@ -157,6 +161,7 @@ flight-scout/
 │   │   ├── airports.py          # Multilingual city/IATA resolution & primary airport ranking
 │   │   ├── auto_runner.py       # Visible Playwright 1-window × ≤3-tab runner & Login Assistant
 │   │   ├── deeplinks.py         # Prioritized ANCHOR/SHOULDER/EXTENDED batch & URL builders
+│   │   ├── export_report.py     # Copyable AI decision prompt & single-file HTML report builder
 │   │   ├── fx.py                # Keyless CNB/ECB parser, SQLite FX cache & manual override
 │   │   ├── matching.py          # Comparable itinerary snapshot matcher
 │   │   ├── parsers.py           # Source-aware text/HTML/CSV/JSON parsers + quality scoring
@@ -164,20 +169,21 @@ flight-scout/
 │   └── utils/
 │       └── security.py          # Validators, safe Decimal parser, HTML sanitizer, secret redactor
 ├── static/
-│   ├── index.html               # 4-tab responsive localhost web console
+│   ├── index.html               # 5-tab responsive localhost web console
 │   ├── css/styles.css           # Stylesheet
 │   └── js/app.js                # Vanilla JS frontend (DOM-safe createElement/textContent)
-└── tests/                       # Offline unit tests + v0.101–v0.103 acceptance tests + sample fixtures
+└── tests/                       # Offline unit tests + v0.101–v0.110 acceptance tests + sample fixtures
 ```
 
 ---
 
 ## Verification Status
 
-Verified on Python 3.11+ offline test suite (`test_airports`, `test_auto_runner`, `test_deeplinks`, `test_fx`, `test_matching`, `test_parsers`, `test_ranking`, `test_security_reporting`, `test_v101_acceptance`, `test_v102_acceptance`):
+Verified on Python 3.11+ offline test suite across all 18 modules (`test_airports`, `test_auto_runner`, `test_deeplinks`, `test_fx`, `test_matching`, `test_parsers`, `test_ranking`, `test_security_reporting`, `test_v101_acceptance`–`test_v106_acceptance`, `test_v107_live_captures`, `test_v108_real_fixes`, `test_v109_export_ui`, `test_v110_jfk_las_fixes`):
 
-- **Offline Test Suite & Autonomous QA (`run_full_diagnostics.sh`):** All unit & acceptance tests passing, covering Auto-Run pause/skip synchronization, destination + pax isolation, Fastest leg-duration enforcement, granular quality tiers, Skyscanner/KAYAK/Kiwi/Expedia parsing, source URL distinction, historical price comparisons, CLI CZK display fix, and HTML/PDF/JSON/manifest diagnostics generation.
-- **Security Controls:** Verified `403` rejections for bad `Host`, bad `Origin`, and missing `X-CSRF-Token`, plus CSP/nosniff/DENY headers, secret redaction, and `0o600` SQLite WAL database.
+- **Offline Test Suite (`v0.110`):** **110/110 tests passing** (`unittest`, `10.435s`), covering cross-line/overlap `10 CZK` fix (`\u202f`), US domestic carriers + country-name guards, AI Prompt & HTML export durations/leg times, and compact `@media print` CSS.
+- **Live Linux Mint Verification:** Last full **Diagnostics A–J** run (`PASS=15, FAIL=0, WARN=0, SKIP=0`, `106` `pytest` passed, `PRG → IST` `428` offers / Expedia `125`, AI Prompt & Shareable HTML working) was executed on `v0.109` (`2026-12-29T22:21:27Z`); re-run `./run_full_diagnostics.sh` and a fresh `JFK → LAS` check after upgrading to `v0.110`.
+- **Security Controls:** Verified `403` rejections for bad `Host`, bad `Origin`, and missing `X-CSRF-Token`, plus strict CSP (`style-src 'self'`), nosniff/DENY headers, secret redaction, and `0o600` SQLite WAL database.
 
 ---
 

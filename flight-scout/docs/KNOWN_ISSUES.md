@@ -1,8 +1,8 @@
 # Flight Scout — Known Issues & Discrepancies
 
-> **Version covered:** `0.103`
-> **Last verified:** `2026-12-27`
-> **Policy:** All defects and code/doc discrepancies discovered during this documentation audit are **recorded here honestly** — application code was intentionally **NOT** modified during the documentation task.
+> **Version covered:** `0.110`
+> **Last verified:** `2026-12-29`
+> **Policy:** Record remaining open defects honestly and distinguish offline-fixed items from live-site-verified items.
 
 ---
 
@@ -10,17 +10,21 @@
 
 | ID | Severity | Area | Status | Version Seen | Summary |
 | :--- | :---: | :--- | :--- | :---: | :--- |
-| [KI-001](#ki-001-kiwi-live-capture-returns-0-offers) | High | Provider / Parser | Open | `0.103` | Kiwi returned `0` offers (`NEEDS_REVIEW`) on `5/5` live `PRG → IST` links |
-| [KI-002](#ki-002-round-trip-wording-treated-as-total_itinerary) | High | Parser / Scope | Open | `0.103` | `_parse_price_scope()` maps `"round trip"` / `"roundtrip"` / `"zpáteční"` to `TOTAL_ITINERARY` |
-| [KI-003](#ki-003-expedia-bare-symbol-inferred-as-usd) | Medium | Parser / Currency | Open | `0.103` | `_match_price_token()` infers bare `$` as `"USD"` specifically on Expedia |
-| [KI-004](#ki-004-cheapest_eligible-missing-currency-quality-gate-parity) | Medium | Ranking | Open | `0.103` | `cheapest_eligible` omits `has_valid_currency` & `quality_level != "UNVERIFIED"` checks |
+| [KI-001](#ki-001-kiwi-live-capture-returns-0-offers) | Medium | Provider / Parser | Improved (`15–17` offers in `v0.107`–`v0.108`) | `0.103`–`0.108` | Unchecked by default; code retained for manual opt-in |
+| [KI-002](#ki-002-round-trip-wording-treated-as-total_itinerary) | High | Parser / Scope | Fixed & live-verified (`v0.104`–`v0.105`) | `0.103` | Bare `"round trip"` stays `UNKNOWN`; `v0.105` GF `"1 adult"` live-verified `60/60` on `MXP -> IST`; `v0.106` fixes `"for 1 passenger"` wording |
+| [KI-003](#ki-003-expedia-bare-symbol-inferred-as-usd) | Medium | Parser / Currency | Fixed & live-verified (`v0.104`–`v0.105`) | `0.103` | Bare `$` never guessed as `"USD"` on any provider (live `v0.104`–`v0.105` `spot_check.py` confirmed `CZK: Unavailable`) |
+| [KI-004](#ki-004-cheapest_eligible-missing-currency-quality-gate-parity) | Medium | Ranking | Fixed & live-verified (`v0.104`–`v0.105`) | `0.103` | `cheapest_eligible` enforces valid currency & `quality_level != "UNVERIFIED"` (`ATH -> FCO` & `MXP -> IST` confirmed) |
 | [KI-005](#ki-005-cli-top-cheapest-summary-omits-flight-distinguishers) | Low | CLI Reporting | Open | `0.103` | `run_prg_ist_test_search.py` omits `Out:/Ret:` times, stops, durations, flight numbers |
-| [KI-006](#ki-006-smart-import-default-date-inputs-clipped) | Low | UI / CSS | Open | `0.103` | Narrow `Default Depart / Return` date inputs clip placeholder (`mm/dd/y...`) |
-| [KI-007](#ki-007-skyscanner-frequent-live-captcha-challenges) | Medium | Provider / External | External constraint | `0.102`–`0.103` | Skyscanner blocks live automated runs frequently (expected anti-bot behavior) |
-| [KI-008](#ki-008-high-needs_review-rate-on-live-kayak-expedia) | Medium | Parser / Provider | Open | `0.103` | Live `PRG → IST`: `65/65` KAYAK link 1 and `15/16` Expedia rows flagged `needs_review` |
-| [KI-009](#ki-009-stale-references-in-readmemd-pre-existing-lowercase-docs) | Low | Documentation | Known | `0.103` | `README.md:177` omits `test_v103_acceptance`; legacy `docs/api-reference.md` & lowercase docs reflect older versions |
-| [KI-010](#ki-010-python_multipart-deprecation-warning-in-pytest) | Low | Dependencies | Open | `0.103` | 1 `PendingDeprecationWarning` from `python_multipart` during `pytest` |
-| [KI-011](#ki-011-open-ux-observations-from-v0101-static-audit) | Low | UI / UX | Partially open | `0.101`–`0.103` | Several items from `UX_OBSERVATIONS.md` remain open (inline-style UX-20 is fixed) |
+| [KI-006](#ki-006-smart-import-default-date-inputs-clipped) | Low | UI / CSS | Fixed & visually verified (`v0.105`) | `0.103`–`0.104` | `.date-pair-field` CSS fix confirmed unclipped (`mm/dd/yyyy`) in `v0.105` Check J `02_import.png` |
+| [KI-007](#ki-007-skyscanner-frequent-live-captcha-challenges) | Medium | Provider / External | External constraint | `0.102`–`0.109` | Skyscanner blocks live automated runs frequently (expected anti-bot behavior) |
+| [KI-008](#ki-008-high-needs_review-rate-on-live-kayak-expedia) | Medium | Parser / Provider | Improved (`v0.107`–`v0.109`) | `0.103`–`0.109` | Expedia yield jumped `5 → 45 → 125` on `PRG→IST`; `needs_review` still elevated on KAYAK |
+| [KI-009](#ki-009-stale-references-in-readmemd-pre-existing-lowercase-docs) | Low | Documentation | Resolved for canonical docs (`v0.110`) | `0.103` | Canonical `docs/`, `README.md`, and `CONTRIBUTING.md` synced to `v0.110` with mandatory `vXXX` release rule; legacy lowercase docs kept as historical |
+| [KI-010](#ki-010-python_multipart-deprecation-warning-in-pytest) | Low | Dependencies | Open | `0.103`–`0.109` | 1 harmless `PendingDeprecationWarning` from `python_multipart` during `pytest` |
+| [KI-011](#ki-011-open-ux-observations-from-v0101-static-audit) | Low | UI / UX | Partially open (Wave 2) | `0.101`–`0.109` | Wave 2 (`F-05` UX + `F-04` Tooltips) will address remaining items; `UX-20` & `KI-006` fixed |
+| `KI-012` | High | Parser / Price | Fixed offline (`v0.110`, live check pending) | `0.109` | Bogus `10 CZK` Google Flights prices from cross-line `\n` & overlapping suffix match (`10 CZK 6,045`); fixed with horizontal whitespace + `\u202f` + overlap discard |
+| `KI-013` | Medium | Parser / Airlines | Fixed offline (`v0.110`, live check pending) | `0.109` | `JFK → LAS` rows showed `Airline: Unknown` (missing US carriers); added US/North American & intl airlines + country-name guards |
+| `KI-014` | Low | Export Report | Fixed offline (`v0.110`, live check pending) | `0.109` | AI Prompt & Shareable HTML printed raw `BOTH_LEGS`/`OUTBOUND_ONLY` and omitted `Out`/`Ret` clock times; fixed in `export_report.py` |
+| `KI-015` | Low | UI / Print CSS | Fixed offline (`v0.110`, live check pending) | `0.109` | Rankings PDF bloated to 204 pages; `@media print` now hides expanded raw exclusions and sets `.card { break-inside: auto }` |
 
 ---
 
@@ -92,6 +96,19 @@
 ---
 
 ## Resolved Issues (Historical Confirmation)
+- **Fixed / improved in `v0.105` (offline regression-tested `86/86`; live Mint re-check pending):**
+  - `KI-008` noise filters: Rejects KAYAK loading/header/paid-placement/promo blocks (plus waits past `<100% complete` / `complete. loading` in Auto-Run), Expedia filter sidebar & standalone `Airline (count)` rows, and Kiwi guarantee/self-transfer badge rows; adds Skyscanner Czech `"Celková cena"`.
+  - `KI-002` extension: Broadened Google Flights same-page header regex to accept singular `"1 adult"` while keeping `offer_pax_total != pax_n` mismatch blocking intact.
+  - `KI-006`: Added `.date-pair-field` CSS rule (`grid-column: span 2`) for `Default Depart / Return` date inputs while preserving strict CSP (`style-src 'self'`).
+  - Chromium `__CLOSED__` UX clarity: All 7 `__CLOSED__` messages note completed links are saved and direct the user to **`Auto-Run All Pending Links`**.
+  - *Note:* Existing pre-`v0.105` noise rows already stored in SQLite are intentionally preserved (DB safety); `v0.105` stops new noise captures.
+- **Fixed & live-verified in `v0.104` (`PASS=15`, `80/80 pytest`, `ATH -> FCO` & `spot_check.py`):**
+  - `KI-002`: Bare `"round trip"` / `"roundtrip"` / `"zpáteční"` stay `UNKNOWN`; Google Flights same-page `"for N passengers"` header requires matching pax count when known and never leaks across parses.
+  - `KI-003`: Bare `$` is never guessed as `"USD"` (including on Expedia).
+  - `KI-004`: `cheapest_eligible` now enforces valid non-`UNKNOWN` currency and `quality_level != "UNVERIFIED"` while keeping durations optional.
+  - Case-insensitive `UNKNOWN` / `Unknown` / `unknown` handling aligned in `classify_offer_quality()` and `rank_offers()`.
+  - `KI-001` mitigation: Kiwi checkbox defaults unchecked in `static/index.html` while keeping provider/parser/login code intact for manual opt-in until a real Kiwi capture is available.
+  - Enhanced existing `flight-scout/spot_check.py` with `--cheapest-eligible`, optional `--search-id`, and separate outbound/return leg durations.
 - **Resolved in `v0.103`:** Misleading same-run inline historical price deltas (`-4,468 CZK`, `+2,177 CZK`, `-8,954 CZK`) eliminated by `autorun_run_id` + 9-rule guards + 6h/same-UTC-date legacy fallback.
 - **Resolved in `v0.103`:** `PER_PASSENGER` and single-leg durations entering **Fastest** blocked (`fastest_eligible=0` verified honestly when none qualify).
 - **Resolved in `v0.103`:** `FlightOffer` dataclass field ordering bug (moved `autorun_run_id: Optional[str] = None` to end of `FlightOffer`).

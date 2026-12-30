@@ -90,8 +90,8 @@ def parse_decimal_safe(value: object) -> Optional[Decimal]:
     text = str(value).strip()
     if not text:
         return None
-    # Remove spaces, non-breaking spaces, currency markers
-    cleaned = text.replace("\u00a0", "").replace(" ", "")
+    # Remove spaces, non-breaking spaces, narrow non-breaking spaces, currency markers
+    cleaned = text.replace("\u00a0", "").replace("\u202f", "").replace(" ", "")
     cleaned = re.sub(r"[^0-9,.\-]", "", cleaned)
     if not cleaned:
         return None

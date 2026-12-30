@@ -1,0 +1,3154 @@
+=== LATEST DIAG DIR: /home/cagdas/.local/share/flight-scout/reports/2026-12-29_212121/diagnostics ===
+
+--- imp_126ed47bdc_reconciliation.txt ---
+Source: Kiwi
+Format: text
+Candidates: 16, Parsed: 0
+Warnings: ['16 candidate block(s) could not be parsed automatically and were preserved for review.']
+Unparseable:
+Flights
+Cars
+Hotels
+Magazine
+Extras
+Last minute
+CZK
+Help & support
+Return
+Economy
+2
+Passengers
+0
+0
+From
+Prague PRG‎
+To
+Istanbul IST‎
+Departure
+Return
+Set up price alerts
+Receive alerts when the prices for this route change.
+Bags
+Cabin baggage
+Checked baggage
+Stops
+Any
+Direct
+Up to 1 stop
+Up to 2 stops
+Allow overnight stopovers
+Connections
+Self-transfer to different station/airport
+Allow return from a different station/airport
+Allow return to a different station/airport
+Ca
+... [TRUNCATED]
+---
+16 Feb - 19 Feb
+9,308 Kč
+---
+17 Feb - 20 Feb
+7,910 Kč
+---
+18 Feb - 21 Feb
+7,910 Kč
+---
+19 Feb - 22 Feb
+9,309 Kč
+---
+20 Feb - 23 Feb
+-
+21 Feb - 24 Feb
+-
+22 Feb - 25 Feb
+-
+23 Feb - 26 Feb
+-
+24 Feb - 27 Feb
+-
+Best
+9,309 Kč · 5h 25m
+---
+Cheapest
+7,958 Kč · 12h 35m
+---
+Fastest
+9,309 Kč · 5h 25m
+---
+Other options
+Earliest departure
+Update your search to include cabin baggage. Add cabin baggage
+AI Mode
+Outbound
+---
+14:45
+2h 45m
+19:30
+PRG
+Direct
+IST
+Inbound
+13:10
+2h 40m
+13:50
+IST
+Direct
+PRG
+2
+2
+0
+Guarantee available
++1,207 Kč
+---
+9,309 Kč
+---
+for 2 passengers
+Select
+Outbound
+09:30
+2h 50m
+14:20
+PRG
+Direct
+IST
+Inbound
+13:10
+2h 40m
+13:50
+IST
+Direct
+PRG
+2
+2
+0
+Guarantee available
++1,207 Kč
+---
+9,309 Kč
+---
+for 2 passengers
+Select
+Kiwi.com Guarantee
+The ultimate travel package designed to ensure a hassle-free trip.
+Discover more
+Outbound
+19:20
+2h 45m
+00:05
++1
+PRG
+Direct
+IST
+Inbound
+13:10
+2h 40m
+13:50
+IST
+Direct
+PRG
+2
+2
+0
+Guarantee available
++1,207 Kč
+---
+9,372 Kč
+---
+for 2 passengers
+Select
+AI Mode
+BETA
+Plan your trip by chatting with our AI trip planner
+Pricing table
+Price trends
+New ways to pay for your flights
+Enjoy safe, immediate booking with bank transfer, QR payment, or Twisto. No cards needed.
+Feedback
+CapturedExcerpt:
+Flights
+Cars
+Hotels
+Magazine
+Extras
+Last minute
+CZK
+Help & support
+Return
+Economy
+2
+Passengers
+0
+0
+From
+Prague PRG‎
+To
+Istanbul IST‎
+Departure
+Return
+Set up price alerts
+
+Receive alerts when the prices for this route change.
+
+Bags
+Cabin baggage
+Checked baggage
+Stops
+Any
+Direct
+Up to 1 stop
+Up to 2 stops
+Allow overnight stopovers
+Connections
+Self-transfer to different station/airport
+Allow return from a different station/airport
+Allow return to a different station/airport
+Carriers
+Travel hacks
+Exclude countries
+Times
+Duration
+Price
+Days
+10 Feb - 13 Feb
+-
+11 Feb - 14 Feb
+-
+12 Feb - 15 Feb
+-
+13 Feb - 16 Feb
+-
+14 Feb - 17 Feb
+-
+15 Feb - 18 Feb
+9,362 Kč
+16 Feb - 19 Feb
+9,308 Kč
+17 Feb - 20 Feb
+7,910 Kč
+18 Feb - 21 Feb
+7,910 Kč
+19 Feb - 22 Feb
+9,309 Kč
+20 Feb - 23 Feb
+-
+21 Feb - 24 Feb
+-
+22 Feb - 25 Feb
+-
+23 Feb - 26 Feb
+-
+24 Feb - 27 Feb
+-
+Best
+9,309 Kč · 5h 25m
+Cheapest
+7,958 Kč · 12h 35m
+Fastest
+9,309 Kč · 5h 25m
+Other options
+Earliest departure
+
+Update your search to include cabin baggage. Add cabin baggage
+
+AI Mode
+
+Outbound
+
+14:45
+2h 45m
+19:30
+PRG
+
+Direct
+
+IST
+
+Inbound
+
+13:10
+2h 40m
+13:50
+IST
+
+Direct
+
+PRG
+
+2
+
+2
+
+0
+
+Guarantee available
++1,207 Kč
+
+9,309 Kč
+
+for 2 passengers
+
+Select
+
+Outbound
+
+09:30
+2h 50m
+14:20
+PRG
+
+Direct
+
+IST
+
+Inbound
+
+13:10
+2h 40m
+13:50
+IST
+
+Direct
+
+PRG
+
+2
+
+2
+
+0
+
+Guarantee available
++1,207 Kč
+
+9,309 Kč
+
+for 2 passengers
+
+Select
+Kiwi.com Guarantee
+
+The ultimate travel package designed to ensure a hassle-free trip.
+
+Discover more
+
+Outbound
+
+19:20
+2h 45m
+00:05
++1
+PRG
+
+Direct
+
+IST
+
+Inbound
+
+13:10
+2h 40m
+13:50
+IST
+
+Direct
+
+PRG
+
+2
+
+2
+
+0
+
+Guarantee available
++1,207 K
+
+--- imp_212279d9b4_reconciliation.txt ---
+Source: KAYAK
+Format: text
+Candidates: 5, Parsed: 0
+Warnings: ['5 candidate block(s) could not be parsed automatically and were preserved for review.']
+Unparseable:
+Edit search form
+Go to flights filters
+Go to flights results section
+Ask AI
+Round-trip
+Prague
+Istanbul
+Fri 2/19 – Mon 2/22
+2
+Round-trip
+Prague
+Istanbul
+Fri 2/19
+Mon 2/22
+2
+USD
+75% complete.
+Book now
+We expect prices to rise $20 in the next 50 days
+Track prices
+Smart Filters
+.
+AI-powered; AI can make mistakes. Learn more
+Filter flights
+618 of 1569 flights
+Stops
+Nonstop
+$122
+1 stop
+$183
+2+ stops
+$604
+Amenities
+Bags per passenger
+Carry-on bag
+Checked bag
+Hide basic [REDACTED]
+
+... [TRUNCATED]
+---
+Fri, Feb 19 - Mon, Feb 22
+---
+Find stays
+Sareban Hotel Istanbul
+Very good 8.9
+Fatih
+$40
+/ night
+Elite World Istanbul Florya
+Very good 8.7
+Kucukcekmece
+$64
+/ night
+Pera Palace Hotel
+Wonderful 9.2
+Beyoglu
+$196
+/ night
+Renaissance Istanbul Polat Bosphorus Hotel
+Very good 8.3
+Besiktas
+$111
+/ night
+Hotel The Public
+Very good 8.7
+Beyoglu
+$65
+/ night
+Endless Suites Taksim
+Very good 8.6
+Beyoglu
+$49
+/ night
+Drive around in Istanbul
+---
+Fri, Feb 19 - Mon, Feb 22
+---
+Find cars
+Small
+Medium
+Large
+SUV
+Van
+Pickup truck
+Luxury
+Convertible
+Commercial
+*
+Prices are per person and do not include baggage fees. Some train and bus prices may not include a service fee added by the provider at checkout.
+¹Hacker Fare tickets are sold to/from a destination via different airlines and are subject to each airline's booking requirements and terms, including changes to itineraries. Any changes made to one of your tickets will not necessarily afford rights t
+... [TRUNCATED]
+CapturedExcerpt:
+Edit search form
+Go to flights filters
+Go to flights results section
+Ask AI
+Round-trip
+Prague
+Istanbul
+Fri 2/19 – Mon 2/22
+2
+Round-trip
+Prague
+Istanbul
+Fri 2/19
+Mon 2/22
+2
+USD
+75% complete.
+Book now
+We expect prices to rise $20 in the next 50 days
+Track prices
+Smart Filters
+.
+AI-powered; AI can make mistakes. Learn more
+Filter flights
+618 of 1569 flights
+Stops
+Nonstop
+$122
+1 stop
+$183
+2+ stops
+$604
+Amenities
+Bags per passenger
+Carry-on bag
+Checked bag
+Hide basic [REDACTED]
+Only show options with seat selection and carry-on bag.
+Book on KAYAK
+Show offers instantly bookable on KAYAK.
+Times
+Take-off
+Landing
+Take-off from PRG
+Fri 4:00 AM
+11:00 PM
+Take-off from IST
+Mon 12:00 AM
+Tue 12:00 AM
+Airlines
+Select all
+|
+Clear all
+Air Serbia
+$192
+KLM
+$214
+Lufthansa
+$192
+Pegasus Airlines
+$122
+Turkish Airlines
+$159
+Multiple airlines
+Show 33 more airlines
+Alliance
+oneworld
+SkyTeam
+$214
+Star Alliance
+$159
+Airports
+Depart/return same
+Prague
+PRG: Václav Havel Prague
+$122
+Istanbul
+IST: Istanbul
+$153
+SAW: Sabiha Gokcen
+$122
+Duration
+Flight leg
+2h 40m
+53h 15m
+Layover
+0h 0m
+34h 5m
+Price
+Layover airports
+Cabin
+Flight quality
+Aircraft
+Booking sites
+Best
+$122
+Cheapest
+$122
+Quickest
+$450
+Go to next result
+Go to price section
+Go to result details
+Find Great Deals on Flights
+Book everything you need for your trip, from Hotels to Flights. No hidden fees.
+10:30 am – 3:10 pm
+Pegasus Airlines
+nonstop
+2h 40m
+PRG
+-
+SAW
+12:30 pm – 1:15 pm
+Pegasus Airlines
+nonstop
+2h 45m
+SAW
+-
+PRG
+Ad
+0
+$122
+/ person
+$243 total
+Light
+Booking.com
+View deal
+Go to next result
+Go to previous result
+Go to price section
+Go to result details
+Compare
+Best
+Cheapest
+10:30 am – 3:10 pm
+Pegasus Airlines
+nonstop
+2h 40m
+PRG
+-
+SAW
+12:30 pm – 1:15 pm
+Pegasus Airlines
+nonstop
+2h 45m
+SAW
+-
+PRG
+0
+$122
+/ person
+$243 total
+Light
+Select
+Book your flight to unlock more savings Members can save up to 30% when
+
+--- imp_3f90feee0d_reconciliation.txt ---
+Source: KAYAK
+Format: text
+Candidates: 5, Parsed: 0
+Warnings: ['5 candidate block(s) could not be parsed automatically and were preserved for review.']
+Unparseable:
+Edit search form
+Go to flights filters
+Go to flights results section
+Ask AI
+Round-trip
+Prague
+Istanbul
+Thu 2/18 – Sun 2/21
+2
+Round-trip
+Prague
+Istanbul
+Thu 2/18
+Sun 2/21
+2
+USD
+25% complete.
+Loading
+Track prices
+Smart Filters
+.
+AI-powered; AI can make mistakes. Learn more
+Filter flights
+124 of 124 flights
+Stops
+Nonstop
+$121
+1 stop
+$188
+2+ stops
+Amenities
+Bags per passenger
+Carry-on bag
+Checked bag
+Hide basic [REDACTED]
+Only show options with seat selection and carry-on bag.
+
+... [TRUNCATED]
+---
+Thu, Feb 18 - Sun, Feb 21
+---
+Find stays
+Sareban Hotel Istanbul
+Very good 8.9
+Fatih
+$47
+/ night
+Elite World Istanbul Florya
+Very good 8.7
+Kucukcekmece
+$71
+/ night
+Pera Palace Hotel
+Wonderful 9.2
+Beyoglu
+$191
+/ night
+Renaissance Istanbul Polat Bosphorus Hotel
+Very good 8.3
+Besiktas
+$111
+/ night
+Akgun Istanbul Hotel, WorldHotels Crafted
+Wonderful 9
+Fatih
+$78
+/ night
+Endless Suites Taksim
+Very good 8.6
+Beyoglu
+$49
+/ night
+Drive around in Istanbul
+---
+Thu, Feb 18 - Sun, Feb 21
+---
+Find cars
+Small
+Medium
+Large
+SUV
+Van
+Pickup truck
+Luxury
+Convertible
+Commercial
+*
+Prices are per person and do not include baggage fees. Some train and bus prices may not include a service fee added by the provider at checkout.
+CO₂e is per passenger. Calculated by Atmosfair.
+Compare vs. KAYAK
+Company
+About
+Careers
+Mobile
+Blog
+How we work
+Contact
+Help/FAQ
+Press
+Affiliates
+Hotel owners
+Partners
+Advertise with us
+More
+Airline fees
+Airlines
+Low fare tips
+Badges & Certificates
+S
+... [TRUNCATED]
+CapturedExcerpt:
+Edit search form
+Go to flights filters
+Go to flights results section
+Ask AI
+Round-trip
+Prague
+Istanbul
+Thu 2/18 – Sun 2/21
+2
+Round-trip
+Prague
+Istanbul
+Thu 2/18
+Sun 2/21
+2
+USD
+25% complete.
+Loading
+Track prices
+Smart Filters
+.
+AI-powered; AI can make mistakes. Learn more
+Filter flights
+124 of 124 flights
+Stops
+Nonstop
+$121
+1 stop
+$188
+2+ stops
+Amenities
+Bags per passenger
+Carry-on bag
+Checked bag
+Hide basic [REDACTED]
+Only show options with seat selection and carry-on bag.
+Times
+Take-off
+Landing
+Take-off from PRG
+Thu 6:00 AM
+10:30 PM
+Take-off from IST
+Sun 12:30 AM
+11:30 PM
+Airlines
+Select all
+|
+Clear all
+AJet
+$121
+KLM
+$188
+Lufthansa
+$192
+Pegasus Airlines
+$122
+Turkish Airlines
+$162
+Multiple airlines
+Show 11 more airlines
+Alliance
+SkyTeam
+$188
+Star Alliance
+$162
+Airports
+Depart/return same
+Prague
+PRG: Václav Havel Prague
+$121
+Istanbul
+SAW: Sabiha Gokcen
+$121
+IST: Istanbul
+$160
+Duration
+Flight leg
+2h 40m
+45h 20m
+Layover
+0h 0m
+34h 5m
+Price
+Layover airports
+Cabin
+Flight quality
+Aircraft
+Booking sites
+Best
+$122
+Cheapest
+$121
+Quickest
+$162
+Book your flight to unlock more savings Members can save up to 30% when they add a hotel to their flight. This is a paid placement from Expedia . You're seeing it because of its relevance to your search and the advertiser's bid. View Deal
+Book your flight to unlock more savings
+Members can save up to 30% when they add a hotel to their flight.
+Expedia
+|
+Ad
+View deal
+Go to next result
+Go to price section
+Go to result details
+Compare flights once the results have fully loaded.
+Best
+10:30 am – 3:10 pm
+Pegasus Airlines
+nonstop
+2h 40m
+PRG
+-
+SAW
+12:45 pm – 1:30 pm
+Pegasus Airlines
+nonstop
+2h 45m
+SAW
+-
+PRG
+0
+$122
+/ person
+$243 total
+Economy Cabin
+Select
+Go to next result
+Go to previous result
+Go to price section
+Go to result details
+Compare flights once the results have fully loaded.
+Cheape
+
+--- imp_514798ed9d_reconciliation.txt ---
+Source: Expedia
+Format: text
+Candidates: 90, Parsed: 0
+Warnings: ['90 candidate block(s) could not be parsed automatically and were preserved for review.']
+Unparseable:
+Skip to main content
+Shop travel
+Open app
+USD
+•
+List your property
+Support
+Trips
+Ç
+Çağdaş
+Blue tier
+Change your search
+Roundtrip
+One-way
+Multi-city
+Leaving from
+Going to
+Dates
+Thu, Feb 18 - Sun, Feb 21
+Travelers, Cabin class
+2 travelers, Economy
+Search
+Price Tracking
+Watch prices
+Get notified when prices change
+Filter by
+Stops
+Stops
+From
+---
+Nonstop (6)
+---
+$164
+---
+1 Stop (45)
+---
+$192
+---
+2+ Stops (40)
+---
+$444
+Airlines
+Airlines
+From
+---
+Turkish Airlines (42)
+---
+$164
+---
+LOT-Polish Airlines (20)
+---
+$213
+---
+Lufthansa (19)
+---
+$194
+---
+Austrian Airlines (15)
+---
+$446
+---
+KLM (9)
+---
+$192
+---
+Swiss International Air Lines (7)
+---
+$463
+---
+Aegean (3)
+---
+$310
+---
+Air France (2)
+---
+$472
+---
+Air Baltic (1)
+---
+$387
+---
+Air Dolomiti (1)
+---
+$626
+---
+Air Arabia (1)
+---
+$578
+---
+SKY express (1)
+---
+$276
+---
+Iberia (1)
+---
+$475
+---
+Air Serbia (3)
+---
+$208
+---
+Pegasus Airlines (3)
+---
+$180
+---
+Brussels Airlines (3)
+---
+$521
+---
+AJET (1)
+---
+$184
+Show less
+Preferred class
+Preferred class
+From
+---
+Basic [REDACTED] (90)
+---
+Fares may not include seats or bags
+---
+$164
+---
+Economy (59)
+---
+$251
+---
+Business class (59)
+---
+$514
+Travel and baggage
+Seat choice included
+$251
+Carry-on bag included
+$164
+Refundable fare
+$315
+Changes included
+$251
+Total travel time
+Under 28h
+Departure time in Prague
+Morning
+(5:00am - 11:59am)
+Afternoon
+(12:00pm - 5:59pm)
+Evening
+(6:00pm - 11:59pm)
+Arrival time in Istanbul
+Early Morning
+(12:00am - 4:59am)
+Morning
+(5:00am - 11:59am)
+Afternoon
+(12:00pm - 5:59pm)
+Evening
+(6:00pm - 11:59pm)
+Arrival airports
+Arrival airports
+From
+---
+IST (Istanbul) (81)
+---
+$164
+---
+SAW (Istanbul) (10)
+---
+$180
+Layover airport
+Layover airport
+From
+---
+WAW (Warsaw) (20)
+---
+$213
+---
+VIE (Vienna) (15)
+---
+$446
+---
+BEG (Belgrade) (13)
+---
+$208
+---
+FRA (Frankfurt) (13)
+---
+$194
+---
+OTP (Bucharest) (12)
+---
+$444
+---
+AMS (Amsterdam) (9)
+---
+$192
+---
+SOF (Sofia) (9)
+---
+$457
+---
+ZRH (Zürich) (7)
+---
+$463
+---
+ATH (Athens) (6)
+---
+$276
+---
+MUC (Munich) (6)
+---
+$471
+---
+BRU (Brussels) (3)
+---
+$521
+---
+BUD (Budapest) (3)
+---
+$521
+---
+CDG (Paris) (2)
+---
+$472
+---
+RMO (Chișinău) (2)
+---
+$561
+---
+BCN (Barcelona) (1)
+---
+$475
+---
+RIX (Riga) (1)
+---
+$387
+---
+SHJ (Sharjah) (1)
+---
+$578
+---
+SKP (Skopje) (1)
+---
+$516
+---
+TIA (Tirana) (1)
+---
+$517
+Show less
+Select your departure to Istanbul
+Flexible dates: Price comparison for nearby dates
+Mon, Feb 15
+$173
+Tue, Feb 16
+$164
+Wed, Feb 17
+$164
+Thu, Feb 18
+$164
+Fri, Feb 19
+$191
+Sat, Feb 20
+$193
+Sun, Feb 21
+$193
+Departing flights
+How our sort order and personalized savings work
+Opens in a new tab
+Final prices and fees are confirmed before you pay.
+Sort by
+Recommended
+Price: low to high
+Price: high to low
+Shortest duration
+Longest duration
+Earliest departure
+Latest depar
+... [TRUNCATED]
+CapturedExcerpt:
+Skip to main content
+Shop travel
+Open app
+USD
+•
+List your property
+Support
+Trips
+Ç
+Çağdaş
+Blue tier
+Change your search
+Roundtrip
+One-way
+Multi-city
+Leaving from
+Going to
+Dates
+Thu, Feb 18 - Sun, Feb 21
+Travelers, Cabin class
+2 travelers, Economy
+Search
+Price Tracking
+Watch prices
+Get notified when prices change
+Filter by
+Stops
+Stops
+From
+
+Nonstop (6)
+
+$164
+
+1 Stop (45)
+
+$192
+
+2+ Stops (40)
+
+$444
+Airlines
+Airlines
+From
+
+Turkish Airlines (42)
+
+$164
+
+LOT-Polish Airlines (20)
+
+$213
+
+Lufthansa (19)
+
+$194
+
+Austrian Airlines (15)
+
+$446
+
+KLM (9)
+
+$192
+
+Swiss Int
+
+--- imp_76e591f722_reconciliation.txt ---
+Source: Expedia
+Format: text
+Candidates: 84, Parsed: 0
+Warnings: ['84 candidate block(s) could not be parsed automatically and were preserved for review.']
+Unparseable:
+Skip to main content
+Shop travel
+Open app
+USD
+•
+List your property
+Support
+Trips
+Ç
+Çağdaş
+Blue tier
+Change your search
+Roundtrip
+One-way
+Multi-city
+Leaving from
+Going to
+Dates
+Wed, Feb 17 - Sat, Feb 20
+Travelers, Cabin class
+2 travelers, Economy
+Search
+Price Tracking
+Watch prices
+Get notified when prices change
+Filter by
+Stops
+Stops
+From
+---
+Nonstop (6)
+---
+$164
+---
+1 Stop (45)
+---
+$194
+---
+2+ Stops (31)
+---
+$242
+Airlines
+Airlines
+From
+---
+Turkish Airlines (33)
+---
+$164
+---
+LOT-Polish Airlines (20)
+---
+$215
+---
+Austrian Airlines (17)
+---
+$462
+---
+Lufthansa (13)
+---
+$194
+---
+KLM (10)
+---
+$194
+---
+Aegean (3)
+---
+$365
+---
+Pegasus Airlines (3)
+---
+$182
+---
+Air France (2)
+---
+$304
+---
+Air Arabia (2)
+---
+$570
+---
+SKY express (1)
+---
+$326
+---
+Air Serbia (2)
+---
+$366
+---
+Swiss International Air Lines (2)
+---
+$465
+---
+Tarom-Romanian Air Transport (2)
+---
+$217
+---
+Brussels Airlines (2)
+---
+$492
+Show less
+Preferred class
+Preferred class
+From
+---
+Basic [REDACTED] (82)
+---
+Fares may not include seats or bags
+---
+$164
+---
+Economy (48)
+---
+$292
+---
+Business class (46)
+---
+$514
+Travel and baggage
+Seat choice included
+$292
+Carry-on bag included
+$164
+Refundable fare
+$316
+Changes included
+$258
+Total travel time
+Under 27h
+Departure time in Prague
+Morning
+(5:00am - 11:59am)
+Afternoon
+(12:00pm - 5:59pm)
+Evening
+(6:00pm - 11:59pm)
+Arrival time in Istanbul
+Early Morning
+(12:00am - 4:59am)
+Morning
+(5:00am - 11:59am)
+Afternoon
+(12:00pm - 5:59pm)
+Evening
+(6:00pm - 11:59pm)
+Arrival airports
+Arrival airports
+From
+---
+IST (Istanbul) (71)
+---
+$164
+---
+SAW (Istanbul) (11)
+---
+$182
+Layover airport
+Layover airport
+From
+---
+WAW (Warsaw) (20)
+---
+$215
+---
+VIE (Vienna) (17)
+---
+$462
+---
+AMS (Amsterdam) (10)
+---
+$194
+---
+ATH (Athens) (10)
+---
+$326
+---
+FRA (Frankfurt) (10)
+---
+$194
+---
+OTP (Bucharest) (9)
+---
+$217
+---
+SOF (Sofia) (8)
+---
+$448
+---
+BEG (Belgrade) (4)
+---
+$366
+---
+MUC (Munich) (3)
+---
+$448
+---
+BRU (Brussels) (2)
+---
+$492
+---
+BUD (Budapest) (2)
+---
+$492
+---
+CDG (Paris) (2)
+---
+$304
+---
+SHJ (Sharjah) (2)
+---
+$570
+---
+TIA (Tirana) (2)
+---
+$569
+---
+ZRH (Zürich) (2)
+---
+$465
+---
+KRK (Kraków) (1)
+---
+$242
+---
+PRN (Pristina) (1)
+---
+$518
+---
+SJJ (Sarajevo) (1)
+---
+$695
+---
+SKP (Skopje) (1)
+---
+$518
+Show less
+Select your departure to Istanbul
+Flexible dates: Price comparison for nearby dates
+Sun, Feb 14
+$195
+Mon, Feb 15
+$173
+Tue, Feb 16
+$164
+Wed, Feb 17
+$164
+Thu, Feb 18
+$189
+Fri, Feb 19
+$191
+Sat, Feb 20
+$193
+Departing flights
+How our sort order and personalized savings work
+Opens in a new tab
+Final prices and fees are confirmed before you pay.
+Sort by
+Recommended
+Price: low to high
+Price: high to low
+Shortest duration
+Longest duration
+Earliest departure
+Latest depar
+... [TRUNCATED]
+CapturedExcerpt:
+Skip to main content
+Shop travel
+Open app
+USD
+•
+List your property
+Support
+Trips
+Ç
+Çağdaş
+Blue tier
+Change your search
+Roundtrip
+One-way
+Multi-city
+Leaving from
+Going to
+Dates
+Wed, Feb 17 - Sat, Feb 20
+Travelers, Cabin class
+2 travelers, Economy
+Search
+Price Tracking
+Watch prices
+Get notified when prices change
+Filter by
+Stops
+Stops
+From
+
+Nonstop (6)
+
+$164
+
+1 Stop (45)
+
+$194
+
+2+ Stops (31)
+
+$242
+Airlines
+Airlines
+From
+
+Turkish Airlines (33)
+
+$164
+
+LOT-Polish Airlines (20)
+
+$215
+
+Austrian Airlines (17)
+
+$462
+
+Lufthansa (13)
+
+$194
+
+KLM (10)
+
+$194
+
+Aegean (3)
+
+$365
+
+Pegasus Airlines (3)
+
+$182
+
+Air France (2)
+
+$3
+
+--- imp_81c8524bd3_reconciliation.txt ---
+Source: KAYAK
+Format: text
+Candidates: 5, Parsed: 0
+Warnings: ['5 candidate block(s) could not be parsed automatically and were preserved for review.']
+Unparseable:
+Edit search form
+Go to flights filters
+Go to flights results section
+Ask AI
+Round-trip
+Prague
+Istanbul
+Tue 2/16 – Fri 2/19
+2
+Round-trip
+Prague
+Istanbul
+Tue 2/16
+Fri 2/19
+2
+USD
+75% complete.
+Save up to 25% more with Price Alerts.
+Track prices
+Smart Filters
+.
+AI-powered; AI can make mistakes. Learn more
+Filter flights
+504 of 1521 flights
+Stops
+Nonstop
+$149
+1 stop
+$200
+2+ stops
+$595
+Amenities
+Bags per passenger
+Carry-on bag
+Checked bag
+Hide basic [REDACTED]
+Only show options w
+... [TRUNCATED]
+---
+Tue, Feb 16 - Fri, Feb 19
+---
+Find stays
+Sareban Hotel Istanbul
+Very good 8.9
+Fatih
+$40
+/ night
+Elite World Istanbul Florya
+Very good 8.7
+Kucukcekmece
+$61
+/ night
+Renaissance Istanbul Polat Bosphorus Hotel
+Very good 8.3
+Besiktas
+$111
+/ night
+Taksim Gonen Hotel
+Very good 8
+Beyoglu
+$70
+/ night
+Pera Palace Hotel
+Wonderful 9.2
+Beyoglu
+$191
+/ night
+Mercure Istanbul Bakirkoy
+Very good 8
+Bakirkoy
+$57
+/ night
+Drive around in Istanbul
+---
+Tue, Feb 16 - Fri, Feb 19
+---
+Find cars
+Small
+Medium
+Large
+SUV
+Van
+Pickup truck
+Luxury
+Convertible
+Commercial
+*
+Prices are per person and do not include baggage fees. Some train and bus prices may not include a service fee added by the provider at checkout.
+¹Hacker Fare tickets are sold to/from a destination via different airlines and are subject to each airline's booking requirements and terms, including changes to itineraries. Any changes made to one of your tickets will not necessarily afford rights t
+... [TRUNCATED]
+CapturedExcerpt:
+Edit search form
+Go to flights filters
+Go to flights results section
+Ask AI
+Round-trip
+Prague
+Istanbul
+Tue 2/16 – Fri 2/19
+2
+Round-trip
+Prague
+Istanbul
+Tue 2/16
+Fri 2/19
+2
+USD
+75% complete.
+Save up to 25% more with Price Alerts.
+Track prices
+Smart Filters
+.
+AI-powered; AI can make mistakes. Learn more
+Filter flights
+504 of 1521 flights
+Stops
+Nonstop
+$149
+1 stop
+$200
+2+ stops
+$595
+Amenities
+Bags per passenger
+Carry-on bag
+Checked bag
+Hide basic [REDACTED]
+Only show options with seat selection and carry-on bag.
+Book on KAYAK
+Show offers instantly bookable on KAYAK.
+Times
+Take-off
+Landing
+Take-off from PRG
+Tue 1:00 AM
+11:30 PM
+Take-off from IST
+Fri 12:00 AM
+Sat 12:00 AM
+Airlines
+Select all
+|
+Clear all
+Air Serbia
+$230
+KLM
+$200
+LOT
+$225
+Pegasus Airlines
+$149
+Turkish Airlines
+$159
+Multiple airlines
+Show 34 more airlines
+Alliance
+oneworld
+SkyTeam
+$200
+Star Alliance
+$159
+Airports
+Depart/return same
+Prague
+PRG: Václav Havel Prague
+$149
+Istanbul
+IST: Istanbul
+$154
+SAW: Sabiha Gokcen
+$149
+Duration
+Flight leg
+2h 40m
+53h 15m
+Layover
+0h 0m
+34h 5m
+Price
+Layover airports
+Cabin
+Flight quality
+Aircraft
+Booking sites
+Best
+$159
+Cheapest
+$149
+Quickest
+$180
+Go to next result
+Go to price section
+Go to result details
+Find Great Deals on Flights
+Book everything you need for your trip, from Hotels to Flights. No hidden fees.
+10:30 am – 3:10 pm
+Pegasus Airlines
+nonstop
+2h 40m
+PRG
+-
+SAW
+8:50 am – 9:35 am
+Pegasus Airlines
+nonstop
+2h 45m
+SAW
+-
+PRG
+Ad
+0
+$149
+/ person
+$298 total
+Light
+Booking.com
+View deal
+Go to next result
+Go to previous result
+Go to price section
+Go to result details
+Compare
+Best
+9:30 am – 2:20 pm
+Turkish Airlines
+nonstop
+2h 50m
+PRG
+-
+IST
+5:25 pm – 6:00 pm
+Turkish Airlines
+nonstop
+2h 35m
+IST
+-
+PRG
+1
+0
+$159
+/ person
+$317 total
+EcoFly
+Select
+Go to next result
+Go to previous result
+Go to price section
+Go to result details
+Compare
+Cheapest
+10:3
+
+--- imp_a10533a79c_reconciliation.txt ---
+Source: Expedia
+Format: text
+Candidates: 84, Parsed: 0
+Warnings: ['84 candidate block(s) could not be parsed automatically and were preserved for review.']
+Unparseable:
+Skip to main content
+Shop travel
+Open app
+USD
+•
+List your property
+Support
+Trips
+Ç
+Çağdaş
+Blue tier
+Change your search
+Roundtrip
+One-way
+Multi-city
+Leaving from
+Going to
+Dates
+Tue, Feb 16 - Fri, Feb 19
+Travelers, Cabin class
+2 travelers, Economy
+Search
+Price Tracking
+Watch prices
+Get notified when prices change
+Filter by
+Stops
+Stops
+From
+---
+Nonstop (5)
+---
+$164
+---
+1 Stop (40)
+---
+$200
+---
+2+ Stops (32)
+---
+$240
+Airlines
+Airlines
+From
+---
+Turkish Airlines (34)
+---
+$164
+---
+Lufthansa (23)
+---
+$243
+---
+LOT-Polish Airlines (20)
+---
+$213
+---
+KLM (8)
+---
+$200
+---
+Swiss International Air Lines (7)
+---
+$481
+---
+Aegean (4)
+---
+$489
+---
+Air France (2)
+---
+$412
+---
+Air Dolomiti (2)
+---
+$362
+---
+Air Arabia (1)
+---
+$575
+---
+SKY express (1)
+---
+$239
+---
+Iberia (1)
+---
+$475
+---
+Air Serbia (1)
+---
+$266
+---
+Austrian Airlines (2)
+---
+$472
+---
+Pegasus Airlines (2)
+---
+$215
+---
+Brussels Airlines (2)
+---
+$521
+Show less
+Preferred class
+Preferred class
+From
+---
+Basic [REDACTED] (77)
+---
+Fares may not include seats or bags
+---
+$164
+---
+Economy (47)
+---
+$291
+---
+Business class (45)
+---
+$604
+Travel and baggage
+Seat choice included
+$291
+Carry-on bag included
+$164
+Refundable fare
+$315
+Changes included
+$272
+Total travel time
+Under 28h
+Departure time in Prague
+Morning
+(5:00am - 11:59am)
+Afternoon
+(12:00pm - 5:59pm)
+Evening
+(6:00pm - 11:59pm)
+Arrival time in Istanbul
+Early Morning
+(12:00am - 4:59am)
+Morning
+(5:00am - 11:59am)
+Afternoon
+(12:00pm - 5:59pm)
+Evening
+(6:00pm - 11:59pm)
+Arrival airports
+Arrival airports
+From
+---
+IST (Istanbul) (71)
+---
+$164
+---
+SAW (Istanbul) (6)
+---
+$215
+Layover airport
+Layover airport
+From
+---
+WAW (Warsaw) (20)
+---
+$213
+---
+FRA (Frankfurt) (13)
+---
+$243
+---
+BEG (Belgrade) (11)
+---
+$266
+---
+MUC (Munich) (10)
+---
+$421
+---
+OTP (Bucharest) (9)
+---
+$421
+---
+AMS (Amsterdam) (8)
+---
+$200
+---
+ZRH (Zürich) (7)
+---
+$481
+---
+SOF (Sofia) (6)
+---
+$469
+---
+ATH (Athens) (5)
+---
+$239
+---
+SKG (Thessaloniki) (3)
+---
+$481
+---
+BRU (Brussels) (2)
+---
+$521
+---
+BUD (Budapest) (2)
+---
+$521
+---
+CDG (Paris) (2)
+---
+$412
+---
+VIE (Vienna) (2)
+---
+$472
+---
+BCN (Barcelona) (1)
+---
+$475
+---
+CLJ (Cluj-Napoca) (1)
+---
+$612
+---
+KRK (Kraków) (1)
+---
+$240
+---
+SHJ (Sharjah) (1)
+---
+$575
+Show less
+Select your departure to Istanbul
+Flexible dates: Price comparison for nearby dates
+Sat, Feb 13
+$193
+Sun, Feb 14
+$195
+Mon, Feb 15
+$173
+Tue, Feb 16
+$164
+Wed, Feb 17
+$189
+Thu, Feb 18
+$189
+Fri, Feb 19
+$191
+Departing flights
+How our sort order and personalized savings work
+Opens in a new tab
+Final prices and fees are confirmed before you pay.
+Sort by
+Recommended
+Price: low to high
+Price: high to low
+Shortest duration
+Longest duration
+Earliest departure
+Latest depar
+... [TRUNCATED]
+CapturedExcerpt:
+Skip to main content
+Shop travel
+Open app
+USD
+•
+List your property
+Support
+Trips
+Ç
+Çağdaş
+Blue tier
+Change your search
+Roundtrip
+One-way
+Multi-city
+Leaving from
+Going to
+Dates
+Tue, Feb 16 - Fri, Feb 19
+Travelers, Cabin class
+2 travelers, Economy
+Search
+Price Tracking
+Watch prices
+Get notified when prices change
+Filter by
+Stops
+Stops
+From
+
+Nonstop (5)
+
+$164
+
+1 Stop (40)
+
+$200
+
+2+ Stops (32)
+
+$240
+Airlines
+Airlines
+From
+
+Turkish Airlines (34)
+
+$164
+
+Lufthansa (23)
+
+$243
+
+LOT-Polish Airlines (20)
+
+$213
+
+KLM (8)
+
+$200
+
+Swiss International Air Lines (7)
+
+$481
+
+Aegean (4)
+
+$489
+
+Air France (2)
+
+$412
+
+Air Dolomiti (2)
+
+$362
+
+Air Ar
+
+--- imp_a3f5aa7a0b_reconciliation.txt ---
+Source: Kiwi
+Format: text
+Candidates: 20, Parsed: 0
+Warnings: ['20 candidate block(s) could not be parsed automatically and were preserved for review.']
+Unparseable:
+Flights
+Cars
+Hotels
+Magazine
+Extras
+Last minute
+CZK
+Help & support
+Return
+Economy
+2
+Passengers
+0
+0
+From
+Prague PRG‎
+To
+Istanbul IST‎
+Departure
+Return
+Set up price alerts
+Receive alerts when the prices for this route change.
+Bags
+Cabin baggage
+Checked baggage
+Stops
+Any
+Direct
+Up to 1 stop
+Up to 2 stops
+Allow overnight stopovers
+Connections
+Self-transfer to different station/airport
+Allow return from a different station/airport
+Allow return to a different station/airport
+Ca
+... [TRUNCATED]
+---
+17 Feb - 20 Feb
+7,910 Kč
+---
+18 Feb - 21 Feb
+7,910 Kč
+---
+19 Feb - 22 Feb
+9,309 Kč
+---
+20 Feb - 23 Feb
+7,681 Kč
+---
+21 Feb - 24 Feb
+-
+22 Feb - 25 Feb
+-
+23 Feb - 26 Feb
+-
+24 Feb - 27 Feb
+-
+25 Feb - 28 Feb
+-
+Best
+7,910 Kč · 5h 30m
+---
+Cheapest
+7,910 Kč · 5h 30m
+---
+Fastest
+22,364 Kč · 5h 20m
+---
+Other options
+Earliest departure
+Update your search to include cabin baggage. Add cabin baggage
+AI Mode
+Outbound
+---
+09:30
+2h 50m
+14:20
+PRG
+Direct
+IST
+Inbound
+13:10
+2h 40m
+13:50
+IST
+Direct
+PRG
+2
+2
+0
+Guarantee available
++1,048 Kč
+---
+7,910 Kč
+---
+for 2 passengers
+Select
+Outbound
+19:20
+2h 45m
+00:05
++1
+PRG
+Direct
+IST
+Inbound
+08:00
+2h 35m
+08:35
+IST
+Direct
+PRG
+2
+2
+0
+Guarantee available
++2,681 Kč
+---
+22,364 Kč
+---
+for 2 passengers
+Select
+Kiwi.com Guarantee
+The ultimate travel package designed to ensure a hassle-free trip.
+Discover more
+Outbound
+19:20
+2h 45m
+00:05
++1
+PRG
+Direct
+IST
+Inbound
+13:10
+2h 40m
+13:50
+IST
+Direct
+PRG
+2
+2
+0
+Guarantee available
++1,048 Kč
+---
+8,056 Kč
+---
+for 2 passengers
+Select
+AI Mode
+BETA
+Plan your trip by chatting with our AI trip planner
+Outbound
+20:30
+6h 10m
+04:40
++1
+PRG
+1 stop · Belgrade
+IST
+Inbound
+13:10
+2h 40m
+13:50
+IST
+Direct
+PRG
+2
+2
+0
+Guarantee available
++1,174 Kč
+---
+9,351 Kč
+---
+for 2 passengers
+Select
+Outbound
+09:30
+2h 50m
+14:20
+PRG
+Direct
+IST
+Inbound
+14:55
+7h 10m
+20:05
+IST
+1 stop · Sofia
+PRG
+2
+0
+0
+Self-transfer
+Guarantee available
++1,265 Kč
+---
+9,803 Kč
+---
+for 2 passengers
+Select
+Pricing table
+Price trends
+The ultimate travel package
+The Kiwi.com Guarantee provides instant solutions to disruptions, continuous support, and automated travel services.
+Discover more
+Feedback
+CapturedExcerpt:
+Flights
+Cars
+Hotels
+Magazine
+Extras
+Last minute
+CZK
+Help & support
+Return
+Economy
+2
+Passengers
+0
+0
+From
+Prague PRG‎
+To
+Istanbul IST‎
+Departure
+Return
+Set up price alerts
+
+Receive alerts when the prices for this route change.
+
+Bags
+Cabin baggage
+Checked baggage
+Stops
+Any
+Direct
+Up to 1 stop
+Up to 2 stops
+Allow overnight stopovers
+Connections
+Self-transfer to different station/airport
+Allow return from a different station/airport
+Allow return to a different station/airport
+Carriers
+Travel hacks
+Exclude countries
+Times
+Duration
+Price
+Days
+11 Feb - 14 Feb
+-
+12 Feb - 15 Feb
+-
+13 Feb - 16 Feb
+-
+14 Feb - 17 Feb
+-
+15 Feb - 18 Feb
+-
+16 Feb - 19 Feb
+9,308 Kč
+17 Feb - 20 Feb
+7,910 Kč
+18 Feb - 21 Feb
+7,910 Kč
+19 Feb - 22 Feb
+9,309 Kč
+20 Feb - 23 Feb
+7,681 Kč
+21 Feb - 24 Feb
+-
+22 Feb - 25 Feb
+-
+23 Feb - 26 Feb
+-
+24 Feb - 27 Feb
+-
+25 Feb - 28 Feb
+-
+Best
+7,910 Kč · 5h 30m
+Cheapest
+7,910 Kč · 5h 30m
+Fastest
+22,364 Kč · 5h 20m
+Other options
+Earliest departure
+
+Update your search to include cabin baggage. Add cabin baggage
+
+AI Mode
+
+Outbound
+
+09:30
+2h 50m
+14:20
+PRG
+
+Direct
+
+IST
+
+Inbound
+
+13:10
+2h 40m
+13:50
+IST
+
+Direct
+
+PRG
+
+2
+
+2
+
+0
+
+Guarantee available
++1,048 Kč
+
+7,910 Kč
+
+for 2 passengers
+
+Select
+
+Outb
+
+--- imp_a594d80e1c_reconciliation.txt ---
+Source: Kiwi
+Format: text
+Candidates: 15, Parsed: 0
+Warnings: ['15 candidate block(s) could not be parsed automatically and were preserved for review.']
+Unparseable:
+Flights
+Cars
+Hotels
+Magazine
+Extras
+Last minute
+CZK
+Help & support
+Return
+Economy
+2
+Passengers
+0
+0
+From
+Prague PRG‎
+To
+Istanbul IST‎
+Departure
+Return
+Set up price alerts
+Receive alerts when the prices for this route change.
+Bags
+Cabin baggage
+Checked baggage
+Stops
+Any
+Direct
+Up to 1 stop
+Up to 2 stops
+Allow overnight stopovers
+Connections
+Self-transfer to different station/airport
+Allow return from a different station/airport
+Allow return to a different station/airport
+Ca
+... [TRUNCATED]
+---
+15 Feb - 18 Feb
+9,308 Kč
+---
+16 Feb - 19 Feb
+9,308 Kč
+---
+17 Feb - 20 Feb
+9,309 Kč
+---
+18 Feb - 21 Feb
+7,910 Kč
+---
+19 Feb - 22 Feb
+-
+20 Feb - 23 Feb
+-
+21 Feb - 24 Feb
+-
+22 Feb - 25 Feb
+-
+23 Feb - 26 Feb
+-
+Best
+9,308 Kč · 5h 20m
+---
+Cheapest
+9,308 Kč · 5h 20m
+---
+Fastest
+9,308 Kč · 5h 20m
+---
+Other options
+Earliest departure
+AI Mode
+Outbound
+14:45
+2h 45m
+19:30
+PRG
+Direct
+IST
+Inbound
+17:25
+2h 35m
+18:00
+IST
+Direct
+PRG
+2
+2
+0
+Guarantee available
++1,207 Kč
+---
+9,308 Kč
+---
+for 2 passengers
+Select
+Outbound
+14:45
+2h 45m
+19:30
+PRG
+Direct
+IST
+Inbound
+13:10
+2h 40m
+13:50
+IST
+Direct
+PRG
+2
+2
+0
+Guarantee available
++1,207 Kč
+---
+9,308 Kč
+---
+for 2 passengers
+Select
+New ways to pay for your flights
+Enjoy safe, immediate booking with bank transfer, QR payment, or Twisto. No cards needed.
+Outbound
+09:30
+2h 50m
+14:20
+PRG
+Direct
+IST
+Inbound
+17:25
+2h 35m
+18:00
+IST
+Direct
+PRG
+2
+2
+0
+Guarantee available
++1,207 Kč
+---
+9,308 Kč
+---
+for 2 passengers
+Select
+AI Mode
+BETA
+Plan your trip by chatting with our AI trip planner
+Pricing table
+Price trends
+The ultimate travel package
+The Kiwi.com Guarantee provides instant solutions to disruptions, continuous support, and automated travel services.
+Discover more
+Feedback
+CapturedExcerpt:
+Flights
+Cars
+Hotels
+Magazine
+Extras
+Last minute
+CZK
+Help & support
+Return
+Economy
+2
+Passengers
+0
+0
+From
+Prague PRG‎
+To
+Istanbul IST‎
+Departure
+Return
+Set up price alerts
+
+Receive alerts when the prices for this route change.
+
+Bags
+Cabin baggage
+Checked baggage
+Stops
+Any
+Direct
+Up to 1 stop
+Up to 2 stops
+Allow overnight stopovers
+Connections
+Self-transfer to different station/airport
+Allow return from a different station/airport
+Allow return to a different station/airport
+Carriers
+Travel hacks
+Exclude countries
+Times
+Duration
+Price
+Days
+9 Feb - 12 Feb
+-
+10 Feb - 13 Feb
+-
+11 Feb - 14 Feb
+-
+12 Feb - 15 Feb
+-
+13 Feb - 16 Feb
+-
+14 Feb - 17 Feb
+9,308 Kč
+15 Feb - 18 Feb
+9,308 Kč
+16 Feb - 19 Feb
+9,308 Kč
+17 Feb - 20 Feb
+9,309 Kč
+18 Feb - 21 Feb
+7,910 Kč
+19 Feb - 22 Feb
+-
+20 Feb - 23 Feb
+-
+21 Feb - 24 Feb
+-
+22 Feb - 25 Feb
+-
+23 Feb - 26 Feb
+-
+Best
+9,308 Kč · 5h 20m
+Cheapest
+9,308 Kč · 5h 20m
+Fastest
+9,308 Kč · 5h 20m
+Other options
+Earliest departure
+AI Mode
+
+Outbound
+
+14:45
+2h 45m
+19:30
+PRG
+
+Direct
+
+IST
+
+Inbound
+
+17:25
+2h 35m
+18:00
+IST
+
+Direct
+
+PRG
+
+2
+
+2
+
+0
+
+Guarantee available
++1,207 Kč
+
+9,308 Kč
+
+for 2 passengers
+
+Select
+
+Outbound
+
+14:45
+2h 45m
+19:30
+PRG
+
+Direct
+
+IST
+
+Inbound
+
+13:10
+2h 40m
+13:50
+IST
+
+Direct
+
+PRG
+
+2
+
+2
+
+0
+
+Guarantee available
++1,207 Kč
+
+9,308 Kč
+
+for 2 passengers
+
+Select
+New ways to pay for your flights
+
+Enjoy safe, immediate booking with bank transfer, QR payment, or Twisto. No cards needed.
+
+Outbound
+
+09:30
+2h 50m
+14:20
+PRG
+
+Direct
+
+IST
+
+Inbound
+
+17:25
+2h 35m
+18:00
+IST
+
+Direct
+
+PRG
+
+2
+
+2
+
+0
+
+Guarantee available
++1,207 Kč
+
+9,308 Kč
+
+for 2 passengers
+
+Select
+AI Mode
+BETA
+
+Plan you
+
+--- imp_bb3aa348d5_reconciliation.txt ---
+Source: KAYAK
+Format: text
+Candidates: 5, Parsed: 0
+Warnings: ['5 candidate block(s) could not be parsed automatically and were preserved for review.']
+Unparseable:
+Edit search form
+Go to flights filters
+Go to flights results section
+Ask AI
+Round-trip
+Prague
+Istanbul
+Wed 2/17 – Sat 2/20
+2
+Round-trip
+Prague
+Istanbul
+Wed 2/17
+Sat 2/20
+2
+USD
+25% complete.
+Loading
+Track prices
+Smart Filters
+.
+AI-powered; AI can make mistakes. Learn more
+Filter flights
+141 of 141 flights
+Stops
+Nonstop
+$131
+1 stop
+$178
+2+ stops
+Amenities
+Bags per passenger
+Carry-on bag
+Checked bag
+Hide basic [REDACTED]
+Only show options with seat selection and carry-on bag.
+
+... [TRUNCATED]
+---
+Wed, Feb 17 - Sat, Feb 20
+---
+Find stays
+Sareban Hotel Istanbul
+Very good 8.9
+Fatih
+$40
+/ night
+Elite World Istanbul Florya
+Very good 8.7
+Kucukcekmece
+$61
+/ night
+Renaissance Istanbul Polat Bosphorus Hotel
+Very good 8.3
+Besiktas
+$111
+/ night
+Endless Suites Taksim
+Very good 8.6
+Beyoglu
+$46
+/ night
+Pera Palace Hotel
+Wonderful 9.2
+Beyoglu
+$191
+/ night
+The Marmara Taksim
+Very good 8.5
+Beyoglu
+$141
+/ night
+Drive around in Istanbul
+---
+Wed, Feb 17 - Sat, Feb 20
+---
+Find cars
+Small
+Medium
+Large
+SUV
+Van
+Pickup truck
+Luxury
+Convertible
+Commercial
+*
+Prices are per person and do not include baggage fees. Some train and bus prices may not include a service fee added by the provider at checkout.
+CO₂e is per passenger. Calculated by Atmosfair.
+Compare vs. KAYAK
+Company
+About
+Careers
+Mobile
+Blog
+How we work
+Contact
+Help/FAQ
+Press
+Affiliates
+Hotel owners
+Partners
+Advertise with us
+More
+Airline fees
+Airlines
+Low fare tips
+Badges & Certificates
+S
+... [TRUNCATED]
+CapturedExcerpt:
+Edit search form
+Go to flights filters
+Go to flights results section
+Ask AI
+Round-trip
+Prague
+Istanbul
+Wed 2/17 – Sat 2/20
+2
+Round-trip
+Prague
+Istanbul
+Wed 2/17
+Sat 2/20
+2
+USD
+25% complete.
+Loading
+Track prices
+Smart Filters
+.
+AI-powered; AI can make mistakes. Learn more
+Filter flights
+141 of 141 flights
+Stops
+Nonstop
+$131
+1 stop
+$178
+2+ stops
+Amenities
+Bags per passenger
+Carry-on bag
+Checked bag
+Hide basic [REDACTED]
+Only show options with seat selection and carry-on bag.
+Times
+Take-off
+Landing
+Take-off from PRG
+Wed 6:00 AM
+10:30 PM
+Take-off from IST
+Sat 12:30 AM
+11:30 PM
+Airlines
+Select all
+|
+Clear all
+KLM
+$188
+LOT
+$230
+Lufthansa
+$192
+Pegasus Airlines
+$135
+Turkish Airlines
+$162
+Multiple airlines
+Show 15 more airlines
+Alliance
+SkyTeam
+$182
+Star Alliance
+$162
+Airports
+Depart/return same
+Prague
+PRG: Václav Havel Prague
+$131
+Istanbul
+SAW: Sabiha Gokcen
+$131
+IST: Istanbul
+$135
+Duration
+Flight leg
+2h 40m
+32h 55m
+Layover
+0h 0m
+22h 10m
+Price
+Layover airports
+Cabin
+Flight quality
+Aircraft
+Booking sites
+Best
+$131
+Cheapest
+$131
+Quickest
+$531
+Book your flight to unlock more savings Members can save up to 30% when they add a hotel to their flight. This is a paid placement from Expedia . You're seeing it because of its relevance to your search and the advertiser's bid. View Deal
+Book your flight to unlock more savings
+Members can save up to 30% when they add a hotel to their flight.
+Expedia
+|
+Ad
+View deal
+Go to next result
+Go to price section
+Go to result details
+Compare flights once the results have fully loaded.
+Best
+Cheapest
+10:30 am – 3:10 pm
+Pegasus Airlines
+nonstop
+2h 40m
+PRG
+-
+SAW
+11:10 am – 12:05 pm
+AJet
+nonstop
+2h 55m
+SAW
+-
+PRG
+0
+0
+$131
+/ person
+$261 total
+Economy Cabin
+Select
+Go to next result
+Go to previous result
+Go to price section
+Go to result details
+Compare flights once the results have fully loaded.
+2:25 pm – 7:05 pm
+Pegasu
+
+=== DB SUMMARY (READ-ONLY) ===
+fx_rates: 31
+offers by source: [('Google Flights', 30)]
+latest import_batches:
+  ('2026-12-29T20:32:12+00:00', 'KAYAK', 'REAL_CAPTURE_VERIFIED', 5, 0, 0, '["5 candidate block(s) could not be parsed automatically and were preserved for review."]')
+  ('2026-12-29T20:32:01+00:00', 'Google Flights', 'REAL_CAPTURE_VERIFIED', 9, 9, 0, '["Detected full-page Google Flights paste: skipped 5 non-offer header/footer/promo section(s)."]')
+  ('2026-12-29T20:30:34+00:00', 'Expedia', 'REAL_CAPTURE_VERIFIED', 90, 0, 0, '["90 candidate block(s) could not be parsed automatically and were preserved for review."]')
+  ('2026-12-29T20:30:12+00:00', 'Kiwi', 'REAL_CAPTURE_VERIFIED', 20, 0, 0, '["20 candidate block(s) could not be parsed automatically and were preserved for review."]')
+  ('2026-12-29T20:30:02+00:00', 'KAYAK', 'REAL_CAPTURE_VERIFIED', 5, 0, 0, '["5 candidate block(s) could not be parsed automatically and were preserved for review."]')
+  ('2026-12-29T20:29:28+00:00', 'Google Flights', 'REAL_CAPTURE_VERIFIED', 8, 8, 0, '["Detected full-page Google Flights paste: skipped 5 non-offer header/footer/promo section(s)."]')
+  ('2026-12-29T20:27:47+00:00', 'KAYAK', 'REAL_CAPTURE_VERIFIED', 5, 0, 0, '["5 candidate block(s) could not be parsed automatically and were preserved for review."]')
+  ('2026-12-29T20:27:38+00:00', 'Expedia', 'REAL_CAPTURE_VERIFIED', 84, 0, 0, '["84 candidate block(s) could not be parsed automatically and were preserved for review."]')
+  ('2026-12-29T20:27:21+00:00', 'Kiwi', 'REAL_CAPTURE_VERIFIED', 16, 0, 0, '["16 candidate block(s) could not be parsed automatically and were preserved for review."]')
+  ('2026-12-29T20:26:38+00:00', 'Google Flights', 'REAL_CAPTURE_VERIFIED', 6, 6, 0, '["Detected full-page Google Flights paste: skipped 5 non-offer header/footer/promo section(s)."]')

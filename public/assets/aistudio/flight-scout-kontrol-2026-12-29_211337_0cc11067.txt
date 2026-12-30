@@ -1,0 +1,321 @@
+=== Flight Scout v0.106 Tek-Tik Kontrol (2026-12-29_211337) ===
+[1/6] Yedek aliniyor -> /home/cagdas/flight-scout-yedek-2026-12-29_211337
+[2/6] ZIP bulundu: /home/cagdas/Downloads/flight-scout-v0.106.zip
+[3/6] kurulum.sh ve start.sh calisiyor...
+tests/test_v102_acceptance.py::TestV102Acceptance::test_p0_autonomous_diagnostics_suite_outputs_and_redaction
+  /usr/lib/python3.12/importlib/__init__.py:90: PendingDeprecationWarning: Please use `import python_multipart` instead.
+    return _bootstrap._gcd_import(name[level:], package, level)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+96 passed, 1 warning in 11.03s
+[2026-12-29T20:13:52Z] OK: Run offline pytest suite
+[2026-12-29T20:13:52Z] Persistent state directory: /home/cagdas/.local/share/flight-scout
+[2026-12-29T20:13:52Z] INSTALLATION RESULT: SUCCESS
+Flight Scout v0.106 installed successfully.
+Persistent saves & logins: /home/cagdas/.local/share/flight-scout/data
+Start with: ./start.sh
+Flight Scout v0.106 started in the background (terminal is free!).
+  URL:       http://127.0.0.1:8000
+  PID:       4357
+  Data dir:  /home/cagdas/.local/share/flight-scout/data
+  Reports:   /home/cagdas/.local/share/flight-scout/reports/2026-12-29_211352
+  Log:       /home/cagdas/.local/share/flight-scout/reports/2026-12-29_211352/server.log
+  PID file:  /home/cagdas/.local/share/flight-scout/data/flight_scout.pid
+  Stop:      Click "Terminate Flight Scout" in the UI, or run: kill 4357
+[4/6] run_full_diagnostics.sh calisiyor...
+Diagnostics complete -> /home/cagdas/.local/share/flight-scout/reports/diagnostics/2026-12-29_211353
+Totals: PASS=15 FAIL=0 WARN=0 SKIP=0
+LATEST_DIAG_DIR=/home/cagdas/.local/share/flight-scout/reports/diagnostics/2026-12-29_211353
+PDF=/home/cagdas/.local/share/flight-scout/reports/diagnostics/2026-12-29_211353/FULL_DIAGNOSTIC_REPORT.pdf
+[5/6] v0.106 endpoint kontrolu...
+OK 200 /api/explorer?limit=1 | ctype=application/json | bytes=4518 | disp=None
+   read_only=True total_matching=3273
+OK 200 /api/rankings/ai-prompt | ctype=application/json | bytes=5863 | disp=None
+   prompt_chars=5693 has_rules=True
+OK 200 /api/rankings/export | ctype=text/html; charset=utf-8 | bytes=34506 | disp=attachment; filename="flight-scout-report-2026-12-29.html"
+   has_script_tag=False nosniff=nosniff
+[6/6] DB ozeti ve spot_check...
+
+-- Son 10 Arama --
+  srch_fee5e4988e | MXP->["IST"] | 2027-02-15..2027-02-19 | offers=63
+  srch_0739003748 | ATH->["FCO"] | 2027-02-11..2027-02-15 | offers=141
+  srch_afbcf6aec9 | PRG->["IST"] | 2027-02-09..2027-02-11 | offers=241
+  srch_d49575efc6 | PRG->["IST"] | 2027-02-09..2027-02-11 | offers=24
+  srch_121606a2ba | PRG->["LAS", "SIN"] | 2027-02-10..2027-02-17 | offers=315
+  srch_481ae13f11 | PRG->["IST"] | 2027-02-09..2027-02-11 | offers=183
+  srch_031ea9d21c | SAW->["ADB"] | 2027-02-09..2027-02-22 | offers=225
+  srch_0950a0363d | PRG->["ADA"] | 2027-02-09..2027-02-22 | offers=3
+  srch_00cda36a9d | PRG->["ADA"] | 2027-02-09..2027-02-22 | offers=0
+  srch_e3a4d63197 | PRG->["ADA"] | 2027-02-09..2027-02-22 | offers=0
+LAS_SIN_IDS=srch_121606a2ba
+
+-- LAS/SIN Cheapest Eligible Spot-Check (search_id=srch_121606a2ba) --
+=== Flight Scout v0.106 — Real Offer Spot-Check ===
+Total offers in DB: 3273 | Cached FX rates: 31
+
+Provider quality overview:
+  - Expedia         total=1450 needs_review=1379 unknown_scope=1275 missing_czk=1333 missing_dur=1379
+  - KAYAK           total=789  needs_review=756  unknown_scope=708  missing_czk=716  missing_dur=573
+  - Google Flights  total=723  needs_review=405  unknown_scope=188  missing_czk=0    missing_dur=723
+  - Skyscanner      total=243  needs_review=78   unknown_scope=77   missing_czk=1    missing_dur=1
+  - Kiwi            total=68   needs_review=68   unknown_scope=68   missing_czk=4    missing_dur=68
+
+Sampled 10 offer(s) for manual verification:
+
+[1] Expedia | id=off_688d9c4e230a
+    Captured : 2026-12-27T00:51:54+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> SIN (req: PRG -> SIN)
+    Dates    : 2027-02-11 -> 2027-02-18 | Pax: A2|C1[6]|IL1|IS1
+    Price    : 6297 USD | Scope: TOTAL_ITINERARY | CZK: 144295.76 (CNB 2026-12-23 rate=22.915000)
+    Flight   : Unknown / Unknown | Stops: None/None | OutDur: 35h 00m (2100 min) | RetDur: Unknown | TotalDur: Unknown (layover=YES)
+    Baggage  : CABIN_ONLY | Quality: PARTIALLY_VERIFIED | NeedsReview: False | Uncertain: currency_original (inferred USD from '$' symbol on Expedia; confirm), outbound_airline, return_airline, route_airports (defaulted from search form; verify actual IATA codes e.g. IST vs SAW), dates (defaulted from search form; verify exact departure/return), return_duration_min (only one duration found), total_journey_duration_min, outbound_stops, return_stops
+    Open URL : https://www.expedia.com/Flights-Search?flight-type=on&mode=search&trip=roundtrip&leg1=from%3APRG%2Cto%3ASIN%2Cdeparture%3A2027-02-11TANYT&leg2=from%3ASIN%2Cto%3APRG%2Cdeparture%3A2027-02-18TANYT&passengers=adults%3A2%2Cchildren%3A1%5B6%5D%2Cinfantinlap%3AY (stored source_url, type=SEARCH_URL)
+    Excerpt  : $6,297 Travel and baggage Seat choice included $862 Carry-on bag included $776 Refundable fare $994 Changes included $821 Total travel time Under 35h Departure time in Prague Morning (5:00am - 11:59am) Afternoon (12:00pm - 5:59p
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[2] KAYAK | id=off_0e893c641397
+    Captured : 2026-12-27T01:05:31+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> SIN (req: PRG -> SIN)
+    Dates    : 2027-02-12 -> 2027-02-19 | Pax: A2|C1[6]|IL1|IS1
+    Price    : 195 USD | Scope: TOTAL_ITINERARY | CZK: 4468.42 (CNB 2026-12-23 rate=22.915000)
+    Flight   : Finnair / Qatar Airways | Stops: 0/1 | OutDur: 17h 15m (1035 min) | RetDur: 46h 45m (2805 min) | TotalDur: 64h 00m (3840 min) (layover=YES)
+    Baggage  : CABIN_ONLY | Quality: VERIFIED | NeedsReview: False | Uncertain: dates (defaulted from search form; verify exact departure/return)
+    Open URL : https://www.kayak.com/flights/PRG-SIN/2027-02-12/2027-02-19/2adults/children-6-1L-1S?sort=bestflight_a (stored source_url, type=SEARCH_URL)
+    Excerpt  : Edit search form Go to flights filters Go to flights results section Ask AI Round-trip Prague Singapore Fri 2/12 – Fri 2/19 5 Round-trip Prague Singapore Fri 2/12 Fri 2/19 5 USD 25% complete. Loading Track prices Smart Filters
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[3] Expedia | id=off_a105ff9ca46f
+    Captured : 2026-12-27T00:41:02+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> LAS (req: PRG -> LAS)
+    Dates    : 2027-02-15 -> 2027-02-22 | Pax: A2|C1[6]|IL1|IS1
+    Price    : 3796 USD | Scope: TOTAL_ITINERARY | CZK: 86985.34 (CNB 2026-12-23 rate=22.915000)
+    Flight   : Unknown / Unknown | Stops: None/None | OutDur: 37h 00m (2220 min) | RetDur: Unknown | TotalDur: Unknown (layover=YES)
+    Baggage  : CABIN_ONLY | Quality: PARTIALLY_VERIFIED | NeedsReview: False | Uncertain: currency_original (inferred USD from '$' symbol on Expedia; confirm), outbound_airline, return_airline, route_airports (defaulted from search form; verify actual IATA codes e.g. IST vs SAW), dates (defaulted from search form; verify exact departure/return), return_duration_min (only one duration found), total_journey_duration_min, outbound_stops, return_stops
+    Open URL : https://www.expedia.com/Flights-Search?flight-type=on&mode=search&trip=roundtrip&leg1=from%3APRG%2Cto%3ALAS%2Cdeparture%3A2027-02-15TANYT&leg2=from%3ALAS%2Cto%3APRG%2Cdeparture%3A2027-02-22TANYT&passengers=adults%3A2%2Cchildren%3A1%5B6%5D%2Cinfantinlap%3AY (stored source_url, type=SEARCH_URL)
+    Excerpt  : $3,796 Travel and baggage Seat choice included $1,147 Carry-on bag included $732 Refundable fare $1,225 Changes included $1,147 Total travel time Under 37h Departure time in Prague Morning (5:00am - 11:59am) Afternoon (12:00pm -
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[4] KAYAK | id=off_90b073f2295c
+    Captured : 2026-12-27T00:43:26+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> LAS (req: PRG -> LAS)
+    Dates    : 2027-02-11 -> 2027-02-18 | Pax: A2|C1[6]|IL1|IS1
+    Price    : 185 USD | Scope: TOTAL_ITINERARY | CZK: 4239.28 (CNB 2026-12-23 rate=22.915000)
+    Flight   : KLM / Air France | Stops: 0/1 | OutDur: 14h 20m (860 min) | RetDur: 40h 27m (2427 min) | TotalDur: 54h 47m (3287 min) (layover=YES)
+    Baggage  : CABIN_ONLY | Quality: VERIFIED | NeedsReview: False | Uncertain: dates (defaulted from search form; verify exact departure/return)
+    Open URL : https://www.kayak.com/flights/PRG-LAS/2027-02-11/2027-02-18/2adults/children-6-1L-1S?sort=bestflight_a (stored source_url, type=SEARCH_URL)
+    Excerpt  : Edit search form Go to flights filters Go to flights results section Ask AI Round-trip Prague Las Vegas Thu 2/11 – Thu 2/18 5 Round-trip Prague Las Vegas Thu 2/11 Thu 2/18 5 USD 25% complete. Loading Track prices Smart Filters
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[5] Expedia | id=off_262a10aca37b
+    Captured : 2026-12-27T01:07:42+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> SIN (req: PRG -> SIN)
+    Dates    : 2027-02-14 -> 2027-02-21 | Pax: A2|C1[6]|IL1|IS1
+    Price    : 6315 USD | Scope: TOTAL_ITINERARY | CZK: 144708.22 (CNB 2026-12-23 rate=22.915000)
+    Flight   : Unknown / Unknown | Stops: None/None | OutDur: 42h 00m (2520 min) | RetDur: Unknown | TotalDur: Unknown (layover=YES)
+    Baggage  : CABIN_ONLY | Quality: PARTIALLY_VERIFIED | NeedsReview: False | Uncertain: currency_original (inferred USD from '$' symbol on Expedia; confirm), outbound_airline, return_airline, route_airports (defaulted from search form; verify actual IATA codes e.g. IST vs SAW), dates (defaulted from search form; verify exact departure/return), return_duration_min (only one duration found), total_journey_duration_min, outbound_stops, return_stops
+    Open URL : https://www.expedia.com/Flights-Search?flight-type=on&mode=search&trip=roundtrip&leg1=from%3APRG%2Cto%3ASIN%2Cdeparture%3A2027-02-14TANYT&leg2=from%3ASIN%2Cto%3APRG%2Cdeparture%3A2027-02-21TANYT&passengers=adults%3A2%2Cchildren%3A1%5B6%5D%2Cinfantinlap%3AY (stored source_url, type=SEARCH_URL)
+    Excerpt  : $6,315 Travel and baggage Seat choice included $991 Carry-on bag included $738 Refundable fare $1,134 Changes included $1,035 Total travel time Under 42h Departure time in Prague Morning (5:00am - 11:59am) Afternoon (12:00pm - 5
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[6] KAYAK | id=off_bdb50d80121a
+    Captured : 2026-12-27T01:14:03+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> LAS (req: PRG -> LAS)
+    Dates    : 2027-02-13 -> 2027-02-16 | Pax: A2|C1[6]|IL1|IS1
+    Price    : 165 USD | Scope: TOTAL_ITINERARY | CZK: 3780.98 (CNB 2026-12-23 rate=22.915000)
+    Flight   : Air France / KLM | Stops: 0/1 | OutDur: 14h 20m (860 min) | RetDur: 40h 27m (2427 min) | TotalDur: 54h 47m (3287 min) (layover=YES)
+    Baggage  : CABIN_ONLY | Quality: VERIFIED | NeedsReview: False | Uncertain: dates (defaulted from search form; verify exact departure/return)
+    Open URL : https://www.kayak.com/flights/PRG-LAS/2027-02-13/2027-02-16/2adults/children-6-1L-1S?sort=bestflight_a (stored source_url, type=SEARCH_URL)
+    Excerpt  : Edit search form Go to flights filters Go to flights results section Ask AI Round-trip Prague Las Vegas Sat 2/13 – Tue 2/16 5 Round-trip Prague Las Vegas Sat 2/13 Tue 2/16 5 USD 25% complete. Loading Track prices Smart Filters
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[7] Expedia | id=off_6e77c0de4fba
+    Captured : 2026-12-27T01:21:47+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> SIN (req: PRG -> SIN)
+    Dates    : 2027-02-13 -> 2027-02-24 | Pax: A2|C1[6]|IL1|IS1
+    Price    : 6315 USD | Scope: TOTAL_ITINERARY | CZK: 144708.22 (CNB 2026-12-23 rate=22.915000)
+    Flight   : Unknown / Unknown | Stops: None/None | OutDur: 50h 00m (3000 min) | RetDur: Unknown | TotalDur: Unknown (layover=YES)
+    Baggage  : CABIN_ONLY | Quality: PARTIALLY_VERIFIED | NeedsReview: False | Uncertain: currency_original (inferred USD from '$' symbol on Expedia; confirm), outbound_airline, return_airline, route_airports (defaulted from search form; verify actual IATA codes e.g. IST vs SAW), dates (defaulted from search form; verify exact departure/return), return_duration_min (only one duration found), total_journey_duration_min, outbound_stops, return_stops
+    Open URL : https://www.expedia.com/Flights-Search?flight-type=on&mode=search&trip=roundtrip&leg1=from%3APRG%2Cto%3ASIN%2Cdeparture%3A2027-02-13TANYT&leg2=from%3ASIN%2Cto%3APRG%2Cdeparture%3A2027-02-24TANYT&passengers=adults%3A2%2Cchildren%3A1%5B6%5D%2Cinfantinlap%3AY (stored source_url, type=SEARCH_URL)
+    Excerpt  : $6,315 Travel and baggage Seat choice included $927 Carry-on bag included $806 Refundable fare $1,032 Changes included $1,032 Total travel time Under 50h Departure time in Prague Morning (5:00am - 11:59am) Afternoon (12:00pm - 5
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[8] KAYAK | id=off_8a49105c3424
+    Captured : 2026-12-27T00:39:03+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> LAS (req: PRG -> LAS)
+    Dates    : 2027-02-13 -> 2027-02-20 | Pax: A2|C1[6]|IL1|IS1
+    Price    : 205 USD | Scope: TOTAL_ITINERARY | CZK: 4697.58 (CNB 2026-12-23 rate=22.915000)
+    Flight   : Emirates / KLM | Stops: 0/1 | OutDur: 14h 20m (860 min) | RetDur: 40h 27m (2427 min) | TotalDur: 54h 47m (3287 min) (layover=YES)
+    Baggage  : CABIN_ONLY | Quality: VERIFIED | NeedsReview: False | Uncertain: dates (defaulted from search form; verify exact departure/return)
+    Open URL : https://www.kayak.com/flights/PRG-LAS/2027-02-13/2027-02-20/2adults/children-6-1L-1S?sort=bestflight_a (stored source_url, type=SEARCH_URL)
+    Excerpt  : Edit search form Go to flights filters Go to flights results section Ask AI Round-trip Prague Las Vegas Sat 2/13 – Sat 2/20 5 Round-trip Prague Las Vegas Sat 2/13 Sat 2/20 5 USD 25% complete. Loading Track prices Smart Filters
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[9] Expedia | id=off_a63224a71fdf
+    Captured : 2026-12-27T01:09:37+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> SIN (req: PRG -> SIN)
+    Dates    : 2027-02-16 -> 2027-02-23 | Pax: A2|C1[6]|IL1|IS1
+    Price    : 6315 USD | Scope: TOTAL_ITINERARY | CZK: 144708.22 (CNB 2026-12-23 rate=22.915000)
+    Flight   : Unknown / Unknown | Stops: None/None | OutDur: 35h 00m (2100 min) | RetDur: Unknown | TotalDur: Unknown (layover=YES)
+    Baggage  : CABIN_ONLY | Quality: PARTIALLY_VERIFIED | NeedsReview: False | Uncertain: currency_original (inferred USD from '$' symbol on Expedia; confirm), outbound_airline, return_airline, route_airports (defaulted from search form; verify actual IATA codes e.g. IST vs SAW), dates (defaulted from search form; verify exact departure/return), return_duration_min (only one duration found), total_journey_duration_min, outbound_stops, return_stops
+    Open URL : https://www.expedia.com/Flights-Search?flight-type=on&mode=search&trip=roundtrip&leg1=from%3APRG%2Cto%3ASIN%2Cdeparture%3A2027-02-16TANYT&leg2=from%3ASIN%2Cto%3APRG%2Cdeparture%3A2027-02-23TANYT&passengers=adults%3A2%2Cchildren%3A1%5B6%5D%2Cinfantinlap%3AY (stored source_url, type=SEARCH_URL)
+    Excerpt  : $6,315 Travel and baggage Seat choice included $788 Carry-on bag included $674 Refundable fare $892 Changes included $892 Total travel time Under 35h Departure time in Prague Morning (5:00am - 11:59am) Afternoon (12:00pm - 5:59p
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[10] KAYAK | id=off_02b6d0664bee
+    Captured : 2026-12-27T01:01:49+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> LAS (req: PRG -> LAS)
+    Dates    : 2027-02-16 -> 2027-02-23 | Pax: A2|C1[6]|IL1|IS1
+    Price    : 235 USD | Scope: TOTAL_ITINERARY | CZK: 5385.02 (CNB 2026-12-23 rate=22.915000)
+    Flight   : Air France / British Airways | Stops: 0/1 | OutDur: 14h 20m (860 min) | RetDur: 40h 27m (2427 min) | TotalDur: 54h 47m (3287 min) (layover=YES)
+    Baggage  : CABIN_ONLY | Quality: VERIFIED | NeedsReview: False | Uncertain: dates (defaulted from search form; verify exact departure/return)
+    Open URL : https://www.kayak.com/flights/PRG-LAS/2027-02-16/2027-02-23/2adults/children-6-1L-1S?sort=bestflight_a (stored source_url, type=SEARCH_URL)
+    Excerpt  : Edit search form Go to flights filters Go to flights results section Ask AI Round-trip Prague Las Vegas Tue 2/16 – Tue 2/23 5 Round-trip Prague Las Vegas Tue 2/16 Tue 2/23 5 USD 25% complete. Loading Track prices Smart Filters
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+Tip: If more than 20% of checked offers disagree with the live site, fix that provider's parser first.
+
+
+-- Genel En Ucuz (Cheapest Eligible) 10 Teklif --
+=== Flight Scout v0.106 — Real Offer Spot-Check ===
+Total offers in DB: 3273 | Cached FX rates: 31
+
+Provider quality overview:
+  - Expedia         total=1450 needs_review=1379 unknown_scope=1275 missing_czk=1333 missing_dur=1379
+  - KAYAK           total=789  needs_review=756  unknown_scope=708  missing_czk=716  missing_dur=573
+  - Google Flights  total=723  needs_review=405  unknown_scope=188  missing_czk=0    missing_dur=723
+  - Skyscanner      total=243  needs_review=78   unknown_scope=77   missing_czk=1    missing_dur=1
+  - Kiwi            total=68   needs_review=68   unknown_scope=68   missing_czk=4    missing_dur=68
+
+Sampled 10 offer(s) for manual verification:
+
+[1] Expedia | id=off_04f18aeac175
+    Captured : 2026-12-26T22:12:31+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> IST (req: PRG -> IST)
+    Dates    : 2027-02-10 -> 2027-02-12 | Pax: A2|C0[none]|IL0|IS0
+    Price    : 772 USD | Scope: TOTAL_ITINERARY | CZK: 17690.38 (CNB 2026-12-23 rate=22.915000)
+    Flight   : Unknown / Unknown | Stops: None/None | OutDur: 27h 00m (1620 min) | RetDur: Unknown | TotalDur: Unknown (layover=YES)
+    Baggage  : CABIN_ONLY | Quality: PARTIALLY_VERIFIED | NeedsReview: False | Uncertain: currency_original (inferred USD from '$' symbol on Expedia; confirm), outbound_airline, return_airline, route_airports (defaulted from search form; verify actual IATA codes e.g. IST vs SAW), dates (defaulted from search form; verify exact departure/return), return_duration_min (only one duration found), total_journey_duration_min, outbound_stops, return_stops
+    Open URL : https://www.expedia.com/Flights-Search?flight-type=on&mode=search&trip=roundtrip&leg1=from%3APRG%2Cto%3AIST%2Cdeparture%3A2027-02-10TANYT&leg2=from%3AIST%2Cto%3APRG%2Cdeparture%3A2027-02-12TANYT&passengers=adults%3A2 (stored source_url, type=SEARCH_URL)
+    Excerpt  : $772 Travel and baggage Seat choice included $290 Carry-on bag included $159 Refundable fare $314 Changes included $271 Total travel time Under 27h Departure time in Prague Morning (5:00am - 11:59am) Afternoon (12:00pm - 5:59pm)
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[2] Google Flights | id=off_fa919f86938f
+    Captured : 2026-12-28T22:26:54+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : MXP -> IST (req: MXP -> IST)
+    Dates    : 2027-02-18 -> 2027-02-20 | Pax: A1|C0[none]|IL0|IS0
+    Price    : 6058 CZK | Scope: TOTAL_ITINERARY | CZK: 6058.00 (IDENTITY 2026-12-28 rate=1)
+    Flight   : Turkish Airlines / Unknown | Stops: 0/None | OutDur: 3h 00m (180 min) | RetDur: Unknown | TotalDur: Unknown (layover=YES)
+    Baggage  : CABIN_ONLY | Quality: PARTIALLY_VERIFIED | NeedsReview: False | Uncertain: return_airline (Google Flights departing list shows outbound carrier only), return_airline, price_scope (inferred TOTAL_ITINERARY from same-page header: for 1 passengers; confirm), return_duration_min (only one duration found), total_journey_duration_min, return_stops (only one leg stops value detected)
+    Open URL : https://www.google.com/travel/flights?q=Flights+to+IST+from+MXP+on+2027-02-18+through+2027-02-20+1+adult&curr=CZK&hl=en (stored source_url, type=SEARCH_URL)
+    Excerpt  : 6:50 PM – 11:50 PM Turkish Airlines 3 hr MXP–IST Nonstop 158 kg CO2e Avg emissions CZK 6,058 round trip
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[3] KAYAK | id=off_b0c8c76ea17a
+    Captured : 2026-12-27T00:35:59+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> LAS (req: PRG -> LAS)
+    Dates    : 2027-02-10 -> 2027-02-17 | Pax: A2|C1[6]|IL1|IS1
+    Price    : 175 USD | Scope: TOTAL_ITINERARY | CZK: 4010.12 (CNB 2026-12-23 rate=22.915000)
+    Flight   : KLM / Air France | Stops: 0/1 | OutDur: 19h 13m (1153 min) | RetDur: 40h 37m (2437 min) | TotalDur: 59h 50m (3590 min) (layover=YES)
+    Baggage  : CABIN_ONLY | Quality: VERIFIED | NeedsReview: False | Uncertain: dates (defaulted from search form; verify exact departure/return)
+    Open URL : https://www.kayak.com/flights/PRG-LAS/2027-02-10/2027-02-17/2adults/children-6-1L-1S?sort=bestflight_a (stored source_url, type=SEARCH_URL)
+    Excerpt  : Edit search form Go to flights filters Go to flights results section Ask AI Round-trip Prague Las Vegas Wed 2/10 – Wed 2/17 5 Round-trip Prague Las Vegas Wed 2/10 Wed 2/17 5 USD 25% complete. Loading Track prices Smart Filters
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[4] Skyscanner | id=off_8840d4a154fb
+    Captured : 2026-12-26T22:17:41+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> IST (req: PRG -> IST)
+    Dates    : 2027-02-10 -> 2027-02-11 | Pax: A2|C0[none]|IL0|IS0
+    Price    : 20112 CZK | Scope: TOTAL_ITINERARY | CZK: 20112.00 (IDENTITY 2026-12-26 rate=1)
+    Flight   : Turkish Airlines / Turkish Airlines | Stops: 0/0 | OutDur: 2h 45m (165 min) | RetDur: 2h 35m (155 min) | TotalDur: 5h 20m (320 min) (layover=YES)
+    Baggage  : UNKNOWN | Quality: VERIFIED | NeedsReview: False | Uncertain: baggage_info
+    Open URL : https://www.skyscanner.cz/transport/flights/prg/ist/270210/270211/?adultsv2=2 (stored source_url, type=SEARCH_URL)
+    Excerpt  : Turkish Airlines  Možnost letu 7: 10 056 Kč za cestujícího. Celkem 20 112 Kč. Odchozí let společnosti Turkish Airlines. Odlet z destinace Praha v 14:45, přílet do destinace Istanbul v 19:30. Přímý let trvající 2 
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[5] Expedia | id=off_353f605f3451
+    Captured : 2026-12-26T20:14:17+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> CDG (req: PRG -> CDG)
+    Dates    : 2027-02-03 -> 2027-02-06 | Pax: A2|C0[none]|IL0|IS0
+    Price    : 307 USD | Scope: TOTAL_ITINERARY | CZK: 7034.90 (CNB 2026-12-23 rate=22.915000)
+    Flight   : Smartwings / Smartwings | Stops: 0/0 | OutDur: 1h 50m (110 min) | RetDur: 1h 55m (115 min) | TotalDur: 3h 45m (225 min) (layover=YES)
+    Baggage  : UNKNOWN | Quality: VERIFIED | NeedsReview: False | Uncertain: currency_original (inferred USD from '$' symbol on Expedia; confirm), route_airports (defaulted from search form; verify actual IATA codes e.g. IST vs SAW), dates (defaulted from search form; verify exact departure/return), baggage_info
+    Open URL : https://www.expedia.com/Flights-Search?flight-type=on&mode=search&trip=roundtrip&leg1=from%3APRG%2Cto%3ACDG%2Cdeparture%3A2027-02-03TANYT&leg2=from%3ACDG%2Cto%3APRG%2Cdeparture%3A2027-02-06TANYT&passengers=adults%3A2 (reconstructed deep link, type=NONE)
+    Excerpt  : $307 Show less Select your departure to Paris Departing flights How our sort order and personalized savings work Opens in a new tab Final prices and fees are confirmed before you pay. Sort by Recommended Price: low to high Price
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[6] Google Flights | id=off_da88a0ad93a9
+    Captured : 2026-12-26T23:34:56+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : SAW -> ADB (req: SAW -> ADB)
+    Dates    : 2027-02-22 -> 2027-02-27 | Pax: A3|C0[none]|IL0|IS0
+    Price    : 3747 CZK | Scope: TOTAL_ITINERARY | CZK: 3747.00 (IDENTITY 2026-12-26 rate=1)
+    Flight   : Pegasus / Unknown | Stops: 0/None | OutDur: 1h 05m (65 min) | RetDur: Unknown | TotalDur: Unknown (layover=YES)
+    Baggage  : UNKNOWN | Quality: PARTIALLY_VERIFIED | NeedsReview: False | Uncertain: return_airline (Google Flights departing list shows outbound carrier only), return_airline, return_duration_min (only one duration found), total_journey_duration_min, return_stops (only one leg stops value detected), baggage_info
+    Open URL : https://www.google.com/travel/flights?q=Flights+to+ADB+from+SAW+on+2027-02-22+through+2027-02-27+3+adults&curr=CZK&hl=en (stored source_url, type=SEARCH_URL)
+    Excerpt  : 6:05 AM – 7:10 AM Pegasus 1 hr 5 min SAW–ADB Nonstop 179 kg CO2e -12% emissions CZK 3,747 round trip
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[7] KAYAK | id=off_02b6d0664bee
+    Captured : 2026-12-27T01:01:49+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> LAS (req: PRG -> LAS)
+    Dates    : 2027-02-16 -> 2027-02-23 | Pax: A2|C1[6]|IL1|IS1
+    Price    : 235 USD | Scope: TOTAL_ITINERARY | CZK: 5385.02 (CNB 2026-12-23 rate=22.915000)
+    Flight   : Air France / British Airways | Stops: 0/1 | OutDur: 14h 20m (860 min) | RetDur: 40h 27m (2427 min) | TotalDur: 54h 47m (3287 min) (layover=YES)
+    Baggage  : CABIN_ONLY | Quality: VERIFIED | NeedsReview: False | Uncertain: dates (defaulted from search form; verify exact departure/return)
+    Open URL : https://www.kayak.com/flights/PRG-LAS/2027-02-16/2027-02-23/2adults/children-6-1L-1S?sort=bestflight_a (stored source_url, type=SEARCH_URL)
+    Excerpt  : Edit search form Go to flights filters Go to flights results section Ask AI Round-trip Prague Las Vegas Tue 2/16 – Tue 2/23 5 Round-trip Prague Las Vegas Tue 2/16 Tue 2/23 5 USD 25% complete. Loading Track prices Smart Filters
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[8] Skyscanner | id=off_16844af46590
+    Captured : 2026-12-26T20:12:26+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> CDG (req: PRG -> CDG)
+    Dates    : 2027-02-01 -> 2027-02-04 | Pax: A2|C0[none]|IL0|IS0
+    Price    : 8895 CZK | Scope: TOTAL_ITINERARY | CZK: 8895.00 (IDENTITY 2026-12-26 rate=1)
+    Flight   : Smart Wings / Smart Wings | Stops: 0/0 | OutDur: 1h 50m (110 min) | RetDur: 1h 45m (105 min) | TotalDur: 3h 35m (215 min) (layover=YES)
+    Baggage  : UNKNOWN | Quality: VERIFIED | NeedsReview: False | Uncertain: baggage_info
+    Open URL : https://www.skyscanner.cz/transport/flights/prg/cdg/270201/270204/?adultsv2=2 (reconstructed deep link, type=NONE)
+    Excerpt  : Smart Wings  Možnost letu 2: 4 448 Kč za cestujícího. Celkem 8 895 Kč. Odchozí let společnosti Smart Wings. Odlet z destinace Praha v 12:25, přílet do destinace Paříž Charles de Gaulle v 14:15. Přímý let trvají
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[9] Expedia | id=off_6e77c0de4fba
+    Captured : 2026-12-27T01:21:47+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : PRG -> SIN (req: PRG -> SIN)
+    Dates    : 2027-02-13 -> 2027-02-24 | Pax: A2|C1[6]|IL1|IS1
+    Price    : 6315 USD | Scope: TOTAL_ITINERARY | CZK: 144708.22 (CNB 2026-12-23 rate=22.915000)
+    Flight   : Unknown / Unknown | Stops: None/None | OutDur: 50h 00m (3000 min) | RetDur: Unknown | TotalDur: Unknown (layover=YES)
+    Baggage  : CABIN_ONLY | Quality: PARTIALLY_VERIFIED | NeedsReview: False | Uncertain: currency_original (inferred USD from '$' symbol on Expedia; confirm), outbound_airline, return_airline, route_airports (defaulted from search form; verify actual IATA codes e.g. IST vs SAW), dates (defaulted from search form; verify exact departure/return), return_duration_min (only one duration found), total_journey_duration_min, outbound_stops, return_stops
+    Open URL : https://www.expedia.com/Flights-Search?flight-type=on&mode=search&trip=roundtrip&leg1=from%3APRG%2Cto%3ASIN%2Cdeparture%3A2027-02-13TANYT&leg2=from%3ASIN%2Cto%3APRG%2Cdeparture%3A2027-02-24TANYT&passengers=adults%3A2%2Cchildren%3A1%5B6%5D%2Cinfantinlap%3AY (stored source_url, type=SEARCH_URL)
+    Excerpt  : $6,315 Travel and baggage Seat choice included $927 Carry-on bag included $806 Refundable fare $1,032 Changes included $1,032 Total travel time Under 50h Departure time in Prague Morning (5:00am - 11:59am) Afternoon (12:00pm - 5
+... [TRUNCATED]
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+[10] Google Flights | id=off_2afaa031c589
+    Captured : 2026-12-26T23:08:47+00:00 (text, REAL_CAPTURE_VERIFIED)
+    Route    : SAW -> ADB (req: SAW -> ADB)
+    Dates    : 2027-02-17 -> 2027-02-21 | Pax: A3|C0[none]|IL0|IS0
+    Price    : 3989 CZK | Scope: TOTAL_ITINERARY | CZK: 3989.00 (IDENTITY 2026-12-26 rate=1)
+    Flight   : AJet / Unknown | Stops: 0/None | OutDur: 1h 15m (75 min) | RetDur: Unknown | TotalDur: Unknown (layover=YES)
+    Baggage  : UNKNOWN | Quality: PARTIALLY_VERIFIED | NeedsReview: False | Uncertain: return_airline (Google Flights departing list shows outbound carrier only), return_airline, return_duration_min (only one duration found), total_journey_duration_min, return_stops (only one leg stops value detected), baggage_info
+    Open URL : https://www.google.com/travel/flights?q=Flights+to+ADB+from+SAW+on+2027-02-17+through+2027-02-21+3+adults&curr=CZK&hl=en (stored source_url, type=SEARCH_URL)
+    Excerpt  : 9:00 AM – 10:15 AM AJet Operated by Turkish Airlines 1 hr 15 min SAW–ADB Nonstop 162 kg CO2e -20% emissions CZK 3,989 round trip
+    Checklist: [ ] Price  [ ] Scope  [ ] Duration  [ ] Stops/Dates
+
+Tip: If more than 20% of checked offers disagree with the live site, fix that provider's parser first.
+
+
+=== BITTI! Cikti kaydedildi: /home/cagdas/flight-scout-kontrol-2026-12-29_211337.txt ===

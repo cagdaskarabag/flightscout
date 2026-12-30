@@ -1,0 +1,84 @@
+You are helping a family compare REAL round-trip flight options exported from Flight Scout v0.109.
+Generated (UTC): 2026-12-29T22:49:37+00:00
+
+STRICT ANTI-HALLUCINATION RULES:
+- Use ONLY the verified/listed data below. NEVER invent missing durations, baggage, airlines, currencies, or layover times.
+- Anything marked UNKNOWN, Unavailable, or Outbound only must stay explicitly uncertain in your advice.
+- NEVER multiply PER_PASSENGER prices to fabricate a family total.
+- Flag any AIRPORT MISMATCH (e.g. IST vs SAW) clearly before recommending a flight.
+- Note clearly that prices are captured snapshots and must be re-verified on the booking site before purchase.
+
+SEARCH & RANKING CONTEXT:
+- Scope: Destination: LAS (Across Saved Searches, Pax: A1|C0[none]|IL0|IS0)
+- Destination filter: LAS
+- Route filter: JFK -> LAS
+- Source filter: All sources
+- Passenger signature: A1|C0[none]|IL0|IS0
+- Best Balance formula: price_czk + (total_journey_duration_min / 60) * 700.0 CZK/hour
+- Counts: unique=399, duplicates_collapsed=0, cheapest_eligible=357, fastest_eligible=292, best_balance_eligible=292, per_passenger_only=24, needs_review=18
+
+USER PREFERENCES:
+(None specified — balance total cost, travel duration, stops, and verification quality.)
+
+FX SNAPSHOT USED:
+- CHF: 26.553000 CZK (CNB, date=2026-12-29)
+- EUR: 24.545000 CZK (CNB, date=2026-12-29)
+- GBP: 29.416000 CZK (CNB, date=2026-12-29)
+- PLN: 5.536000 CZK (CNB, date=2026-12-29)
+- TRY: 0.445430 CZK (CNB, date=2026-12-29)
+- USD: 23.019000 CZK (CNB, date=2026-12-29)
+
+CHEAPEST (TOTAL_ITINERARY in CZK) (showing 10 of 357):
+1. JFK → LAS | 2027-02-13 -> 2027-02-16 | Unknown | Stops: Direct (Out) | Orig: 10 CZK | CZK: 10.00 CZK (IDENTITY 2026-12-29) | Dur: OUTBOUND_ONLY | Baggage: CABIN_ONLY | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: Google Flights (2026-12-29)
+2. JFK → LAS | 2027-02-13 -> 2027-02-14 | Unknown | Stops: Direct (Out) | Orig: 10 CZK | CZK: 10.00 CZK (IDENTITY 2026-12-29) | Dur: OUTBOUND_ONLY | Baggage: CABIN_ONLY | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: Google Flights (2026-12-29)
+3. JFK → LAS | 2027-02-13 -> 2027-02-14 | Unknown | Stops: Direct (Out) | Orig: 10 CZK | CZK: 10.00 CZK (IDENTITY 2026-12-29) | Dur: OUTBOUND_ONLY | Baggage: CABIN_ONLY | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: Google Flights (2026-12-29)
+4. JFK → LAS | 2027-02-13 -> 2027-02-14 | Unknown | Stops: Direct (Out) | Orig: 10 CZK | CZK: 10.00 CZK (IDENTITY 2026-12-29) | Dur: OUTBOUND_ONLY | Baggage: CABIN_ONLY | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: Google Flights (2026-12-29)
+5. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct (Out) | Orig: 10 CZK | CZK: 10.00 CZK (IDENTITY 2026-12-29) | Dur: OUTBOUND_ONLY | Baggage: CABIN_ONLY | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: Google Flights (2026-12-29)
+6. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct (Out) | Orig: 10 CZK | CZK: 10.00 CZK (IDENTITY 2026-12-29) | Dur: OUTBOUND_ONLY | Baggage: CABIN_ONLY | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: Google Flights (2026-12-29)
+7. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct (Out) | Orig: 10 CZK | CZK: 10.00 CZK (IDENTITY 2026-12-29) | Dur: OUTBOUND_ONLY | Baggage: CABIN_ONLY | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: Google Flights (2026-12-29)
+8. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct (Out) | Orig: 10 CZK | CZK: 10.00 CZK (IDENTITY 2026-12-29) | Dur: OUTBOUND_ONLY | Baggage: CABIN_ONLY | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: Google Flights (2026-12-29)
+9. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct (Out) | Orig: 10 CZK | CZK: 10.00 CZK (IDENTITY 2026-12-29) | Dur: OUTBOUND_ONLY | Baggage: CABIN_ONLY | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: Google Flights (2026-12-29)
+10. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct (Out) | Orig: 10 CZK | CZK: 10.00 CZK (IDENTITY 2026-12-29) | Dur: OUTBOUND_ONLY | Baggage: CABIN_ONLY | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: Google Flights (2026-12-29)
+
+FASTEST (Verified Total Duration incl. Layovers) (showing 10 of 292):
+1. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct / Direct | Orig: 499 USD | CZK: 11486.48 CZK (CNB 2026-12-29) | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+2. JFK → LAS | 2027-02-14 -> 2027-02-16 | Unknown | Stops: Direct / Direct | Orig: 350 USD | CZK: 8056.65 CZK (CNB 2026-12-29) | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+3. JFK → LAS | 2027-02-12 -> 2027-02-14 | Unknown | Stops: Direct / Direct | Orig: 403 USD | CZK: 9276.66 CZK (CNB 2026-12-29) | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+4. JFK → LAS | 2027-02-13 -> 2027-02-16 | Unknown | Stops: Direct / Direct | Orig: 457 USD | CZK: 10519.68 CZK (CNB 2026-12-29) | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+5. JFK → LAS | 2027-02-13 -> 2027-02-16 | Unknown | Stops: Direct / Direct | Orig: 392 USD | CZK: 9023.45 CZK (CNB 2026-12-29) | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+6. JFK → LAS | 2027-02-13 -> 2027-02-14 | Unknown | Stops: Direct / Direct | Orig: 499 USD | CZK: 11486.48 CZK (CNB 2026-12-29) | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+7. JFK → LAS | 2027-02-13 -> 2027-02-14 | Unknown | Stops: Direct / Direct | Orig: 389 USD | CZK: 8954.39 CZK (CNB 2026-12-29) | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+8. JFK → LAS | 2027-02-13 -> 2027-02-14 | Unknown | Stops: Direct / Direct | Orig: 389 USD | CZK: 8954.39 CZK (CNB 2026-12-29) | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+9. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct / Direct | Orig: 437 USD | CZK: 10059.30 CZK (CNB 2026-12-29) | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+10. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct / Direct | Orig: 499 USD | CZK: 11486.48 CZK (CNB 2026-12-29) | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+
+BEST BALANCE (showing 10 of 292):
+1. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct / Direct | Orig: 255 USD | CZK: 5869.84 CZK (CNB 2026-12-29) | Score: 13523.17 CZK | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+2. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct / Direct | Orig: 255 USD | CZK: 5869.84 CZK (CNB 2026-12-29) | Score: 13558.17 CZK | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+3. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct / Direct | Orig: 255 USD | CZK: 5869.84 CZK (CNB 2026-12-29) | Score: 13569.84 CZK | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+4. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct / Direct | Orig: 255 USD | CZK: 5869.84 CZK (CNB 2026-12-29) | Score: 13616.51 CZK | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+5. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct / Direct | Orig: 267 USD | CZK: 6146.07 CZK (CNB 2026-12-29) | Score: 13706.07 CZK | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+6. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct / Direct | Orig: 267 USD | CZK: 6146.07 CZK (CNB 2026-12-29) | Score: 13741.07 CZK | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+7. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct / Direct | Orig: 267 USD | CZK: 6146.07 CZK (CNB 2026-12-29) | Score: 13752.74 CZK | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+8. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct / Direct | Orig: 267 USD | CZK: 6146.07 CZK (CNB 2026-12-29) | Score: 13752.74 CZK | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+9. JFK → LAS | 2027-02-13 -> 2027-02-15 | Unknown | Stops: Direct / Direct | Orig: 267 USD | CZK: 6146.07 CZK (CNB 2026-12-29) | Score: 13752.74 CZK | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+10. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Stops: Direct / Direct | Orig: 267 USD | CZK: 6146.07 CZK (CNB 2026-12-29) | Score: 13787.74 CZK | Dur: BOTH_LEGS | Baggage: UNKNOWN | Quality: PARTIALLY_VERIFIED | Scope: TOTAL_ITINERARY | Source: KAYAK (2026-12-29)
+
+PER-PASSENGER OFFERS (SHOWN SEPARATELY — DO NOT MULTIPLY; showing 5 of 24):
+1. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Orig: 257 USD | Source: Expedia | Quality: PARTIALLY_VERIFIED
+2. JFK → LAS | 2027-02-13 -> 2027-02-16 | Unknown | Orig: 267 USD | Source: Expedia | Quality: PARTIALLY_VERIFIED
+3. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Orig: 267 USD | Source: Expedia | Quality: PARTIALLY_VERIFIED
+4. JFK → LAS | 2027-02-15 -> 2027-02-17 | Unknown | Orig: 267 USD | Source: Expedia | Quality: PARTIALLY_VERIFIED
+5. JFK → LAS | 2027-02-13 -> 2027-02-15 | Unknown | Orig: 267 USD | Source: Expedia | Quality: PARTIALLY_VERIFIED
+
+EXCLUSIONS SUMMARY:
+- Google Flights | JFK -> LAS | TOTAL_ITINERARY | count=65 | Total journey duration (incl. layovers) unavailable; excluded from Fastest/Best Balance.
+- Expedia | JFK -> LAS | PER_PASSENGER | count=24 | PER_PASSENGER scope excluded from Cheapest/Fastest/Best Balance (family total not fabricated). Total journey duration (incl. layovers) unavailable; excluded from Fastest/Best Balance.
+- Kiwi | JFK -> LAS | UNKNOWN | count=18 | UNKNOWN price_scope excluded from Cheapest/Fastest/Best Balance.
+
+TASK:
+1. Give your top 3 recommendations (best overall, cheapest trustworthy, and best comfort/time tradeoff) referencing exact numbers above.
+2. Highlight key caveats and missing information we should verify on the booking page before buying (e.g., return duration, baggage, exact airport, currency).
+3. Point out whether any non-eligible / PER_PASSENGER / Needs Review items are worth manually double-checking.
+4. Keep the recommendation practical and easy for a non-technical partner/family member to read.
+

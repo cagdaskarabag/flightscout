@@ -1,7 +1,7 @@
 # Flight Scout — Architecture
 
-> **Version covered:** `0.103`
-> **Last verified:** `2026-12-27`
+> **Version covered:** `0.104`
+> **Last verified:** `2026-12-28`
 > **Application root:** `flight-scout/` (The repository root contains a separate web wrapper shell and downloadable ZIP packaging; **the actual Python app lives inside `flight-scout/`**.)
 > **Related docs:** [`DATA_MODEL.md`](DATA_MODEL.md) · [`DATA_QUALITY_AND_RANKING.md`](DATA_QUALITY_AND_RANKING.md) · [`SECURITY_AND_PRIVACY.md`](SECURITY_AND_PRIVACY.md) · [`OPERATOR_GUIDE.md`](OPERATOR_GUIDE.md)
 
@@ -59,7 +59,7 @@ flowchart TB
 | Layer | Path | Key Responsibility |
 | :--- | :--- | :--- |
 | **Entry & API** | `app/main.py` | FastAPI lifespan, `localhost_security_middleware`, CSRF token, 25 HTTP endpoints, `_run_import_pipeline()`, `_auto_import_callback()`. |
-| **Configuration** | `app/config.py` | `APP_VERSION = "0.103"`, `resolve_state_dir()` (XDG / `FLIGHT_SCOUT_HOME` / `FLIGHT_SCOUT_PORTABLE=1`), legacy state migration, limits, CNB/ECB URLs, uBlock launch args. |
+| **Configuration** | `app/config.py` | `APP_VERSION = "0.104"`, `resolve_state_dir()` (XDG / `FLIGHT_SCOUT_HOME` / `FLIGHT_SCOUT_PORTABLE=1`), legacy state migration, limits, CNB/ECB URLs, uBlock launch args. |
 | **Domain Models** | `app/models.py` | Enums (`PriceScope`, `FreshnessStatus`, `VerificationStatus`, `BaggageStatus`, `MatchType`, `RunStatus`, `SourceUrlType`, `QualityLevel`) and dataclasses (`SearchPlan`, `PassengerComposition`, `DeepLinkBatch`, `DeepLinkItem`, `FlightOffer`, `FxRateRecord`, `MatchResult`). |
 | **Persistence** | `app/db.py` | `connect_db()`, `init_db()`, additive migrations (`OFFER_MATCHES_MIGRATIONS`, `IMPORT_BATCHES_MIGRATIONS`, `OFFERS_MIGRATIONS`), `FlightScoutRepository`. |
 | **Airports** | `app/services/airports.py` | Multilingual city/airport search, IATA resolution, primary-airport ordering (e.g., `COV` primary, closed `ADA` non-primary with warning). |
@@ -185,7 +185,7 @@ All mutating endpoints (`POST`, `PUT`, `PATCH`, `DELETE`) require header `X-CSRF
 
 | Constant | Default Value | Notes |
 | :--- | :--- | :--- |
-| `APP_VERSION` | `"0.103"` | Mirrored in `app/__init__.py` & UI header |
+| `APP_VERSION` | `"0.104"` | Mirrored in `app/__init__.py` & UI header |
 | `BIND_HOST` / `BIND_PORT` | `"127.0.0.1"` / `8000` | Loopback only |
 | `ALLOWED_HOSTS` | `{"127.0.0.1:8000", "localhost:8000", "127.0.0.1", "localhost"}` | DNS rebinding protection |
 | `ALLOWED_ORIGINS` | `{"http://127.0.0.1:8000", "http://localhost:8000"}` | CSRF origin check |

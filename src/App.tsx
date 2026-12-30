@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import JSZip from 'jszip';
 import {
   CheckCircle2,
   Clock,
@@ -107,18 +106,60 @@ const ACCEPTANCE_CHECKS: CheckItem[] = [
     status: 'executed',
     detail: '73/73 offline tests passed + offline diagnostics clean (PASS=10, FAIL=0, WARN=1, SKIP=4): unique autorun_run_id session tracking with additive SQLite migration & index, strict 9-rule historical price comparison guards (with legacy same-search_id 6h/same-UTC-date block), honest "No comparable price history" fallback, strict Fastest eligibility gate (TOTAL_ITINERARY + valid currency + verified quality + both legs; Fastest Eligible = 0 when none qualify), non-fabricated outbound/return duration & time labels, COV/ADA airport guidance without silent rewrite, persistent desktop alerts ON/OFF toggle, and Check J screenshot CSP isolation keeping style-src \'self\' strict.',
   },
+  {
+    id: 13,
+    title: 'v0.104 Correctness Stabilization (KI-001/002/003/004 & spot_check.py)',
+    status: 'executed',
+    detail: 'Verified live on Linux Mint 22.3 (2026-12-28T21:33:56Z): Diagnostics A–J PASS=15, FAIL=0, WARN=0, SKIP=0; pytest 80 passed, 1 warning in 10.93s; read-only DB quick_check=ok (2828 offers); Check J confirmed v0.104 badge, Kiwi unchecked by default, and 0 CSP/console errors. Real ATH→FCO & spot_check.py verified safety gates.',
+  },
+  {
+    id: 14,
+    title: 'v0.105 Real-Capture Stabilization (No New Features)',
+    status: 'executed',
+    detail: 'Verified live on Linux Mint 22.3 (2026-12-28T22:18:32Z): Diagnostics A–J PASS=15, FAIL=0, WARN=0, SKIP=0; pytest 86 passed, 1 warning in 13.51s; KI-006 date inputs visually unclipped in Check J; MXP→IST Google Flights 60/60 clean TOTAL_ITINERARY.',
+  },
+  {
+    id: 15,
+    title: 'v0.106 Wave 1 — Data & Decision Package (Live Mint Verified)',
+    status: 'executed',
+    detail: 'Verified live on Linux Mint 22.3 (2026-12-29T20:13:53Z): Diagnostics A–J PASS=15, FAIL=0, WARN=0, SKIP=0; pytest 96 passed in 11.38s; Tab 5 Data Explorer, AI Prompt, and XSS-safe HTML export verified live. Fresh PRG→IST run surfaced 0 offers on Kiwi/KAYAK/Expedia (GF parsed 44/44 cleanly) -> fixed in v0.107.',
+  },
+  {
+    id: 16,
+    title: 'v0.107 Real-Capture Parser Fix (Live Mint Verified)',
+    status: 'executed',
+    detail: 'Verified live on Linux Mint 22.3 (2026-12-29T20:43:41Z): Diagnostics A–J PASS=15, FAIL=0, WARN=0, SKIP=0; pytest 100 passed, 1 warning in 10.97s. PRG→IST (2 adults): 300 offers (GF 30, Kiwi 15, KAYAK 250 led by TK 7,320.04 CZK / 318 USD, Expedia 5 smashed into 1 block each). COV→GZT (1 adult): 204 offers (Expedia 4, KAYAK 200 UNKNOWN).',
+  },
+  {
+    id: 17,
+    title: 'v0.108 Real-Capture Fixes (Live Mint Verified)',
+    status: 'executed',
+    detail: 'Verified live on Linux Mint 22.3 (2026-12-29T21:50:13Z): Diagnostics A–J PASS=15, FAIL=0, WARN=0, SKIP=0; pytest 103 passed, 1 warning in 10.79s. PRG→IST (2 adults): 351 offers (Expedia jumped 5→45, GF 39, Kiwi 17, KAYAK 250; cheapest TK 7,274 CZK / 316 USD). AMS→BER (1 adult): 157 offers, 100 Fastest/Best Balance Verified, only 6 needs_review, GF 3,921 CZK ≈ KAYAK 172 USD == Expedia 172 USD.',
+  },
+  {
+    id: 18,
+    title: 'v0.109 AI Prompt & Shareable HTML Export Fix (Live Mint Verified)',
+    status: 'executed',
+    detail: 'Verified live on Linux Mint 22.3 (2026-12-29T22:21:27Z): Diagnostics A–J PASS=15, FAIL=0, WARN=0, SKIP=0; pytest 106 passed, 1 warning in 10.91s. PRG→IST: 20/25 links imported, 428 offers (Expedia reached 125 offers, up from 45 in v0.108). AI Decision Assistant prompt and Shareable HTML export confirmed working live.',
+  },
+  {
+    id: 19,
+    title: 'v0.110 JFK→LAS Parser, US Carriers, Export Formatting & Print Stabilization',
+    status: 'executed',
+    detail: '110/110 offline tests passed (py_compile + bash -n + node --check clean): Fixed cross-line/overlap bogus "10 CZK" price parsing in parsers.py (horizontal whitespace only, narrow NBSP \\u202f, overlapping suffix discard); added major US/North American & international carriers with country-name false-positive guards; fixed AI prompt & HTML export durations (no raw BOTH_LEGS/OUTBOUND_ONLY) and leg clock times (outbound_times_display / return_times_display); tightened @media print CSS to hide expanded raw exclusion rows and avoid 204-page PDF bloat.',
+  },
 ];
 
 const QUICK_COMMANDS = `# Persistent saves & Chrome logins live at ~/.local/share/flight-scout/ (safe when replacing code folders)
-unzip -o flight-scout-option-a.zip
+unzip -o flight-scout-v0.110.zip
 cd flight-scout
 chmod +x kurulum.sh start.sh spot_check.py run_full_diagnostics.sh
 ./kurulum.sh
 ./start.sh
 # Run autonomous QA & diagnostics suite (HTML + PDF + JSON + screenshots):
 ./run_full_diagnostics.sh
-# Audit ~10 random real offers from your persistent SQLite DB against live sites:
-.venv/bin/python spot_check.py --per-source 3 --total 10
+# Audit ~10 random Cheapest-eligible real offers from your persistent SQLite DB against live sites:
+.venv/bin/python spot_check.py --cheapest-eligible --per-source 3 --total 10
 # In a second terminal — run your PRG -> IST test (with login step first):
 .venv/bin/python run_prg_ist_test_search.py --open-login`;
 
@@ -131,11 +172,12 @@ function formatBytes(bytes: number): string {
 export default function App() {
   const [manifest, setManifest] = useState<ManifestPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [downloadingZip, setDownloadingZip] = useState(false);
   const [selectedPath, setSelectedPath] = useState<string>('README.md');
   const [query, setQuery] = useState('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [tab, setTab] = useState<'overview' | 'files'>('overview');
-  const [downloadingZip, setDownloadingZip] = useState(false);
 
   useEffect(() => {
     fetch(`/flight-scout-manifest.json?t=${Date.now()}`, { cache: 'no-store' })
@@ -194,31 +236,32 @@ export default function App() {
   };
 
   const downloadZip = async () => {
-    if (!manifest || downloadingZip) return;
+    setDownloadError(null);
     setDownloadingZip(true);
     try {
-      const zip = new JSZip();
-      for (const file of manifest.files) {
-        zip.file(`flight-scout/${file.path}`, file.content, {
-          unixPermissions: file.executable ? '100755' : '100644',
-        });
+      const res = await fetch(`/flight-scout-v0.110.zip?v=0.110&t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
       }
-      const blob = await zip.generateAsync({
-        type: 'blob',
-        platform: 'UNIX',
-        compression: 'DEFLATE',
-        compressionOptions: { level: 6 },
-      });
+      const buf = await res.arrayBuffer();
+      const head = new Uint8Array(buf.slice(0, 4));
+      const isZip = buf.byteLength > 100_000 && head[0] === 0x50 && head[1] === 0x4b;
+      if (!isZip) {
+        throw new Error(
+          `Expected valid ZIP (>100 KB, PK signature), got ${buf.byteLength} bytes (${res.headers.get('content-type') || 'unknown type'}). Open the live Dev Preview (not a stale Shared link) and retry.`
+        );
+      }
+      const blob = new Blob([buf], { type: 'application/zip' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'flight-scout-option-a.zip';
+      a.download = 'flight-scout-v0.110.zip';
       document.body.appendChild(a);
       a.click();
       a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-    } catch (err) {
-      setError(err instanceof Error ? `ZIP build failed: ${err.message}` : 'ZIP build failed.');
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch (err: unknown) {
+      setDownloadError(err instanceof Error ? err.message : 'ZIP download failed.');
     } finally {
       setDownloadingZip(false);
     }
@@ -235,7 +278,7 @@ export default function App() {
                 Flight Scout — Option A+
               </h1>
               <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 border border-slate-200">
-                v0.103
+                v0.110
               </span>
             </div>
             <p className="mt-1 text-sm text-slate-600">
@@ -256,11 +299,11 @@ export default function App() {
             <button
               type="button"
               onClick={downloadZip}
-              disabled={!manifest || downloadingZip}
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={downloadingZip}
+              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-60"
             >
               <Download className="h-4 w-4" />
-              {downloadingZip ? 'Building ZIP…' : 'Download ZIP'}
+              {downloadingZip ? 'Verifying ZIP…' : 'Download v0.110 ZIP'}
               {manifest ? (
                 <span className="text-xs text-slate-300">
                   ({formatBytes(manifest.zip_size_bytes)})
@@ -297,9 +340,14 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-6xl px-6 py-8">
+        {downloadError ? (
+          <div className="mb-6 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
+            Download blocked because the server did not return a valid ZIP: {downloadError}
+          </div>
+        ) : null}
         {error ? (
           <div className="mb-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            Could not load manifest preview ({error}), but the ZIP download link above remains available.
+            Could not load manifest preview ({error}), but the ZIP download button above checks the real PK signature before saving.
           </div>
         ) : null}
 
@@ -311,19 +359,19 @@ export default function App() {
                   Packaged Files
                 </p>
                 <p className="mt-2 text-2xl font-semibold text-slate-950">
-                  {manifest ? manifest.file_count : '64'}
+                  {manifest ? manifest.file_count : '88'}
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
-                  Includes run_full_diagnostics.sh, spot_check.py, README.md, docs/; excludes .venv &amp; data
+                  Previewable text files (93 total in ZIP incl. 5 verified PNGs in docs/images/)
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-5">
                 <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
                   Offline Unit Tests
                 </p>
-                <p className="mt-2 text-2xl font-semibold text-emerald-700">73 / 73 passed</p>
+                <p className="mt-2 text-2xl font-semibold text-emerald-700">110 / 110 passed</p>
                 <p className="mt-1 text-xs text-slate-500">
-                  v0.103 strict history guards · Fastest gate · leg labels · COV/ADA guidance · alert toggle · CSP fix
+                  v0.110 · Cross-line/overlap price fix, US carriers, export durations/times &amp; compact print CSS
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-5">
@@ -362,10 +410,10 @@ export default function App() {
             <section className="rounded-xl border border-slate-200 bg-white">
               <div className="border-b border-slate-200 px-6 py-4">
                 <h2 className="text-base font-semibold text-slate-950">
-                  Honest Verification Status (12 Acceptance Items)
+                  Honest Verification Status (19 Acceptance Items)
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  All 12 acceptance checks tracked, including v0.103 data integrity, strict price-history comparability, Fastest eligibility, COV/ADA guidance, persistent alert toggle, strict CSP screenshot fix, and 73/73 passing offline unit tests.
+                  v0.109 passed live on Linux Mint (PASS=15, 106/106 pytest; PRG→IST 428 offers, AI Prompt &amp; Shareable HTML working); v0.110 fixes the 4 JFK→LAS bugs (cross-line/overlap 10 CZK parsing, US airlines, export durations &amp; leg times, and compact print CSS — 110/110 offline tests passed).
                 </p>
               </div>
               <div className="divide-y divide-slate-100">

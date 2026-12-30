@@ -22,7 +22,7 @@ from app.models import (
     PassengerComposition,
     SearchPlan,
 )
-from app.utils.security import utc_now_iso
+from app.utils.security import sanitize_text_for_log, utc_now_iso
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS searches (
@@ -1000,3 +1000,145 @@ class FlightScoutRepository:
             raw_excerpt=r["raw_excerpt"],
             imported_at=r["imported_at"],
         )
+
+    def query_explorer_offers(
+        self,
+        search_id: Optional[str] = None,
+        pax_signature: Optional[str] = None,
+        source: Optional[str] = None,
+        quality_level: Optional[str] = None,
+        price_scope: Optional[str] = None,
+        needs_review: Optional[bool] = None,
+        min_czk: Optional[float] = None,
+        max_czk: Optional[float] = None,
+        q: Optional[str] = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        """Strictly read-only Data Explorer query against SQLite (mode=ro, zero writes)."""
+        safe_limit = max(1, min(int(limit or 50), 200))
+        safe_offset = max(0, int(offset or 0))
+        conn = sqlite3.connect(f"file:{self.db_path}?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+        try:
+            search_rows = conn.execute(
+                "SELECT search_id, origin, destinations_json, window_start, window_end, passengers_json, created_at "
+                "FROM searches ORDER BY created_at DESC LIMIT 100"
+            ).fetchall()
+            search_labels: dict[str, str] = {}
+            available_searches: list[dict[str, str]] = []
+            for sr in search_rows:
+                dests = ", ".join(json.loads(sr["destinations_json"] or "[]"))
+                pax_obj = json.loads(sr["passengers_json"] or "{}")
+                pax_short = f"A{pax_obj.get('adults', 1)}|C{len(pax_obj.get('child_ages') or [])}"
+                lbl = f"{sr['origin']} → {dests} ({sr['window_start']} – {sr['window_end']}, {pax_short})"
+                search_labels[sr["search_id"]] = lbl
+                available_searches.append({"search_id": sr["search_id"], "label": lbl})
+
+            all_sources = [r[0] for r in conn.execute("SELECT DISTINCT source_name FROM offers ORDER BY source_name ASC").fetchall() if r[0]]
+            all_pax = [r[0] for r in conn.execute("SELECT DISTINCT passenger_signature FROM offers ORDER BY passenger_signature ASC").fetchall() if r[0]]
+            all_qualities = [r[0] for r in conn.execute("SELECT DISTINCT quality_level FROM offers WHERE quality_level IS NOT NULL ORDER BY quality_level ASC").fetchall() if r[0]]
+            all_scopes = [r[0] for r in conn.execute("SELECT DISTINCT price_scope FROM offers WHERE price_scope IS NOT NULL ORDER BY price_scope ASC").fetchall() if r[0]]
+
+            clauses: list[str] = []
+            params: list[Any] = []
+            if search_id:
+                clauses.append("search_id = ?")
+                params.append(search_id)
+            if pax_signature:
+                clauses.append("passenger_signature = ?")
+                params.append(pax_signature)
+            if source:
+                clauses.append("source_name = ?")
+                params.append(source)
+            if quality_level:
+                clauses.append("UPPER(COALESCE(quality_level, 'UNVERIFIED')) = ?")
+                params.append(quality_level.strip().upper())
+            if price_scope:
+                clauses.append("UPPER(COALESCE(price_scope, 'UNKNOWN')) = ?")
+                params.append(price_scope.strip().upper())
+            if needs_review is not None:
+                clauses.append("needs_review = ?")
+                params.append(1 if needs_review else 0)
+            if min_czk is not None:
+                clauses.append("price_czk IS NOT NULL AND CAST(price_czk AS REAL) >= ?")
+                params.append(float(min_czk))
+            if max_czk is not None:
+                clauses.append("price_czk IS NOT NULL AND CAST(price_czk AS REAL) <= ?")
+                params.append(float(max_czk))
+            if q and q.strip():
+                like = f"%{q.strip()}%"
+                clauses.append(
+                    "(offer_id LIKE ? OR COALESCE(outbound_airline,'') LIKE ? OR COALESCE(return_airline,'') LIKE ? "
+                    "OR COALESCE(origin_actual,'') LIKE ? OR COALESCE(destination_actual,'') LIKE ? "
+                    "OR COALESCE(origin_requested,'') LIKE ? OR COALESCE(destination_requested,'') LIKE ? "
+                    "OR COALESCE(raw_excerpt,'') LIKE ?)"
+                )
+                params.extend([like] * 8)
+
+            where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+            total_matching = int(conn.execute(f"SELECT COUNT(*) FROM offers {where_sql}", tuple(params)).fetchone()[0])
+            needs_review_count = int(
+                conn.execute(
+                    f"SELECT COUNT(*) FROM offers {where_sql} {'AND' if where_sql else 'WHERE'} needs_review = 1",
+                    tuple(params),
+                ).fetchone()[0]
+            )
+            by_quality = {
+                str(r[0] or "UNVERIFIED").upper(): int(r[1])
+                for r in conn.execute(
+                    f"SELECT COALESCE(quality_level, 'UNVERIFIED'), COUNT(*) FROM offers {where_sql} GROUP BY UPPER(COALESCE(quality_level, 'UNVERIFIED'))",
+                    tuple(params),
+                ).fetchall()
+            }
+            by_scope = {
+                str(r[0] or "UNKNOWN").upper(): int(r[1])
+                for r in conn.execute(
+                    f"SELECT COALESCE(price_scope, 'UNKNOWN'), COUNT(*) FROM offers {where_sql} GROUP BY UPPER(COALESCE(price_scope, 'UNKNOWN'))",
+                    tuple(params),
+                ).fetchall()
+            }
+            by_source = {
+                str(r[0] or "Unknown"): int(r[1])
+                for r in conn.execute(
+                    f"SELECT COALESCE(source_name, 'Unknown'), COUNT(*) FROM offers {where_sql} GROUP BY source_name ORDER BY COUNT(*) DESC",
+                    tuple(params),
+                ).fetchall()
+            }
+
+            rows = conn.execute(
+                f"SELECT * FROM offers {where_sql} ORDER BY imported_at DESC LIMIT ? OFFSET ?",
+                tuple(params) + (safe_limit, safe_offset),
+            ).fetchall()
+
+            items: list[dict[str, Any]] = []
+            for r in rows:
+                offer = self._row_to_offer(r)
+                d = offer.to_dict()
+                d["search_label"] = search_labels.get(offer.search_id, offer.search_id)
+                d["raw_excerpt"] = sanitize_text_for_log(offer.raw_excerpt or "", max_bytes=1600)
+                items.append(d)
+
+            return {
+                "read_only": True,
+                "total_matching": total_matching,
+                "limit": safe_limit,
+                "offset": safe_offset,
+                "summary": {
+                    "total_matching": total_matching,
+                    "needs_review_count": needs_review_count,
+                    "by_quality": by_quality,
+                    "by_scope": by_scope,
+                    "by_source": by_source,
+                },
+                "filter_options": {
+                    "searches": available_searches,
+                    "sources": all_sources,
+                    "pax_signatures": all_pax,
+                    "quality_levels": all_qualities or ["VERIFIED", "PARTIALLY_VERIFIED", "UNVERIFIED"],
+                    "price_scopes": all_scopes or ["TOTAL_ITINERARY", "PER_PASSENGER", "UNKNOWN"],
+                },
+                "items": items,
+            }
+        finally:
+            conn.close()

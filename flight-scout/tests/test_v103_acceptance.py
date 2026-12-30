@@ -398,7 +398,7 @@ class TestV103Acceptance(unittest.TestCase):
         main_py = (root / "app" / "main.py").read_text(encoding="utf-8")
 
         self.assertIn('id="airportGuidanceNote"', index_html)
-        self.assertIn("v0.103", index_html)
+        self.assertRegex(index_html, r"v0\.1(?:0[3-9]|[1-9][0-9])")
         self.assertNotIn("style=", index_html)
         self.assertNotIn(".style.", app_js)
         self.assertIn("flight_scout_desktop_alerts_enabled", app_js)

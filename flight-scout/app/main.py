@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -57,6 +57,7 @@ from app.services.auto_runner import (
     assess_parallel_capacity,
 )
 from app.services.deeplinks import SOURCES_SUPPORTED, generate_prioritized_batches
+from app.services.export_report import build_ai_decision_prompt, build_shareable_html_report
 from app.services.fx import FxService
 from app.services.matching import match_offer_against_history
 from app.services.parsers import classify_offer_quality, parse_smart_import
@@ -168,6 +169,8 @@ async def localhost_security_middleware(request: Request, call_next):
         "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
         "connect-src 'self'; frame-ancestors 'none'; base-uri 'self';"
     )
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 
@@ -488,7 +491,16 @@ def _run_import_pipeline(
             if recon.unparseable_blocks:
                 diag_body += "Unparseable:\n" + "\n---\n".join(recon.unparseable_blocks) + "\n"
             if recon.parsed_offers_count == 0:
-                diag_body += "CapturedExcerpt:\n" + raw_content[:2500]
+                diag_body += f"RawLength: {len(raw_content)}\n"
+                diag_body += "CapturedExcerpt:\n" + raw_content[:6000]
+                if len(raw_content) > 4000:
+                    res_idx = -1
+                    for marker in ("Latest arrival", "Earliest arrival", "Latest departure", "Go to next result", "Outbound", "Departing flights"):
+                        idx = raw_content.find(marker)
+                        if idx != -1 and (res_idx == -1 or idx < res_idx):
+                            res_idx = idx
+                    start_at = res_idx if res_idx != -1 else 4000
+                    diag_body += f"\n\nResultsAreaExcerpt (from char {start_at}):\n" + raw_content[start_at : start_at + 6000]
             reporter.write_diagnostic(f"{batch_id}_reconciliation.txt", diag_body)
 
     return {
@@ -676,6 +688,101 @@ def get_rankings(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     result["filter_meta"]["calculated_at"] = utc_now_iso()
     return result
+
+
+@app.get("/api/rankings/ai-prompt")
+def get_rankings_ai_prompt(
+    search_id: Optional[str] = None,
+    value_per_hour: float = DEFAULT_VALUE_PER_HOUR_CZK,
+    destination: Optional[str] = None,
+    route: Optional[str] = None,
+    source: Optional[str] = None,
+    pax_signature: Optional[str] = None,
+    include_all: bool = False,
+    preferences: str = "",
+) -> dict[str, Any]:
+    ranking_data = get_rankings(
+        search_id=(search_id or "").strip() or None,
+        value_per_hour=value_per_hour,
+        destination=(destination or "").strip() or None,
+        route=(route or "").strip() or None,
+        source=(source or "").strip() or None,
+        pax_signature=(pax_signature or "").strip() or None,
+        include_all=include_all,
+    )
+    prompt = build_ai_decision_prompt(ranking_data, repo.list_fx_rates(), user_preferences=preferences)
+    return {
+        "prompt": prompt,
+        "char_count": len(prompt),
+        "generated_at": utc_now_iso(),
+    }
+
+
+@app.get("/api/rankings/export")
+def export_rankings_html(
+    search_id: Optional[str] = None,
+    value_per_hour: float = DEFAULT_VALUE_PER_HOUR_CZK,
+    destination: Optional[str] = None,
+    route: Optional[str] = None,
+    source: Optional[str] = None,
+    pax_signature: Optional[str] = None,
+    include_all: bool = False,
+    note: str = "",
+) -> HTMLResponse:
+    ranking_data = get_rankings(
+        search_id=(search_id or "").strip() or None,
+        value_per_hour=value_per_hour,
+        destination=(destination or "").strip() or None,
+        route=(route or "").strip() or None,
+        source=(source or "").strip() or None,
+        pax_signature=(pax_signature or "").strip() or None,
+        include_all=include_all,
+    )
+    doc = build_shareable_html_report(ranking_data, repo.list_fx_rates(), user_note=note)
+    stamp = utc_now_iso()[:10]
+    filename = f"flight-scout-report-{stamp}.html"
+    return HTMLResponse(
+        content=doc,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@app.get("/api/explorer")
+def get_explorer(
+    search_id: Optional[str] = None,
+    pax_signature: Optional[str] = None,
+    source: Optional[str] = None,
+    quality_level: Optional[str] = None,
+    price_scope: Optional[str] = None,
+    needs_review: Optional[bool] = None,
+    min_czk: Optional[float] = None,
+    max_czk: Optional[float] = None,
+    q: Optional[str] = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> dict[str, Any]:
+    if min_czk is not None and min_czk < 0:
+        raise HTTPException(status_code=400, detail="min_czk must be >= 0.")
+    if max_czk is not None and max_czk < 0:
+        raise HTTPException(status_code=400, detail="max_czk must be >= 0.")
+    if min_czk is not None and max_czk is not None and min_czk > max_czk:
+        raise HTTPException(status_code=400, detail="min_czk cannot exceed max_czk.")
+    return repo.query_explorer_offers(
+        search_id=search_id or None,
+        pax_signature=pax_signature or None,
+        source=source or None,
+        quality_level=quality_level or None,
+        price_scope=price_scope or None,
+        needs_review=needs_review,
+        min_czk=min_czk,
+        max_czk=max_czk,
+        q=q,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @app.get("/api/history")

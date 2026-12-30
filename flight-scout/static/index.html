@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Flight Scout — Option A (Local Decision Support)</title>
-    <link rel="stylesheet" href="/static/css/styles.css" />
+    <link rel="stylesheet" href="/static/css/styles.css?v=0.110" />
   </head>
   <body>
     <header class="topbar">
       <div class="topbar-inner">
         <div>
-          <h1>Flight Scout <span class="badge version-badge">v0.103</span></h1>
+          <h1>Flight Scout <span class="badge version-badge">v0.110</span></h1>
           <p class="subtitle">Local family flight decision support — visible Chromium assisted mode (zero API keys, zero CAPTCHA bypass)</p>
         </div>
         <div class="header-actions">
@@ -33,6 +33,7 @@
         <button class="tab-btn" data-tab="import">2. Smart Import</button>
         <button class="tab-btn" data-tab="results">3. Compare &amp; Rankings</button>
         <button class="tab-btn" data-tab="history">4. History &amp; Sources</button>
+        <button class="tab-btn" data-tab="explorer">5. Data Explorer</button>
       </nav>
 
       <div id="bannerArea" class="banner-area" hidden></div>
@@ -96,7 +97,7 @@
               <label class="checkbox-label"><input type="checkbox" value="Google Flights" checked /> Google Flights</label>
               <label class="checkbox-label"><input type="checkbox" value="Skyscanner" checked /> Skyscanner</label>
               <label class="checkbox-label"><input type="checkbox" value="KAYAK" checked /> KAYAK</label>
-              <label class="checkbox-label"><input type="checkbox" value="Kiwi" checked /> Kiwi</label>
+              <label class="checkbox-label"><input type="checkbox" value="Kiwi" /> Kiwi</label>
               <label class="checkbox-label"><input type="checkbox" value="Expedia" checked /> Expedia</label>
             </fieldset>
             <div id="airportGuidanceNote" class="full-width airport-guidance" role="status" hidden></div>
@@ -240,7 +241,7 @@
                 <input id="importDest" type="text" value="IST" placeholder="City or IATA" />
               </div>
             </label>
-            <label>
+            <label class="date-pair-field">
               Default Depart / Return (if missing in text)
               <div class="inline-pair">
                 <input id="importDep" type="date" />
@@ -347,6 +348,33 @@
           <h3>Exclusions Explained</h3>
           <div id="tableExclusions"></div>
         </div>
+
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <h2>AI Decision Assistant &amp; Shareable Export</h2>
+              <p class="hint">
+                Zero AI API calls, zero paid keys. Generates a paste-ready prompt for ChatGPT/Gemini using
+                your exact filtered rankings (with strict anti-hallucination rules), or downloads a
+                read-only single-file HTML report you can share and open offline on mobile.
+              </p>
+            </div>
+            <div class="export-header-actions">
+              <button type="button" id="exportHtmlReportBtn" class="btn btn-secondary">Export Shareable HTML</button>
+              <span id="exportHtmlStatus" class="hint" aria-live="polite"></span>
+            </div>
+          </div>
+          <label class="full-width">
+            Optional Preferences / Family Note (included in prompt &amp; HTML export)
+            <input id="aiAssistantPrefs" type="text" maxlength="1000" placeholder="e.g. Prefer direct or 1 short stop, avoid late-night arrival with kids, checked bag needed" />
+          </label>
+          <div class="actions-row actions-row-spaced">
+            <button type="button" id="generateAiPromptBtn" class="btn btn-primary">Generate AI Prompt</button>
+            <button type="button" id="copyAiPromptBtn" class="btn btn-secondary" disabled>Copy Prompt</button>
+            <span id="aiPromptStatus" class="hint"></span>
+          </div>
+          <textarea id="aiPromptOutput" class="prompt-preview" rows="10" readonly placeholder="Click 'Generate AI Prompt' to build a copy-ready summary of your current rankings..."></textarea>
+        </div>
       </section>
 
       <!-- TAB 4: HISTORY, FX & SOURCE VERIFICATIONS -->
@@ -381,6 +409,106 @@
           <div id="verificationsTable"></div>
         </div>
       </section>
+
+      <!-- TAB 5: READ-ONLY HISTORY / DATA EXPLORER -->
+      <section id="tab-explorer" class="tab-panel">
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <h2>History / Data Explorer</h2>
+              <p class="hint">
+                Strictly read-only SQLite explorer (<code>mode=ro</code> — zero writes or mutations).
+                Inspect saved searches, filter by passenger mix, budget (CZK), quality level, or text,
+                and compare sanitized raw captured excerpts side-by-side against parsed fields.
+              </p>
+            </div>
+            <span class="badge badge-ok">Read-Only</span>
+          </div>
+
+          <form id="explorerFilterForm" class="explorer-filter-grid">
+            <label class="explorer-span-2">
+              Search
+              <select id="expSearchFilter">
+                <option value="">All saved searches</option>
+              </select>
+            </label>
+            <label>
+              Passenger Mix
+              <select id="expPaxFilter">
+                <option value="">All passenger mixes</option>
+              </select>
+            </label>
+            <label>
+              Provider
+              <select id="expSourceFilter">
+                <option value="">All providers</option>
+              </select>
+            </label>
+            <label>
+              Quality Level
+              <select id="expQualityFilter">
+                <option value="">All quality levels</option>
+              </select>
+            </label>
+            <label>
+              Price Scope
+              <select id="expScopeFilter">
+                <option value="">All scopes</option>
+              </select>
+            </label>
+            <label>
+              Review Flag
+              <select id="expReviewFilter">
+                <option value="">All offers</option>
+                <option value="true">Needs review only</option>
+                <option value="false">Clean (not flagged)</option>
+              </select>
+            </label>
+            <label>
+              Min Price (CZK)
+              <input id="expMinCzk" type="number" min="0" step="100" placeholder="0" />
+            </label>
+            <label>
+              Max Price (CZK)
+              <input id="expMaxCzk" type="number" min="0" step="100" placeholder="Any" />
+            </label>
+            <label class="explorer-span-2">
+              Search text (airline, route, offer ID, raw excerpt)
+              <input id="expQuery" type="text" placeholder="e.g. Turkish, MXP, SAW, Celková..." />
+            </label>
+            <div class="actions-row actions-row-center">
+              <button type="submit" class="btn btn-primary">Apply Filters</button>
+              <button type="button" id="expResetBtn" class="btn btn-secondary">Reset</button>
+            </div>
+          </form>
+
+          <p id="expError" class="inline-error" role="alert" hidden></p>
+          <div id="explorerKpis" class="kpi-grid"></div>
+        </div>
+
+        <div id="explorerInspectorCard" class="card" hidden>
+          <div class="section-header">
+            <div>
+              <h3 id="expInspectorTitle">Offer Inspector (Read-Only)</h3>
+              <p class="hint">Parsed database fields compared against the sanitized raw captured excerpt.</p>
+            </div>
+            <button type="button" id="expInspectorCloseBtn" class="btn btn-secondary btn-sm">Close Inspector</button>
+          </div>
+          <div id="expInspectorBody" class="inspector-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">
+            <h3>Matching Offers</h3>
+            <div class="actions-row actions-row-center">
+              <span id="expPageInfo" class="hint">0 offers</span>
+              <button type="button" id="expPrevBtn" class="btn btn-secondary btn-sm" disabled>Previous</button>
+              <button type="button" id="expNextBtn" class="btn btn-secondary btn-sm" disabled>Next</button>
+            </div>
+          </div>
+          <div id="explorerTable"></div>
+        </div>
+      </section>
     </main>
 
     <div id="stickyNotification" class="sticky-notify" role="alert" aria-live="assertive" hidden>
@@ -397,6 +525,6 @@
       </div>
     </div>
 
-    <script src="/static/js/app.js"></script>
+    <script src="/static/js/app.js?v=0.110"></script>
   </body>
 </html>

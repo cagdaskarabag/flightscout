@@ -195,7 +195,7 @@ cd "$PROJECT_ROOT"
 if [[ "$FOREGROUND" -eq 1 ]]; then
   trap cleanup_fg EXIT
   trap handle_signal_fg INT TERM
-  printf 'Starting Flight Scout v0.103 (foreground) at http://%s:%s\n' "$HOST" "$PORT" | tee -a "$STARTUP_LOG"
+  printf 'Starting Flight Scout v0.110 (foreground) at http://%s:%s\n' "$HOST" "$PORT" | tee -a "$STARTUP_LOG"
   printf 'Run report directory: %s\n' "$REPORT_DIR" | tee -a "$STARTUP_LOG"
   printf 'Press Ctrl+C to stop cleanly.\n'
   "$VENV_PY" -m uvicorn app.main:app --host "$HOST" --port "$PORT" --no-access-log &
@@ -259,7 +259,7 @@ if [[ "$READY" -ne 1 ]]; then
   exit 1
 fi
 
-printf 'Flight Scout v0.103 started in the background (terminal is free!).\n' | tee -a "$STARTUP_LOG"
+printf 'Flight Scout v0.110 started in the background (terminal is free!).\n' | tee -a "$STARTUP_LOG"
 printf '  URL:       http://%s:%s\n' "$HOST" "$PORT" | tee -a "$STARTUP_LOG"
 printf '  PID:       %s\n' "$SERVER_PID" | tee -a "$STARTUP_LOG"
 printf '  Data dir:  %s\n' "$DATA_DIR" | tee -a "$STARTUP_LOG"

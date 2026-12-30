@@ -1,4 +1,4 @@
-"""Autonomous QA & Diagnostics suite for Flight Scout v0.103 (Categories A-J).
+"""Autonomous QA & Diagnostics suite for Flight Scout v0.110 (Categories A-J).
 
 Runs safely without mutating the user's real SQLite database, stopping/restarting
 the user's running server, or disrupting active Chromium sessions.

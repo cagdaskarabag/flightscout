@@ -1,8 +1,8 @@
 # Flight Scout — Project Status
 
-> **Last verified:** `2026-12-27`
+> **Last verified:** `2026-12-29`
 > **Application root:** `flight-scout/` (NOT the repository wrapper root)
-> **Current version:** `0.103` (`app/__init__.py`, `app/config.py`, `static/index.html`)
+> **Current version:** `0.110` (`app/__init__.py`, `app/config.py`, `app/diagnostics.py`, `start.sh`, `static/index.html`)
 > **Single entry point:** Start here (and then read [`HANDOVER.md`](HANDOVER.md)) for any new human or AI engineering session.
 
 ---
@@ -15,21 +15,20 @@ Flight Scout helps a traveler or family:
 1. Plan round-trip searches across 1–3 destinations with exact passenger compositions (adults, children ages 2–17, lap infants, seat infants) and generate prioritized single-date-pair deep links for 5 providers (**Google Flights**, **Skyscanner**, **KAYAK**, **Kiwi**, **Expedia**).
 2. Collect offers either through a **visible, human-paced Chromium session** (1 window × up to 3 tabs, Login Assistant, cookie/CAPTCHA pause gates) or through **Smart Import** (copy-paste text, HTML, CSV, JSON up to `2 MiB`).
 3. Convert foreign prices to **CZK** using keyless central-bank feeds (**CNB** primary, **ECB** fallback, local SQLite cache).
-4. Compare flights fairly with strict **search/passenger isolation**, **`price_scope` safety**, **quality tiers**, **duplicate collapsing**, **explicit exclusions**, and **strict historical price deltas** (`autorun_run_id` session isolation added in `v0.103`).
+4. Compare flights fairly with strict **search/passenger isolation**, **`price_scope` safety**, **quality tiers**, **duplicate collapsing**, **explicit exclusions**, **strict historical price deltas** (`autorun_run_id` session isolation), plus **read-only Data Explorer (`Tab 5`)**, **zero-API copyable AI Decision Prompt**, and **self-contained shareable HTML export**.
 
 ---
 
-## 2. Current State Snapshot (`v0.103`)
+## 2. Current State Snapshot (`v0.110`)
 
 | Dimension | Current Verified State | Evidence Source |
 | :--- | :--- | :--- |
-| **Release Version** | `0.103` (incremental stabilization on top of `v0.102`) | `app/config.py:130`, `app/__init__.py` |
-| **Automated Test Suite** | **73 tests, 0 failures** (`pytest`: 73 passed, 1 `python_multipart` deprecation warning in `11.24s` on Linux Mint 22.3; `unittest`: 73/73 in stdlib container) | Live Linux Mint diagnostics (`2026-12-27T00:16:48Z`) & local container |
-| **Autonomous Diagnostics (A–J)** | **PASS=15, FAIL=0, WARN=0, SKIP=0** on Linux Mint 22.3 (Python `3.12.3`, `.venv`, Google Chrome, 8 CPU / 8946 MiB RAM, 3 max tabs) | User-submitted `diagnostics.json` / `FULL_DIAGNOSTIC_REPORT.pdf` (`2026-12-27`) |
-| **Live Production DB (read-only audit)** | `flight_scout.db` in WAL mode, `0o600`, `quick_check=ok`, `offers=2306`, `searches=14`, `fx_rates=31`, `import_batches=282`, `offer_matches=2306`, v0.102 & v0.103 columns present | Diagnostics Check C (`2026-12-27`) |
-| **Live Localhost Security** | `127.0.0.1:8000` GET=200, invalid Host/Origin & missing CSRF=403, strict CSP (`style-src 'self'`), 0 inline-style console errors | Diagnostics Check B, I, J (`2026-12-27`) |
-| **Real-World Auto-Run (`PRG → IST`, v0.103)** | 20/25 links imported, 5 Skyscanner links skipped (1 CAPTCHA + 4 cooldown), 0 failed, 183 offers saved (`total=176`, `cheapest_eligible=42`, `fastest_eligible=0`, `per_passenger=9`, `needs_review=134`) | User Auto-Run summary (`2026-12-27`) |
-| **In-Progress Real-World Run** | 100-link `PRG → LAS, SIN` run (`2 adults, child 6, 1 lap infant, 1 seat infant, 1000 CZK/h`) started on `v0.103`; results not yet analyzed | [`images/05-autorun-loading-v0103.png`](images/05-autorun-loading-v0103.png) |
+| **Release Version** | `0.110` (JFK→LAS stabilization: cross-line/overlap `10 CZK` fix, US carriers, export durations/leg times, compact print CSS) | `app/config.py`, `app/__init__.py` |
+| **Automated Test Suite** | **110 tests, 0 failures** (`unittest`: 110/110 in `10.435s` offline container; `v0.109` Mint `pytest`: `106 passed, 1 warning in 10.91s`) | Offline run & Mint PDF (`2026-12-29`) |
+| **Autonomous Diagnostics (A–J)** | `v0.110` offline `DiagnosticsRunner`: `PASS=10, FAIL=0, WARN=1, SKIP=4`. Last full Linux Mint run (`v0.109`, `2026-12-29T22:21:27Z`): **PASS=15, FAIL=0, WARN=0, SKIP=0** | Container & Mint PDF (`2026-12-29`) |
+| **Live Production DB (read-only audit, `v0.109`)** | `flight_scout.db` WAL, `0o600`, `quick_check=ok`, `offers=1056` *(untouched by `v0.110`)* | Diagnostics Check C (`2026-12-29`) |
+| **Real-World `v0.109` Checks** | `PRG → IST`: `20/25` links imported (`5` Skyscanner CAPTCHA/cooldown skipped, `0` failed), **`428` offers** (Expedia reached `125` offers, up from `5` in `v0.106` & `45` in `v0.108`); AI Prompt & Shareable HTML Export verified live. `JFK → LAS` exposed 4 bugs fixed in `v0.110`. | Mint Auto-Run summaries & exports (`2026-12-29`) |
+| **Next Live Check** | Install `flight-scout-v0.110.zip`, run `./run_full_diagnostics.sh`, and run a fresh `JFK → LAS` search (checking `10 CZK`, US carrier names, AI Prompt/HTML durations & clock times, and compact PDF printing) | Pending on Linux Mint |
 
 ---
 
@@ -44,14 +43,11 @@ Flight Scout helps a traveler or family:
 - Strict historical price comparison rules blocking same-run (`autorun_run_id`) and legacy same-session (`6h` / same UTC date) self-comparisons.
 
 ### Key Limitations & Open Issues (See [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md))
-- **Kiwi live capture yield:** In the real `PRG → IST` `v0.103` run, all 5 Kiwi links returned `offers=0` (`NEEDS_REVIEW`).
-- **Expedia & KAYAK review rate:** High proportion of real-world captures require review (`15/16` Expedia, `65/65` KAYAK on link 1).
-- **Skyscanner bot challenges:** Frequently triggers CAPTCHA/verification on live runs (handled honestly via pause or provider cooldown).
-- **Parser heuristics to tighten (documented, NOT modified in docs task):**
-  - `_parse_price_scope()` treats `"round trip"` / `"roundtrip"` / `"zpáteční"` as `TOTAL_ITINERARY` (`app/services/parsers.py:286`).
-  - `_match_price_token()` infers bare `$` as `"USD"` specifically on Expedia (`app/services/parsers.py:163-165`).
-  - `cheapest_eligible` in `app/services/ranking.py:661-665, 699-700` omits explicit `has_valid_currency` and `quality_level != "UNVERIFIED"` checks that `fastest_eligible` and `best_balance` enforce.
-- **Cosmetic UI issue:** Narrow `Default Depart / Return` date inputs clip placeholder text in [`images/02-smart-import-v0103.png`](images/02-smart-import-v0103.png).
+- **Kiwi live capture yield (`KI-001`):** `5/5` live `PRG → IST` links returned `offers=0` (`NEEDS_REVIEW`). Unchecked by default in `v0.104` until a real capture arrives; code retained for manual use.
+- **Expedia & KAYAK review rate (`KI-008`):** High proportion of real-world captures require review (`15/16` Expedia, `65/65` KAYAK link 1).
+- **Skyscanner bot challenges (`KI-007`):** Frequently triggers CAPTCHA/verification on live runs (handled honestly via pause or provider cooldown).
+- **Fixed / improved in `v0.105` (offline-tested `86/86`; live Mint re-check pending):** KAYAK loading/header/paid-placement filter + readiness wait (`<100% complete`), Expedia sidebar/count filter, Skyscanner CZ `"Celková cena"`, Kiwi guarantee/self-transfer badge filter, Google Flights singular `"1 adult"` header, Chromium `__CLOSED__` recovery guidance (`Auto-Run All Pending Links`), and `KI-006` `.date-pair-field` CSS fix.
+- **Verified live in `v0.104` (`PASS=15`, `80/80 pytest`, `ATH -> FCO`):** `KI-002` (`round trip` wording vs matching GF header), `KI-003` (bare `$` never guessed as `USD`), `KI-004` (`cheapest_eligible` currency & non-`UNVERIFIED` gate with durations optional), Kiwi default-off (`KI-001` mitigated), and `spot_check.py --cheapest-eligible`.
 
 ---
 

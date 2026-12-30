@@ -1,7 +1,7 @@
 # Flight Scout — Feature Status Matrix
 
-> **Version covered:** `0.103`
-> **Last verified:** `2026-12-27`
+> **Version covered:** `0.110`
+> **Last verified:** `2026-12-29`
 > **Allowed status labels:** `Working` · `Built, limited` · `Partially implemented` · `Not implemented` · `Planned` · `Deferred` · `Unverified`
 
 | Feature | Status | Evidence / Verification | Key Limitations | Tests / ADR |
@@ -12,28 +12,29 @@
 | **Visible Auto-Run Pool (1 win × ≤3 tabs)** | `Working` | Live `v0.103` `PRG → IST` (20/25 imported, 0 failed) | `PRG → LAS, SIN` 100-link run still in progress (`Unverified` completion) | `test_auto_runner.py`, [ADR-004](DECISIONS.md) |
 | **CAPTCHA / Consent Pause & Provider Cooldown Skip** | `Built, limited` | Live `PRG → IST` auto-skipped Skyscanner (1 CAPTCHA + 4 cooldown); Check E PASS | Manual solve+resume flow tested in mocks/diagnostics, not captured live in `v0.103` screenshot | `test_auto_runner.py`, `test_v102_acceptance.py` |
 | **Desktop Notification Alerts Toggle (`localStorage`)** | `Built, limited` | `static/index.html`, `images/05-autorun-loading-v0103.png` (`Disabled`) | Live OS notification delivery depends on browser permission grant (`Blocked` in Check J) | `test_v103_acceptance.py` |
-| **Google Flights Live Parsing** | `Working` | Live `v0.103` `PRG → IST` (`5/5` links, `7–8` offers/link, `0` review flags) | Total duration sometimes missing on card text | `test_parsers.py` |
-| **KAYAK Live Parsing** | `Built, limited` | Live `v0.103` `PRG → IST` (`5/5` links imported) | High review rate (`65/65` link 1; `1/1` links 2–5); bare `$` stays ambiguous | `test_v101_acceptance.py`, `test_v102_acceptance.py` |
-| **Expedia Live Parsing** | `Built, limited` | Live `v0.103` `PRG → IST` (`5/5` links imported, `13–16` offers/link) | High review rate (`15/16`, `12/13`); bare `$` inferred as `USD` (`KI-003`) | `test_v101_acceptance.py`, `test_v102_acceptance.py` |
-| **Skyscanner Live Capture & Parsing** | `Built, limited` | Fixtures pass; live `PRG → IST` hit CAPTCHA on link 1 | Frequent live bot walls (`skyscanner.cz` locale) | `test_parsers.py`, [ADR-004](DECISIONS.md) |
-| **Kiwi Live Capture & Parsing** | `Partially implemented` | Live `v0.103` `PRG → IST` returned `offers=0` on `5/5` links (`NEEDS_REVIEW`) | Fixtures pass offline, but live DOM/readiness extraction currently fails to yield offers (`KI-001`) | `test_parsers.py`, `test_v101_acceptance.py` |
-| **Smart Import (Text, HTML, CSV, JSON, `≤ 2 MiB`)** | `Working` | `app/services/parsers.py`; Check J `02-smart-import-v0103.png` | Narrow `Default Depart / Return` inputs clip placeholder (`KI-006`) | `test_parsers.py` |
-| **Import Reconciliation & Inline Field Confirm (`PATCH`)** | `Working` | `app/main.py`; `test_parsers.py` | Populated reconciliation UI not screenshot-verified on `v0.103` | `test_parsers.py` |
-| **Keyless CNB / ECB FX Caching & Manual Override** | `Working` | Live DB audit has `fx_rates=31`; Check F PASS | Requires manual refresh before/after import (`allow_network=False` during parse) | `test_fx.py`, [ADR-007](DECISIONS.md) |
+| **Google Flights Live Parsing** | `Working` | Live `v0.103`–`v0.109`; `v0.110` adds cross-line/overlap `10 CZK` fix & US carriers | Live `v0.110` `JFK → LAS` re-check pending | `test_parsers.py`, `test_v105_acceptance.py`, `test_v110_jfk_las_fixes.py` |
+| **KAYAK Live Parsing** | `Built, limited` | Live `v0.103`–`v0.109` (`250` offers on `PRG→IST`, `172 USD` on `AMS→BER`) | High `needs_review` rate on multi-stop cards | `test_v101_acceptance.py`, `test_v105_acceptance.py`, `test_v107_live_captures.py` |
+| **Expedia Live Parsing** | `Built, limited` | Yield grew `5 → 45 → 125` offers on `PRG→IST` (`v0.107`–`v0.109`); `172 USD` on `AMS→BER` | Some rows still `PER_PASSENGER` / `needs_review` | `test_v104_acceptance.py`, `test_v108_real_fixes.py` |
+| **Skyscanner Live Capture & Parsing** | `Built, limited` | Fixtures pass; `v0.105` adds Czech `"Celková cena"` recognition | Frequent live bot walls (`skyscanner.cz` locale) | `test_parsers.py`, `test_v105_acceptance.py`, [ADR-004](DECISIONS.md) |
+| **Kiwi Live Capture & Parsing** | `Built, limited` | `15–17` offers imported on `v0.107`–`v0.108` `PRG→IST`; unchecked by default | Occasional `0`-offer runs depending on live DOM | `test_parsers.py`, `test_v107_live_captures.py` |
+| **Smart Import (Text, HTML, CSV, JSON, `≤ 2 MiB`)** | `Working` | `app/services/parsers.py`; `KI-006` visually verified fixed on Mint | — | `test_parsers.py`, `test_v105_acceptance.py` |
+| **Import Reconciliation & Inline Field Confirm (`PATCH`)** | `Working` | `app/main.py`; `test_parsers.py` | Populated reconciliation UI not screenshot-verified on `v0.104`/`v0.105` | `test_parsers.py` |
+| **Keyless CNB / ECB FX Caching & Manual Override** | `Working` | Live DB audit has `fx_rates=31`; Check F PASS (`v0.104`) | Requires manual refresh before/after import (`allow_network=False` during parse) | `test_fx.py`, [ADR-007](DECISIONS.md) |
 | **Search / Passenger Isolation & Filters** | `Working` | `app/services/ranking.py`; `test_v101` & `test_v102` | Legacy `api-reference.md` omits new query params | `test_v101_acceptance.py`, `test_v102_acceptance.py` |
-| **Quality Tiers & `source_url_type`** | `Working` | `app/db.py`, `app/services/parsers.py`; Check C & F PASS | `cheapest_eligible` omits `quality_level != 'UNVERIFIED'` check (`KI-004`) | `test_v102_acceptance.py`, [ADR-009](DECISIONS.md) |
-| **Strict `Fastest` & `Best Balance` Gates** | `Working` | Live `v0.103` `PRG → IST` (`fastest_eligible=0`); Check G PASS | Conservative gates may yield `0` until richer durations/scopes captured | `test_v103_acceptance.py`, [ADR-012](DECISIONS.md) |
-| **Strict `Cheapest` Currency/Quality Parity** | `Partially implemented` | `app/services/ranking.py:661-665, 699-700` | Checks `TOTAL_ITINERARY`, `price_czk`, mismatch — omits `has_valid_currency` & `quality_level` (`KI-004`) | — |
-| **Strict Price Scope Parsing (`round trip` wording)** | `Partially implemented` | `app/services/parsers.py:286` | Maps trip-type words (`round trip`, `roundtrip`, `zpáteční`) to `TOTAL_ITINERARY` (`KI-002`) | — |
-| **Strict Historical Price Comparison (`autorun_run_id`)** | `Working` | Live DB migration verified (Check C); Check G & `03-compare-rankings-v0103.png` | Legacy rows without `autorun_run_id` rely on 6h/same-UTC-date fallback | `test_v103_acceptance.py`, [ADR-011](DECISIONS.md) |
-| **Explicit Outbound/Return Duration Labels** | `Working` | `app/services/ranking.py`; `test_v103_acceptance.py` | Depends on parser extracting leg context cleanly | `test_v103_acceptance.py`, [ADR-012](DECISIONS.md) |
-| **CLI `Top Cheapest` Flight Disambiguation** | `Partially implemented` | `run_prg_ist_test_search.py:185-205` | Omits leg times (`Out:/Ret:`), stops, durations, flight numbers (`KI-005`) | — |
-| **Localhost Security & Strict CSP (`style-src 'self'`)** | `Working` | Diagnostics Check B, I, J (`403` confirmed, `0` CSP errors) | Single-user local workstation trust model only | `test_security_reporting.py`, `test_v102_acceptance.py`, [ADR-010](DECISIONS.md) |
-| **Autonomous QA Diagnostics (JSON/HTML/PDF/Screenshots)** | `Working` | Linux Mint 22.3: `PASS=15, FAIL=0, WARN=0, SKIP=0` | Check J uses clean 1-offer DB (does not cover populated FX/history/CAPTCHA) | `test_v102_acceptance.py` |
-| **Optional Bundled uBlock Noise Filter** | `Unverified` | `extensions/ublock/` exists & loaded by `app/config.py` | No isolated A/B test verifying parsing improvement vs disabled | — |
-| **100-Link Multi-Destination Family Run (`PRG → LAS, SIN`)** | `Unverified` | Started in `images/05-autorun-loading-v0103.png` | Final run summary & exported PDFs not yet received | — |
-| **History / Data Explorer Tab** | `Deferred` | Explicitly excluded from `v0.103` scope | Planned only after core stabilization | — |
-| **AI Decision Assistant** | `Deferred` | Explicitly excluded from `v0.103` scope | Out of scope for current local-first milestone | — |
-| **UI Language Selection (EN/TR/CS)** | `Deferred` | Explicitly excluded from `v0.103` scope | UI stays English; parser handles multilingual text | — |
-| **Contextual Tooltips / Inline Glossary** | `Deferred` | Explicitly excluded from `v0.103` scope | Documented in `USER_GUIDE.md` meanwhile | — |
+| **Quality Tiers & `source_url_type`** | `Working` | `app/db.py`, `app/services/parsers.py`; Check C & F PASS (`v0.104`) | — | `test_v102_acceptance.py`, `test_v104_acceptance.py`, [ADR-009](DECISIONS.md) |
+| **Strict `Fastest` & `Best Balance` Gates** | `Working` | Live `v0.103`–`v0.104` (`fastest_eligible=0` honest); Check G PASS | Conservative gates may yield `0` until richer durations/scopes captured | `test_v103_acceptance.py`, [ADR-012](DECISIONS.md) |
+| **Strict `Cheapest` Currency/Quality Parity (`v0.104`)** | `Working` | Live-verified `v0.104` (`PASS=15`, `ATH -> FCO` PDFs, `spot_check.py --cheapest-eligible`) | Pre-`v0.105` DB noise rows preserved intentionally | `test_v104_acceptance.py`, [ADR-013](DECISIONS.md) |
+| **Strict Price Scope Parsing (`round trip` wording, `v0.104`–`v0.105`)** | `Working` | Live-verified `v0.104`; `v0.105` adds GF `"1 adult"` & Skyscanner `"Celková cena"` (`86/86` offline) | Live `v0.105` multi-provider capture check pending | `test_v104_acceptance.py`, `test_v105_acceptance.py`, [ADR-013](DECISIONS.md) |
+| **Strict Historical Price Comparison (`autorun_run_id`)** | `Working` | Live DB migration verified (Check C); Check G PASS (`v0.104`) | Legacy rows without `autorun_run_id` rely on 6h/same-UTC-date fallback | `test_v103_acceptance.py`, [ADR-011](DECISIONS.md) |
+| **Explicit Outbound/Return Duration Labels** | `Working` | `app/services/ranking.py`; `spot_check.py` prints separate `OutDur` / `RetDur` | Depends on parser extracting leg context cleanly | `test_v103_acceptance.py`, `test_v104_acceptance.py`, [ADR-012](DECISIONS.md) |
+| **CLI `Top Cheapest` Flight Disambiguation** | `Partially implemented` | `run_prg_ist_test_search.py` | Omits leg times (`Out:/Ret:`), stops, durations, flight numbers (`KI-005`) | — |
+| **Localhost Security & Strict CSP (`style-src 'self'`)** | `Working` | Diagnostics Check B, I, J (`403` confirmed, `0` CSP errors on `v0.104`) | Single-user local workstation trust model only; re-run Check J on `v0.105` | `test_security_reporting.py`, `test_v102_acceptance.py`, [ADR-010](DECISIONS.md) |
+| **Autonomous QA Diagnostics (JSON/HTML/PDF/Screenshots)** | `Working` | Last Mint `v0.109`: `PASS=15, FAIL=0, WARN=0, SKIP=0` (`106/106 pytest`); `v0.110` offline: `110/110` | Live Mint `v0.110` run pending | `test_v102_acceptance.py`, `test_v110_jfk_las_fixes.py` |
+| **Optional Bundled uBlock Noise Filter** | `Unverified` | Bundled 5-rule MV3 `declarativeNetRequest` filter in `extensions/ublock/` | Chrome 137+ blocks `--load-extension` on branded stable builds; intentionally left untouched | — |
+| **History / Data Explorer Tab (`F-01`, `Tab 5`)** | `Working` | `app/db.py` (`query_explorer_offers`, `mode=ro`), `GET /api/explorer`, `test_v106_acceptance.py` | Read-only inspector | `test_v106_acceptance.py` |
+| **AI Decision Assistant (`F-02`, Zero AI API)** | `Working` | Verified live on Mint `v0.109` (`aiprompt.txt`); `v0.110` fixes durations & `Out`/`Ret` clock times | Paste-ready prompt only (zero LLM API calls); live `v0.110` format re-check pending | `test_v106_acceptance.py`, `test_v109_export_ui.py`, `test_v110_jfk_las_fixes.py` |
+| **Shareable Single-File HTML Export** | `Working` | Verified live on Mint `v0.109` (`shareable.html`); `v0.110` fixes durations & `Out`/`Ret` clock times | XSS-safe, zero JS/CDN; live `v0.110` format re-check pending | `test_v106_acceptance.py`, `test_v109_export_ui.py`, `test_v110_jfk_las_fixes.py` |
+| **Compact Rankings Print / PDF CSS (`v0.110`)** | `Built, limited` | Hides `.exclusions-details, .exclusions-raw-list`, allows `.card` breaks in `@media print` | Offline CSS-verified; live Mint print PDF check pending | `test_v110_jfk_las_fixes.py` |
+| **UI Language Selection (EN/CS, `F-03`)** | `Deferred` | Deferred to Wave 3 (if needed) | UI stays English; parser handles multilingual text | — |
+| **Contextual Tooltips & UX Simplification (`F-04`/`F-05`)** | `Planned` | Scheduled for Wave 2 after `v0.110` stabilization | Documented in `USER_GUIDE.md` meanwhile | — |
 | **Automated Booking / Checkout / Cloud Sync** | `Not implemented` | Out of architectural scope | Intentionally excluded | — |

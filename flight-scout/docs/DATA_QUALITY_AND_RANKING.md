@@ -1,8 +1,8 @@
 # Flight Scout — Data Quality, FX & Ranking Specification
 
-> **Version covered:** `0.103`
-> **Last verified:** `2026-12-27`
-> **Source of truth:** `app/services/parsers.py`, `app/services/fx.py`, `app/services/ranking.py`, `app/services/matching.py`, `app/services/airports.py`
+> **Version covered:** `0.110`
+> **Last verified:** `2026-12-29`
+> **Source of truth:** `app/services/parsers.py`, `app/services/fx.py`, `app/services/ranking.py`, `app/services/matching.py`, `app/services/airports.py`, `app/services/export_report.py`
 > **Related docs:** [`DATA_MODEL.md`](DATA_MODEL.md) · [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) · [`DECISIONS.md`](DECISIONS.md)
 
 ---
@@ -24,13 +24,28 @@ Both visible Auto-Run captures and Tab 2 Smart Imports execute `_run_import_pipe
 5. **Airport Mismatch Detection:** Compares requested IATA vs actual itinerary airports (e.g., searching `IST` and receiving `SAW` Sabiha Gökçen sets `airport_mismatch = True` and records `airport_mismatch_reason`).
 6. **Airport Catalog Guidance (`app/services/airports.py:77-78`):** `COV` (Çukurova International Airport) is marked `primary=True` for Adana/Mersin queries; former `ADA` (Adana Şakirpaşa Airport) is marked `primary=False` with a closed-airport warning.
 
-### Known Parser Heuristics & Limitations (Recorded — NOT Changed in Docs Task)
+### Strict Price Scope, Currency & Noise Filtering Rules (`v0.104`–`v0.106`)
 
-| File & Line | Behavior Observed in Code | Risk / Impact |
+| Rule | Behavior Implemented |
+| :--- | :--- |
+| **Trip-type phrases (`KI-002`, `v0.104`)** | `"round trip"`, `"roundtrip"`, and `"zpáteční"` alone do **NOT** prove `TOTAL_ITINERARY`; without explicit total wording (`total`, `for all`, `round trip total`, `total price`, `celkem`, `celková cena`, `toplam`), `price_scope` stays `UNKNOWN`. |
+| **Google Flights same-page header guard (`v0.104`–`v0.106`)** | `Prices include required taxes + fees for N passengers|adults` promotes `UNKNOWN` → `TOTAL_ITINERARY` **only** when extracted from the **exact same page text being parsed** (`source_name == "Google Flights"`) **and** either `N` matches the offer's `passenger_signature` total or the paste has `passenger_signature = Unknown`. Singular `"1 adult"` added in `v0.105` (live-verified `60/60`); `"for 1 passenger"` singular wording fixed in `v0.106`; mismatched `N` stays `UNKNOWN` (`UNVERIFIED`). |
+| **Google Flights glued carriers (`v0.106`)** | `_normalize_google_flights_glued_text()` splits concatenated carrier names (e.g. `VuelingIberia` → `Vueling Iberia`, `LufthansaSwiss` → `Lufthansa Swiss`). |
+| **Skyscanner Czech total (`v0.105`)** | `"celková cena"` / `"celkova cena"` recognized in both `_parse_price_scope()` and `SKY_CZ_TOTAL_RE`. |
+| **Bare `$` currency (`KI-003`, `v0.104`)** | Bare `$` is **never** guessed as `"USD"` on any provider (including Expedia); `currency_original` stays `None` (`UNVERIFIED`, excluded from rankings). Explicit `US$` / `USD` / `CAD` / `AUD` codes are preserved. |
+| **KAYAK loading/header/ad filter (`v0.105`)** | Rejects `"% complete. Loading"`, `"Edit search form"`, `"Go to flights filters"`, `"Go to flights results section"`, `"Smart Filters"`, `"paid placement"`, `"Book your flight to unlock more savings"`, and `"save up to N% when you add a hotel"` blocks; `auto_runner.py` waits past `<100% complete` / `complete. loading`. |
+| **Expedia sidebar/count/header filter (`v0.105`–`v0.106`)** | Rejects `"Travel and baggage ... Seat choice included ..."` filter sidebar blocks, standalone `Airline (count)` rows, and (`v0.106`) top header chrome (`"Show less"` + `"Select your departure"` + `"Flexible dates"` / `"Sort by"` / `"How our sort order"` / `"Departing flights"`). |
+| **Kiwi guarantee/badge add-on filter (`v0.105`)** | `_ADDON_FEE_RE` covers `Kč`/`CZK`/`GBP`/`£` (`+1,019 Kč`); rejects `"Guarantee available +N Kč"` and standalone `"Self-transfer Verified by ..."` badges lacking route/duration. |
+| **Case-insensitive `UNKNOWN` (`v0.104`)** | `classify_offer_quality()` and `rank_offers()` normalize `currency_original`, `price_scope`, `passenger_signature`, and `quality_level` with `.strip().upper()`. |
+| **Horizontal-only price regex & overlap guard (`v0.110`)** | `PRICE_PATTERNS` uses horizontal whitespace only (`_HS = r"[ \t\u00a0\u202f]"`) including narrow NBSP `\u202f`; `parse_decimal_safe()` strips `\u202f`; `_parse_price()` discards suffix-currency matches overlapping a prefix-currency match (stops `1\n0\nCZK 6,045` / `10 CZK 6,045` → `10 CZK`). |
+| **US / North American & intl carriers (`v0.110`)** | `KNOWN_AIRLINES` includes major US/North American & international carriers (`American Airlines`, `Delta`, `United`, `JetBlue`, `Alaska`, `Southwest`, `Spirit`, `Frontier`, etc.) with negative lookaheads blocking `United States/Kingdom/Arab/Nations`, `Spirit of/level`, and `Alaska time/zone/cruise`. |
+| **Export durations & leg clock times (`v0.110`)** | `export_report.py` formats real durations (no raw `BOTH_LEGS` / `OUTBOUND_ONLY`) and reads `outbound_times_display` / `return_times_display` for both AI prompt and Shareable HTML export. |
+
+### Remaining Live Parser Limitations
+
+| Area | Behavior Observed | Risk / Impact |
 | :--- | :--- | :--- |
-| `app/services/parsers.py:286` (`_parse_price_scope`) | Matches `"round trip"`, `"roundtrip"`, and `"zpáteční"` as `TOTAL_ITINERARY`. | Those phrases describe **trip type**, not necessarily whether a multi-traveler price is total family fare vs per-passenger. |
-| `app/services/parsers.py:163-165` (`_match_price_token`) | Infers bare `$` as `"USD"` specifically when `source_name == "Expedia"` (adding an `uncertain_fields` note). | On non-US Expedia locales bare `$` could be CAD/AUD; KAYAK and other providers keep bare `$` as `None`. |
-| Real-world `v0.103` `PRG → IST` run | Kiwi returned `0` offers on `5/5` links; Expedia flagged `15/16` and `12/13` offers `needs_review`; KAYAK flagged `65/65` on link 1. | Provider DOM changes and missing scope/currency markers drive high manual-review rates and low Kiwi yield. |
+| Pre-`v0.105` SQLite history & Kiwi (`KI-001`) | Existing `v0.103`/`v0.104` DB rows stay intact (including old Expedia sidebar & KAYAK loading captures). Kiwi remains unchecked by default until a real live capture arrives. | Old historical rows may still appear in unfiltered `spot_check.py`; `v0.105` prevents *new* noise rows from being imported. Live `v0.105` re-check pending. |
 
 ---
 
@@ -89,18 +104,18 @@ Before ranking tables are computed, duplicate captures of the same flight are co
 
 ## 8. Ranking Eligibility Decision Matrix (`rank_offers()`, `app/services/ranking.py:640-725`)
 
-| Gate Condition | **Cheapest** | **Fastest** *(strict `v0.103`)* | **Best Balance** | **Per-Passenger Separate** |
+| Gate Condition | **Cheapest** *(tightened `v0.104`)* | **Fastest** *(strict `v0.103+`)* | **Best Balance** | **Per-Passenger Separate** |
 | :--- | :---: | :---: | :---: | :---: |
 | `price_scope == TOTAL_ITINERARY` | Required | Required | Required | Excluded (`== PER_PASSENGER`) |
 | `price_czk is not None` | Required | Required | Required | Optional (shown in native/CZK) |
 | `not airport_mismatch` | Required | Required | Required | Shown with `AIRPORT MISMATCH` badge |
-| `currency_original` valid (`not "" / "UNKNOWN"`) | **Not checked** *(see note below)* | Required | Required | Shown |
-| `quality_level != "UNVERIFIED"` | **Not checked** *(see note below)* | Required | Required | Shown |
-| `outbound_duration_min > 0` AND `return_duration_min > 0` | Not required | Required | Required | Not required |
-| `total_journey_duration_min > 0` AND `layover_included != "NO"` | Not required | Required | Required | Not required |
+| `currency_original` valid (`not "" / "UNKNOWN"`, case-insensitive) | **Required (`v0.104`)** | Required | Required | Shown |
+| `quality_level != "UNVERIFIED"` (case-insensitive) | **Required (`v0.104`)** | Required | Required | Shown |
+| `outbound_duration_min > 0` AND `return_duration_min > 0` | **Optional** | Required | Required | Not required |
+| `total_journey_duration_min > 0` AND `layover_included != "NO"` | **Optional** | Required | Required | Not required |
 | **Sort Key** | Asc `price_czk` | Asc `total_journey_duration_min` | Asc `balance_score_czk` | Asc `price_czk` |
 
-> **Discrepancy noted (`app/services/ranking.py:661-665, 699-700`):** `cheapest_eligible` checks `has_total_czk` (`price_scope == TOTAL_ITINERARY`, `price_czk is not None`, `not airport_mismatch`) and does **not** currently check `has_valid_currency` or `quality_level != "UNVERIFIED"`, unlike `fastest_eligible` and `best_balance`. Tracked as `KI-004` in [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
+> **Separation principle (`v0.104`):** `Cheapest` protects **price correctness** (durations stay optional so verified total-price offers remain rankable even when duration is missing). `Fastest` and `Best Balance` protect **both price and duration correctness**. `spot_check.py --cheapest-eligible` mirrors the exact `Cheapest` gate in read-only mode.
 
 ### Best Balance Formula
 
@@ -139,12 +154,12 @@ Candidate ranking selects: `EXACT` before `APPROXIMATE`, same airline first, the
 
 ---
 
-## 10. Provider Reliability Snapshot (Observed `v0.103` Evidence)
+## 10. Provider Reliability Snapshot (Observed `v0.107`–`v0.109` Evidence)
 
-| Provider | Deep-Link Support | Observed Real-World `v0.103` Behavior (`PRG → IST`, 25 links) |
+| Provider | Deep-Link Support | Observed Real-World Behavior (`PRG → IST`, `AMS → BER`, `JFK → LAS`) |
 | :--- | :--- | :--- |
-| **Google Flights** | Natural-language `?q=` hint + `curr=CZK&hl=en` | `5/5` links imported reliably (`7–8` offers/link, `0` flagged review). |
-| **KAYAK** | Exact path dates + `adults`, child ages, `1L`/`1S` infants | `5/5` links imported, but high `needs_review` rate (`65/65` on link 1; `1/1` on links 2–5). |
-| **Expedia** | Exact `leg1`/`leg2` dates + passengers (`inftinlap` flag) | `5/5` links imported (`13–16` offers/link), high `needs_review` (`15/16`, `12/13`). |
-| **Skyscanner** | `skyscanner.cz` exact dates + `adultsv2` / `childrenv2` | Frequent CAPTCHA wall (link 1 blocked, 4 remaining auto-cooldown skipped). |
-| **Kiwi** | `/deep` exact dates + `currency=CZK` | `5/5` links returned `offers=0` (`NEEDS_REVIEW`) in the `PRG → IST` run; parser/readiness review needed. |
+| **Google Flights** | Natural-language `?q=` hint + `curr=CZK&hl=en` | Reliable capture (`30–39` offers on `PRG→IST`); `v0.110` fixes `10 CZK` cross-line/overlap misparse & missing US carriers seen on `JFK→LAS`. |
+| **KAYAK** | Exact path dates + `adults`, child ages, `1L`/`1S` infants | High yield (`250` offers on `PRG→IST`); strong price agreement (`172 USD` on `AMS→BER`, `255–267 USD` on `JFK→LAS`); elevated `needs_review` on multi-stop cards. |
+| **Expedia** | Exact `leg1`/`leg2` dates + passengers (`inftinlap` flag) | Yield improved `5 → 45 → 125` offers on `PRG→IST` (`v0.107`–`v0.109`); strong agreement with KAYAK (`172 USD`, `257–267 USD`). |
+| **Skyscanner** | `skyscanner.cz` exact dates + `adultsv2` / `childrenv2` | Frequent CAPTCHA wall (link 1 blocked, remaining links cleanly auto-cooldown skipped). |
+| **Kiwi** | `/deep` exact dates + `currency=CZK` | Improved to `15–17` offers on `v0.107`–`v0.108` `PRG→IST`; stays unchecked by default for manual opt-in. |

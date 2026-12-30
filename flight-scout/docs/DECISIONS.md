@@ -1,6 +1,6 @@
 # Flight Scout — Architecture Decision Records (ADRs)
 
-> **Last verified:** `2026-12-27`
+> **Last verified:** `2026-12-28`
 > **Policy:** Only record decisions supported by repository code, tests, docs, or verified user scope notes. Do NOT fabricate dates or alternatives when not documented.
 
 ---
@@ -16,11 +16,12 @@
 | [ADR-005](#adr-005-non-automated-login-assistant-sharing-persistent-profile) | Non-Automated Login Assistant Sharing Persistent Profile | Accepted | `0.100+` |
 | [ADR-006](#adr-006-5-provider-deep-link-model-with-parameter-honesty) | 5-Provider Deep-Link Model with Parameter Honesty | Accepted | `0.100+` |
 | [ADR-007](#adr-007-keyless-cnbecb-fx-feeds-offline-lookup-on-import) | Keyless CNB/ECB FX Feeds, Offline Lookup on Import | Accepted | `0.100+` |
-| [ADR-008](#adr-008-strict-price_scope-isolation-never-fabricate-totals) | Strict `price_scope` Isolation (Never Fabricate Totals) | Accepted | `0.100+` (tightened `0.103`) |
+| [ADR-008](#adr-008-strict-price_scope-isolation-never-fabricate-totals) | Strict `price_scope` Isolation (Never Fabricate Totals) | Accepted | `0.100+` (tightened `0.103`–`0.104`) |
 | [ADR-009](#adr-009-quality-tiers-source_url_type-classification) | Quality Tiers & `source_url_type` Classification | Accepted | `0.102` |
 | [ADR-010](#adr-010-strict-csp-zero-inline-styles-localhost-csrf) | Strict CSP (Zero Inline Styles) & Localhost CSRF | Accepted | `0.102` |
 | [ADR-011](#adr-011-auto-run-session-id-autorun_run_id-9-rule-history-guards) | Auto-Run Session ID (`autorun_run_id`) & 9-Rule History Guards | Accepted | `0.103` |
 | [ADR-012](#adr-012-strict-fastest-eligibility-explicit-leg-labels) | Strict `Fastest` Eligibility & Explicit Leg Labels | Accepted | `0.103` |
+| [ADR-013](#adr-013-v0104-correctness-stabilization-scope-currency-cheapest-gate-kiwi-default) | `v0.104` Correctness Stabilization (Scope, Bare `$`, `Cheapest` Gate, Kiwi Default) | Accepted | `0.104` |
 
 ---
 
@@ -70,7 +71,7 @@
 - **Status:** Accepted | **Version:** `0.100+` (tightened `0.103`) | **Code:** `app/services/ranking.py`, `app/services/parsers.py`
 - **Context:** Child/infant taxes differ per carrier, so multiplying a `PER_PASSENGER` fare by traveler count produces false family totals.
 - **Decision:** Partition `TOTAL_ITINERARY`, `PER_PASSENGER`, and `UNKNOWN`. Never multiply `PER_PASSENGER` into family totals; surface them separately.
-- **Consequences:** Honest comparisons; **note open discrepancy:** `_parse_price_scope()` still maps `"round trip"`/`"roundtrip"`/`"zpáteční"` to `TOTAL_ITINERARY` (`KI-002`).
+- **Consequences:** Honest comparisons; tightened further in `v0.104` ([ADR-013](#adr-013-v0104-correctness-stabilization-scope-currency-cheapest-gate-kiwi-default)) so bare `"round trip"` wording no longer maps to `TOTAL_ITINERARY` (`KI-002`).
 
 ### ADR-009: Quality Tiers & `source_url_type` Classification
 - **Status:** Accepted | **Version:** `0.102` | **Code:** `app/models.py`, `app/db.py`, `app/services/parsers.py`
@@ -94,4 +95,14 @@
 - **Status:** Accepted | **Version:** `0.103` | **Date:** `2026-12-27` | **Code:** `app/services/ranking.py`, `static/js/app.js`
 - **Context:** `v0.102` allowed `PER_PASSENGER` or ambiguous offers into `Fastest`, misleading family buyers.
 - **Decision:** Require `TOTAL_ITINERARY`, valid currency, `price_czk`, `quality_level != "UNVERIFIED"`, both outbound & return durations (`> 0`), `total_journey_duration_min > 0`, `layover_included != "NO"`, and no airport mismatch. Render partial durations explicitly (`Outbound only`, `Return only`, `Total journey: ...`, `Unavailable`). Accept `Fastest Eligible = 0` as correct behavior.
-- **Consequences:** Zero false fastest winners (`fastest_eligible=0` observed honestly on live `PRG → IST` `v0.103` run); `cheapest_eligible` parity gap remains tracked (`KI-004`).
+- **Consequences:** Zero false fastest winners (`fastest_eligible=0` observed honestly on live `PRG → IST` `v0.103` run); `cheapest_eligible` parity gap closed in `v0.104` ([ADR-013](#adr-013-v0104-correctness-stabilization-scope-currency-cheapest-gate-kiwi-default)).
+
+### ADR-013: `v0.104` Correctness Stabilization (Scope, Currency, `Cheapest` Gate, Kiwi Default)
+- **Status:** Accepted | **Version:** `0.104` | **Date:** `2026-12-28` | **Code:** `app/services/parsers.py`, `app/services/ranking.py`, `static/index.html`, `spot_check.py`
+- **Context:** Auditing `v0.103` surfaced three ranking-accuracy risks (`KI-002` `"round trip"` treated as `TOTAL_ITINERARY`, `KI-003` bare `$` guessed as `USD` on Expedia, `KI-004` `cheapest_eligible` omitting currency and `UNVERIFIED` checks) plus `KI-001` (`5/5` Kiwi live links returning `0` offers).
+- **Decision:**
+  1. Remove `"round trip"`/`"roundtrip"`/`"zpáteční"` from `TOTAL_ITINERARY` keywords; keep Google Flights same-page header confirmation (`Prices include required taxes + fees for N passengers`) **only** from the same parse text and matching `passenger_signature`.
+  2. Never infer `"USD"` from bare `$` on any provider.
+  3. Require `TOTAL_ITINERARY`, `price_czk`, valid non-`UNKNOWN` currency, `quality_level != "UNVERIFIED"`, and no airport mismatch for `cheapest_eligible`, keeping durations **optional** for `Cheapest` (mandatory only for `Fastest`/`Best Balance`). Normalize `UNKNOWN` checks case-insensitively.
+  4. Uncheck Kiwi by default in `static/index.html` while keeping all Kiwi provider/deep-link/parser/Login Assistant code intact for manual opt-in.
+- **Consequences:** Verified by `80/80` offline tests (`test_v104_acceptance.py`) and real Google Flights / Skyscanner CZ fixture probes; live Linux Mint `v0.104` diagnostics and `spot_check.py --cheapest-eligible` audit remain to be executed.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Flight Scout v0.103 — Autonomous QA & Full Diagnostics Suite (Categories A-J)
+# Flight Scout v0.106 — Autonomous QA & Full Diagnostics Suite (Categories A-J)
 # Safely audits read-only DB & live server (if running) without mutating real data
 # or stopping/restarting existing processes or Chromium sessions.
 

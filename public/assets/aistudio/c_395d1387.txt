@@ -1,0 +1,125 @@
+=== EXPEDIA SAMPLE (PRG->IST & COV->GZT) ===
+('PRG', 'SAW', '164', 'USD', 'PER_PASSENGER', 2022)
+Cheapest, Select Turkish Airlines flight, departing at 9:30am, arriving at 2:20pm, priced at $164 Roundtrip per traveler. Nonstop.
+9:30am
+2:20pm
+Prague (PRG) - Istanbul (IST)
+Prague (P R G) - Istanbul (I S T)
+Turkish Airlines
+2h 50m • Nonstop
+$164
+$164
+Roundtrip per traveler
+Cheapest, Select Turkish Airlines flight, departing at 2:45pm, arriving at 7:30pm, priced at $164 Roundtrip per traveler. Nonstop.
+2:45pm
+7:30pm
+Prague (PRG) - Istanbul (IST)
+Prague (P R G) - Istanbul (I S T)
+Turkish Airlines
+2h 45m • Nonstop
+$164
+$164
+Roundtrip per traveler
+Select Pegasus Airlines flight, departing at 10:30am, arriving at 3:10pm, priced at $168 Roundtrip per traveler. Nonstop.
+10:30am
+3:10pm
+Prague (PRG) - Istanbul (SAW)
+Prague (P R G) - Istanbul (S A W)
+Pegasus Airlines
+2h 40m • Nonstop
+$168
+$168
+Roundtrip per traveler
+Cheapest, Select Turkish Airlines flight, departing at 7:20pm, arriving at 12:05
+--------------------------------------------------
+('PRG', 'SAW', '164', 'USD', 'PER_PASSENGER', 2022)
+Cheapest, Select Turkish Airlines flight, departing at 9:30am, arriving at 2:20pm, priced at $164 Roundtrip per traveler. Nonstop.
+9:30am
+2:20pm
+Prague (PRG) - Istanbul (IST)
+Prague (P R G) - Istanbul (I S T)
+Turkish Airlines
+2h 50m • Nonstop
+$164
+$164
+Roundtrip per traveler
+Select Pegasus Airlines flight, departing at 10:30am, arriving at 3:10pm, priced at $180 Roundtrip per traveler. Nonstop.
+10:30am
+3:10pm
+Prague (PRG) - Istanbul (SAW)
+Prague (P R G) - Istanbul (S A W)
+Pegasus Airlines
+2h 40m • Nonstop
+$180
+$180
+Roundtrip per traveler
+Cheapest, Select Turkish Airlines flight, departing at 7:20pm, arriving at 12:05am, priced at $164 Roundtrip per traveler. Nonstop. Arrives 1 day later.
+7:20pm
+12:05am
++1
+Prague (PRG) - Istanbul (IST)
+Prague (P R G) - Istanbul (I S T)
+Turkish Airlines
+2h 45m • Nonstop
+$164
+$164
+Roundtrip per traveler
+Bundle & Save in Istanbul!
+Save up to $974 by booking 
+--------------------------------------------------
+
+=== KAYAK 5x 318 USD CHECK (PRG->IST) ===
+#1 ('2027-02-09', '2027-02-11', 'Turkish Airlines', 'Turkish Airlines', 170, 160, 'TOTAL_ITINERARY')
+Compare | 9:30 am – 2:20 pm | Turkish Airlines | nonstop | 2h 50m | PRG - IST | 5:45 pm – 6:25 pm | Turkish Airlines | nonstop | 2h 40m | IST - PRG | 1 | 0 | $159 | / person | $318 total | EcoFly | Select
+#2 ('2027-02-09', '2027-02-11', 'Turkish Airlines', 'Turkish Airlines', 165, 160, 'TOTAL_ITINERARY')
+Compare | 2:45 pm – 7:30 pm | Turkish Airlines | nonstop | 2h 45m | PRG - IST | 5:45 pm – 6:25 pm | Turkish Airlines | nonstop | 2h 40m | IST - PRG | 1 | 0 | $159 | / person | $318 total | EcoFly | Select
+#3 ('2027-02-09', '2027-02-11', 'Turkish Airlines', 'Turkish Airlines', 170, 155, 'TOTAL_ITINERARY')
+Compare | 9:30 am – 2:20 pm | Turkish Airlines | nonstop | 2h 50m | PRG - IST | 8:00 am – 8:35 am | Turkish Airlines | nonstop | 2h 35m | IST - PRG | 1 | 0 | $159 | / person | $318 total | EcoFly | Select
+#4 ('2027-02-09', '2027-02-11', 'Turkish Airlines', 'Turkish Airlines', 165, 155, 'TOTAL_ITINERARY')
+Compare | 2:45 pm – 7:30 pm | Turkish Airlines | nonstop | 2h 45m | PRG - IST | 8:00 am – 8:35 am | Turkish Airlines | nonstop | 2h 35m | IST - PRG | 1 | 0 | $159 | / person | $318 total | EcoFly | Select
+#5 ('2027-02-09', '2027-02-11', 'Turkish Airlines', 'Turkish Airlines', 165, 160, 'TOTAL_ITINERARY')
+Compare | 7:20 pm – 12:05 am+1 | Turkish Airlines | nonstop | 2h 45m | PRG - IST | 5:45 pm – 6:25 pm | Turkish Airlines | nonstop | 2h 40m | IST - PRG | 1 | 0 | $159 | / person | $318 total | EcoFly | Select
+
+=== KAYAK COV->GZT UNKNOWN SAMPLE ===
+('152', 'USD', 'UNKNOWN', 1, '["Price scope unverified (UNKNOWN total vs per-passenger)"]')
+Best
+10:45 am – 3:20 pm
+Pegasus Airlines
+1 stop
+SAW
+1h 20m layover, Istanbul Sabiha Gokcen
+4h 35m
+COV - GZT
+5:10 am – 9:45 am
+Pegasus Airlines
+1 stop
+SAW
+1h 25m layover, Istanbul Sabiha Gokcen
+4h 35m
+GZT - COV
+1
+$152
+Economy Cabin
+Select
+--------------------------------------------------
+('150', 'USD', 'UNKNOWN', 1, '["Price scope unverified (UNKNOWN total vs per-passenger)"]')
+Cheapest
+11:50 pm – 6:50 am+1
+Pegasus Airlines
+1 stop
+SAW
+3h 45m layover, Istanbul Sabiha Gokcen
+7h 00m
+COV - GZT
+5:10 am – 9:45 am
+Pegasus Airlines
+1 stop
+SAW
+1h 25m layover, Istanbul Sabiha Gokcen
+4h 35m
+GZT - COV
+1
+$150
+Economy Cabin
+Select
+--------------------------------------------------

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Flight Scout v0.105 — Full Diagnostic Report</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 24px; background: #f8fafc; color: #0f172a; }
+    .wrap { max-width: 1100px; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 18px; margin-bottom: 18px; }
+    h1 { margin: 0 0 6px; font-size: 1.4rem; }
+    h2 { margin: 0 0 10px; font-size: 1.1rem; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+    .kpi { background: #f1f5f9; border-radius: 8px; padding: 10px 12px; }
+    .kpi strong { display: block; font-size: 1.3rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; }
+    td.num { white-space: nowrap; text-align: right; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .b-pass { background: #dcfce7; color: #166534; }
+    .b-fail { background: #fee2e2; color: #991b1b; }
+    .b-warn { background: #fef3c7; color: #92400e; }
+    .b-skip { background: #e2e8f0; color: #334155; }
+    .shot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px; }
+    figure { margin: 0; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; background: #fff; break-inside: avoid; page-break-inside: avoid; }
+    img { width: 100%; height: auto; display: block; border-radius: 4px; }
+    figcaption { margin-top: 6px; font-size: 0.82rem; color: #475569; }
+    @media print {
+      body { margin: 12px; }
+      .shot-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      figure { break-inside: avoid; page-break-inside: avoid; }
+      img { max-height: 520px; object-fit: contain; object-position: top center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Flight Scout v0.105 — Autonomous QA &amp; Diagnostic Report</h1>
+      <div>Generated (UTC): 2026-12-28T22:18:32+00:00 | Platform: Linux 7.0.0-56-generic (x86_64) | Python: 3.12.3 | Redaction: ENABLED</div>
+      <div class="kpis">
+        <div class="kpi"><span>PASS</span><strong>15</strong></div>
+        <div class="kpi"><span>FAIL</span><strong>0</strong></div>
+        <div class="kpi"><span>WARN</span><strong>0</strong></div>
+        <div class="kpi"><span>SKIP</span><strong>0</strong></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Checks Summary (Categories A–J)</h2>
+      <table>
+        <thead><tr><th>Category</th><th>Check</th><th>Status</th><th>Detail</th><th>Duration</th></tr></thead>
+        <tbody><tr><td>A. Environment</td><td>Python &amp; Packages</td><td><span class='badge b-pass'>PASS</span></td><td>All packages available (fastapi=0.115.6, uvicorn=0.34.0, pydantic=2.10.4, multipart=0.0.20, playwright=stdlib, pytest=8.3.4, sqlite3=3.45.1)</td><td class='num'>987.8 ms</td></tr><tr><td>A. Environment</td><td>Shell Scripts Syntax</td><td><span class='badge b-pass'>PASS</span></td><td>bash -n clean for kurulum.sh(rc=0,exec=True), start.sh(rc=0,exec=True), run_full_diagnostics.sh(rc=0,exec=True)</td><td class='num'>18.3 ms</td></tr><tr><td>A. Environment</td><td>Capacity &amp; Browser Binary</td><td><span class='badge b-pass'>PASS</span></td><td>cpus=8, mem_avail_mb=8703, workers=3, browser=Google Chrome (True)</td><td class='num'>0.6 ms</td></tr><tr><td>B. Security</td><td>Localhost Guardrails &amp; Sanitizers</td><td><span class='badge b-pass'>PASS</span></td><td>Host/Origin validation, HTTPS-only URL sanitizer, and HTML script stripping verified.</td><td class='num'>0.9 ms</td></tr><tr><td>B. Security</td><td>Log &amp; Artifact Secret Redaction</td><td><span class='badge b-pass'>PASS</span></td><td>All tokens, cookies, emails, query secrets, and CSRF headers scrubbed cleanly.</td><td class='num'>0.0 ms</td></tr><tr><td>C. Database</td><td>Real SQLite Read-Only Audit</td><td><span class='badge b-pass'>PASS</span></td><td>Read-only audit untouched (mtime/size preserved); quick_check=ok, wal=wal, perms=0o600, offers=3210</td><td class='num'>21.8 ms</td></tr><tr><td>C. Database</td><td>Isolated v0.103 Schema &amp; Migration</td><td><span class='badge b-pass'>PASS</span></td><td>Temp legacy SQLite DB migrated cleanly to v0.103 schema (incl. autorun_run_id &amp; index) preserving existing rows.</td><td class='num'>84.1 ms</td></tr><tr><td>D. Unit Tests</td><td>Offline Automated Test Suite</td><td><span class='badge b-pass'>PASS</span></td><td>pytest exit=0 (86 passed, 1 warning in 13.51s)</td><td class='num'>14775.3 ms</td></tr><tr><td>E. Auto-Run</td><td>Pause/Skip/Resume State Transitions</td><td><span class='badge b-pass'>PASS</span></td><td>skip_current, skip_provider, resume_capture, and stop all reset WAITING_FOR_HUMAN/STOPPED_CAPTCHA -&gt; LOADING atomically.</td><td class='num'>3.7 ms</td></tr><tr><td>F. Parsers &amp; Quality</td><td>Multi-Provider Parsers &amp; Quality Tiers</td><td><span class='badge b-pass'>PASS</span></td><td>Skyscanner A1/noise cleanup, KAYAK bag-fee/SAW/duration, Kiwi sidebar exclusion, and quality levels verified.</td><td class='num'>10.2 ms</td></tr><tr><td>F. Parsers &amp; Quality</td><td>Keyless CNB &amp; ECB FX Parsers</td><td><span class='badge b-pass'>PASS</span></td><td>CNB daily.txt and ECB XML Decimal FX parsers verified.</td><td class='num'>6.8 ms</td></tr><tr><td>G. Ranking &amp; History</td><td>Isolation, Fastest Rules &amp; Price History</td><td><span class='badge b-pass'>PASS</span></td><td>Destination cross-search + pax isolation, single-leg Fastest exclusion, and -400 CZK history comparison verified.</td><td class='num'>1.4 ms</td></tr><tr><td>H. CLI Output</td><td>CLI Currency Formatting Check</td><td><span class='badge b-pass'>PASS</span></td><td>CLI summary prints price_czk with &#x27;CZK&#x27; (and original price/currency separately), never &#x27;CZK USD&#x27;.</td><td class='num'>3.2 ms</td></tr><tr><td>I. Live Server</td><td>Read-Only Localhost HTTP &amp; 403 Checks</td><td><span class='badge b-pass'>PASS</span></td><td>Live server healthy at 127.0.0.1:8000 (GET=200, Host/CSRF rejections=403).</td><td class='num'>352.4 ms</td></tr><tr><td>J. Headless UI</td><td>Playwright UI Smoke &amp; Screenshots</td><td><span class='badge b-pass'>PASS</span></td><td>Captured 4 UI screenshots on isolated ephemeral server with 0 app console/page errors.</td><td class='num'>5170.2 ms</td></tr></tbody>
+      </table>
+    </div>
+    <section class='card'><h2>Captured UI Screenshots (Isolated Temp Server)</h2><div class='shot-grid'><figure><img src='screenshots/01_search.png' alt='01_search.png' /><figcaption>01_search.png</figcaption></figure><figure><img src='screenshots/02_import.png' alt='02_import.png' /><figcaption>02_import.png</figcaption></figure><figure><img src='screenshots/03_compare_rankings.png' alt='03_compare_rankings.png' /><figcaption>03_compare_rankings.png</figcaption></figure><figure><img src='screenshots/04_history_fx.png' alt='04_history_fx.png' /><figcaption>04_history_fx.png</figcaption></figure></div></section>
+  </div>
+</body>
+</html>

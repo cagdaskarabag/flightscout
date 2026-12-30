@@ -1,0 +1,54 @@
+{
+  "app_version": "0.107",
+  "generated_at_utc": "2026-12-29T20:43:41+00:00",
+  "output_dir": "/home/cagdas/.local/share/flight-scout/reports/diagnostics/2026-12-29_214341",
+  "redaction_enabled": true,
+  "totals": {
+    "PASS": 15,
+    "FAIL": 0,
+    "WARN": 0,
+    "SKIP": 0
+  },
+  "files": [
+    {
+      "path": "FULL_DIAGNOSTIC_REPORT.html",
+      "size_bytes": 7298,
+      "sha256": "7b356b854ba31a7fc8e2fc1fa813b0b4b6ce4d04d5af40c2832d8dd2ad4bb2e7"
+    },
+    {
+      "path": "FULL_DIAGNOSTIC_REPORT.pdf",
+      "size_bytes": 724271,
+      "sha256": "a31e58507c518c705bbb0ac9c53b5bdf8a5e6434064e4295e8222c5c5b416186"
+    },
+    {
+      "path": "diagnostics.json",
+      "size_bytes": 5665,
+      "sha256": "afb9ff12c62f9c704a37f3fe1e8f1c267e8cac262dd4c88ddfbaf3189a83d566"
+    },
+    {
+      "path": "diagnostics.log",
+      "size_bytes": 2548,
+      "sha256": "dc5277b2e6cb58a0d463c652c496f4569253c076b1f806e3052d362ce2b131f9"
+    },
+    {
+      "path": "screenshots/01_search.png",
+      "size_bytes": 399276,
+      "sha256": "c00a065ba9c9a24af1b86b0f0a0d1a0de64176e3e219a252db805b0a07944f2f"
+    },
+    {
+      "path": "screenshots/02_import.png",
+      "size_bytes": 106622,
+      "sha256": "6058f13366347e0f8f81f7168824e3cbd6553de386825040cfd407aa4a9fa87b"
+    },
+    {
+      "path": "screenshots/03_compare_rankings.png",
+      "size_bytes": 263450,
+      "sha256": "ecb7baa08f0f7e80673ea6528f694ec7636e185a791a5786b2beeddc9a27923f"
+    },
+    {
+      "path": "screenshots/04_history_fx.png",
+      "size_bytes": 95574,
+      "sha256": "3dffedc66d3e56db868f8cb40cfac20bf6b4de567b7fecbea49b0fa5348b77b5"
+    }
+  ]
+}

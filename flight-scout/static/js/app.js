@@ -302,6 +302,7 @@
     });
     if (tabName === "results") loadRankings();
     if (tabName === "history") loadHistoryAndFx();
+    if (tabName === "explorer") loadExplorer(false);
   }
 
   function renderKpis(container, items) {
@@ -914,6 +915,306 @@
     }
   }
 
+  function buildActiveRankingParams() {
+    const vph = validateVphInput();
+    if (vph === null) return null;
+    const searchSel = document.getElementById("rankSearchFilter");
+    const destSel = document.getElementById("rankDestinationFilter");
+    const routeSel = document.getElementById("rankRouteFilter");
+    const sourceSel = document.getElementById("rankSourceFilter");
+    const paxSel = document.getElementById("rankPaxFilter");
+    const params = new URLSearchParams();
+    params.set("value_per_hour", String(vph));
+    const chosenSearch = searchSel.value || state.selectedRankSearchId || (state.activeSearch ? state.activeSearch.search_id : "");
+    if (chosenSearch === "__ALL__") {
+      params.set("include_all", "true");
+    } else if (chosenSearch && chosenSearch !== "__DEST__") {
+      params.set("search_id", chosenSearch);
+    }
+    if (destSel && destSel.value) params.set("destination", destSel.value);
+    if (routeSel.value) params.set("route", routeSel.value);
+    if (sourceSel.value) params.set("source", sourceSel.value);
+    if ((chosenSearch === "__ALL__" || chosenSearch === "__DEST__") && paxSel.value) {
+      params.set("pax_signature", paxSel.value);
+    }
+    return params;
+  }
+
+  function setInlineStatus(elNode, text, kind = "") {
+    if (!elNode) return;
+    elNode.textContent = text;
+    elNode.className = kind === "error"
+      ? "hint inline-status-error"
+      : (kind === "ok" ? "hint inline-status-ok" : "hint");
+  }
+
+  async function generateAiPrompt() {
+    const prefsEl = document.getElementById("aiAssistantPrefs");
+    const outEl = document.getElementById("aiPromptOutput");
+    const statusEl = document.getElementById("aiPromptStatus");
+    const copyBtn = document.getElementById("copyAiPromptBtn");
+    const genBtn = document.getElementById("generateAiPromptBtn");
+    const params = buildActiveRankingParams();
+    if (!params) {
+      const vphErr = document.getElementById("rankVphError");
+      const msg = (vphErr && vphErr.textContent) || "Check CZK / hour value at the top of this tab (0–10000).";
+      setInlineStatus(statusEl, msg, "error");
+      return;
+    }
+    if (prefsEl && prefsEl.value.trim()) params.set("preferences", prefsEl.value.trim());
+    genBtn.disabled = true;
+    setInlineStatus(statusEl, "Generating prompt...");
+    try {
+      const data = await apiFetch(`/api/rankings/ai-prompt?${params.toString()}`);
+      outEl.value = data.prompt || "";
+      copyBtn.disabled = !outEl.value;
+      setInlineStatus(
+        statusEl,
+        outEl.value
+          ? `Ready (${data.char_count || outEl.value.length} chars) — click Copy Prompt and paste into ChatGPT or Gemini.`
+          : "No prompt text returned.",
+        outEl.value ? "ok" : "error"
+      );
+    } catch (err) {
+      setInlineStatus(statusEl, `Could not generate AI prompt: ${err.message}`, "error");
+      showBanner(`Could not generate AI prompt: ${err.message}`, "error");
+    } finally {
+      genBtn.disabled = false;
+    }
+  }
+
+  async function exportShareableHtml() {
+    const btn = document.getElementById("exportHtmlReportBtn");
+    const statusEl = document.getElementById("exportHtmlStatus");
+    const params = buildActiveRankingParams();
+    if (!params) {
+      const vphErr = document.getElementById("rankVphError");
+      const msg = (vphErr && vphErr.textContent) || "Check CZK / hour value at the top of this tab (0–10000).";
+      setInlineStatus(statusEl, msg, "error");
+      return;
+    }
+    const prefsEl = document.getElementById("aiAssistantPrefs");
+    if (prefsEl && prefsEl.value.trim()) params.set("note", prefsEl.value.trim());
+    if (btn) btn.disabled = true;
+    setInlineStatus(statusEl, "Preparing HTML report...");
+    try {
+      const resp = await fetch(`/api/rankings/export?${params.toString()}`, { method: "GET" });
+      if (!resp.ok) {
+        let detail = `HTTP ${resp.status}`;
+        try {
+          const errJson = await resp.json();
+          if (errJson && errJson.detail) detail = errJson.detail;
+        } catch {
+          // keep HTTP status fallback
+        }
+        throw new Error(detail);
+      }
+      const htmlText = await resp.text();
+      const filename = `flight-scout-report-${new Date().toISOString().slice(0, 10)}.html`;
+      const blob = new Blob([htmlText], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = el("a", { href: url, download: filename });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+      setInlineStatus(statusEl, `Downloaded ${filename}.`, "ok");
+      showBanner(`Downloaded read-only shareable HTML report (${filename}).`, "ok");
+    } catch (err) {
+      setInlineStatus(statusEl, `Export failed: ${err.message}`, "error");
+      showBanner(`Could not export HTML report: ${err.message}`, "error");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  const explorerState = { offset: 0, limit: 50, total: 0, selectedId: null };
+
+  function renderExplorerInspector(item) {
+    const card = document.getElementById("explorerInspectorCard");
+    const title = document.getElementById("expInspectorTitle");
+    const body = document.getElementById("expInspectorBody");
+    if (!card || !body) return;
+    explorerState.selectedId = item.offer_id;
+    title.textContent = `Offer Inspector — ${item.offer_id} (Read-Only)`;
+    clear(body);
+
+    const dl = el("dl", { className: "inspector-dl" });
+    const fields = [
+      ["Search", item.search_label || item.search_id || "—"],
+      ["Provider / Status", `${item.source_name} (${item.verification_status || "—"})`],
+      ["Captured", `${item.capture_date || "—"} / ${item.imported_at || "—"}`],
+      ["Auto-Run ID", item.autorun_run_id || "—"],
+      ["Route (Actual)", `${item.origin_actual || "?"} → ${item.destination_actual || "?"} (req: ${item.origin_requested || "?"} → ${item.destination_requested || "?"})`],
+      ["Airport Mismatch", item.airport_mismatch ? `YES — ${item.airport_mismatch_reason || ""}` : "No"],
+      ["Dates", `${item.departure_date || "?"} → ${item.return_date || "?"}`],
+      ["Passengers", item.passenger_signature || "—"],
+      ["Price (Original)", `${item.price_original != null ? item.price_original : "?"} ${item.currency_original || "UNKNOWN"}`],
+      ["Price Scope", item.price_scope || "UNKNOWN"],
+      ["Price (CZK)", item.price_czk != null ? `${item.price_czk} CZK (${item.fx_source || ""} ${item.fx_rate_date || ""} rate=${item.fx_rate_used || ""})` : "Unavailable"],
+      ["Airlines", `${item.outbound_airline || "Unknown"} / ${item.return_airline || "Unknown"}`],
+      ["Stops", formatStops(item.outbound_stops, item.return_stops)],
+      ["Durations (min)", `Out=${item.outbound_duration_min ?? "?"} | Ret=${item.return_duration_min ?? "?"} | Total=${item.total_journey_duration_min ?? "?"} (layover=${item.layover_included || "UNKNOWN"})`],
+      ["Baggage", item.baggage_info || "UNKNOWN"],
+      ["Quality Level", `${item.quality_level || "UNVERIFIED"} (needs_review=${item.needs_review ? "true" : "false"})`],
+      ["Quality Reasons", (item.quality_reasons || []).join("; ") || "none"],
+      ["Uncertain Fields", (item.uncertain_fields || []).join("; ") || "none"],
+      ["URL Type", item.source_url_type || "NONE"],
+    ];
+    for (const [k, v] of fields) {
+      dl.appendChild(el("dt", { textContent: k }));
+      dl.appendChild(el("dd", { textContent: String(v) }));
+    }
+    const safeUrl = safeHttpsUrl(item.source_url);
+    if (safeUrl) {
+      dl.appendChild(el("dt", { textContent: "Source Link" }));
+      dl.appendChild(el("dd", {}, [el("a", { href: safeUrl, target: "_blank", rel: "noopener noreferrer", className: "url-link", textContent: "Open Source URL" })]));
+    }
+
+    const leftPanel = el("div", { className: "inspector-panel" }, [
+      el("h4", { textContent: "Parsed Offer Fields" }),
+      dl,
+    ]);
+    const rightPanel = el("div", { className: "inspector-panel" }, [
+      el("h4", { textContent: "Sanitized Raw Captured Excerpt" }),
+      el("pre", { className: "raw-excerpt-box", textContent: item.raw_excerpt || "(No raw excerpt stored.)" }),
+    ]);
+    body.appendChild(leftPanel);
+    body.appendChild(rightPanel);
+    card.hidden = false;
+    card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  async function loadExplorer(resetOffset = false) {
+    if (resetOffset) explorerState.offset = 0;
+    const errBox = document.getElementById("expError");
+    const minVal = document.getElementById("expMinCzk").value.trim();
+    const maxVal = document.getElementById("expMaxCzk").value.trim();
+    if (minVal && maxVal && Number(minVal) > Number(maxVal)) {
+      errBox.textContent = "Min Price (CZK) cannot exceed Max Price (CZK).";
+      errBox.hidden = false;
+      return;
+    }
+    errBox.hidden = true;
+
+    const params = new URLSearchParams();
+    params.set("limit", String(explorerState.limit));
+    params.set("offset", String(explorerState.offset));
+    const searchSel = document.getElementById("expSearchFilter");
+    const paxSel = document.getElementById("expPaxFilter");
+    const srcSel = document.getElementById("expSourceFilter");
+    const qualSel = document.getElementById("expQualityFilter");
+    const scopeSel = document.getElementById("expScopeFilter");
+    const revSel = document.getElementById("expReviewFilter");
+    const qInput = document.getElementById("expQuery");
+
+    if (searchSel.value) params.set("search_id", searchSel.value);
+    if (paxSel.value) params.set("pax_signature", paxSel.value);
+    if (srcSel.value) params.set("source", srcSel.value);
+    if (qualSel.value) params.set("quality_level", qualSel.value);
+    if (scopeSel.value) params.set("price_scope", scopeSel.value);
+    if (revSel.value) params.set("needs_review", revSel.value);
+    if (minVal) params.set("min_czk", minVal);
+    if (maxVal) params.set("max_czk", maxVal);
+    if (qInput.value.trim()) params.set("q", qInput.value.trim());
+
+    try {
+      const data = await apiFetch(`/api/explorer?${params.toString()}`);
+      const fo = data.filter_options || {};
+      populateSelect(
+        searchSel,
+        [{ value: "", label: "All saved searches" }, ...(fo.searches || []).map((s) => ({ value: s.search_id, label: s.label }))],
+        searchSel.value
+      );
+      populateSelect(
+        paxSel,
+        [{ value: "", label: "All passenger mixes" }, ...(fo.pax_signatures || []).map((p) => ({ value: p, label: p }))],
+        paxSel.value
+      );
+      populateSelect(
+        srcSel,
+        [{ value: "", label: "All providers" }, ...(fo.sources || []).map((s) => ({ value: s, label: s }))],
+        srcSel.value
+      );
+      populateSelect(
+        qualSel,
+        [{ value: "", label: "All quality levels" }, ...(fo.quality_levels || []).map((q) => ({ value: q, label: q }))],
+        qualSel.value
+      );
+      populateSelect(
+        scopeSel,
+        [{ value: "", label: "All scopes" }, ...(fo.price_scopes || []).map((s) => ({ value: s, label: s }))],
+        scopeSel.value
+      );
+
+      const s = data.summary || {};
+      const byQ = s.by_quality || {};
+      const bySc = s.by_scope || {};
+      renderKpis(document.getElementById("explorerKpis"), [
+        ["Matching Offers", s.total_matching || 0],
+        ["Needs Review", s.needs_review_count || 0],
+        ["VERIFIED", byQ.VERIFIED || 0],
+        ["PARTIALLY_VERIFIED", byQ.PARTIALLY_VERIFIED || 0],
+        ["UNVERIFIED", byQ.UNVERIFIED || 0],
+        ["UNKNOWN Scope", bySc.UNKNOWN || 0],
+      ]);
+
+      explorerState.total = data.total_matching || 0;
+      const start = explorerState.total === 0 ? 0 : explorerState.offset + 1;
+      const end = Math.min(explorerState.offset + (data.items || []).length, explorerState.total);
+      document.getElementById("expPageInfo").textContent = `Showing ${start}–${end} of ${explorerState.total}`;
+      document.getElementById("expPrevBtn").disabled = explorerState.offset <= 0;
+      document.getElementById("expNextBtn").disabled = explorerState.offset + explorerState.limit >= explorerState.total;
+
+      const box = document.getElementById("explorerTable");
+      clear(box);
+      const items = data.items || [];
+      if (items.length === 0) {
+        box.appendChild(el("p", { className: "hint", textContent: "No offers match the current filters." }));
+        return;
+      }
+      const tbody = el("tbody");
+      for (const item of items) {
+        const qLevel = String(item.quality_level || "UNVERIFIED").toUpperCase();
+        const qBadgeCls = qLevel === "VERIFIED" ? "badge-ok" : (qLevel === "PARTIALLY_VERIFIED" ? "badge" : "badge-warn");
+        const inspectBtn = el("button", { type: "button", className: "btn btn-secondary btn-sm", textContent: "Inspect" });
+        inspectBtn.addEventListener("click", () => renderExplorerInspector(item));
+        const tr = el("tr", { className: explorerState.selectedId === item.offer_id ? "explorer-row-selected" : "" }, [
+          el("td", {}, [
+            el("strong", { textContent: `${item.origin_actual || "?"} → ${item.destination_actual || "?"}` }),
+            el("span", { className: "table-submeta", textContent: `${item.departure_date || "?"} → ${item.return_date || "?"}` }),
+          ]),
+          el("td", {}, [
+            document.createTextNode(item.source_name || "?"),
+            el("span", { className: "table-submeta", textContent: item.capture_date || "" }),
+          ]),
+          el("td", { textContent: item.passenger_signature || "—" }),
+          el("td", { textContent: item.outbound_airline || "Unknown" }),
+          el("td", { className: "nowrap-cell" }, [
+            document.createTextNode(`${item.price_original != null ? item.price_original : "?"} ${item.currency_original || "?"}`),
+            el("span", { className: "table-submeta", textContent: item.price_czk != null ? `${item.price_czk} CZK` : "No CZK" }),
+          ]),
+          el("td", {}, [
+            el("span", { className: `badge ${qBadgeCls}`, textContent: qLevel }),
+            el("span", { className: "table-submeta", textContent: item.price_scope || "UNKNOWN" }),
+          ]),
+          el("td", { textContent: item.needs_review ? "Yes" : "No" }),
+          el("td", {}, [inspectBtn]),
+        ]);
+        tbody.appendChild(tr);
+      }
+      box.appendChild(el("div", { className: "table-scroll" }, [
+        el("table", { className: "data-table table-compact" }, [
+          el("thead", {}, [el("tr", {}, ["Route / Dates", "Source / Date", "Pax", "Airline", "Price / CZK", "Quality / Scope", "Review", "Action"].map((h) => el("th", { textContent: h })))]),
+          tbody,
+        ]),
+      ]));
+    } catch (err) {
+      errBox.textContent = `Could not load Data Explorer: ${err.message}`;
+      errBox.hidden = false;
+    }
+  }
+
   async function loadHistoryAndFx() {
     try {
       const [fx, hist] = await Promise.all([apiFetch("/api/fx"), apiFetch("/api/history")]);
@@ -1161,6 +1462,65 @@
         e.preventDefault();
         loadRankings();
       }
+    });
+    document.getElementById("generateAiPromptBtn").addEventListener("click", generateAiPrompt);
+    document.getElementById("copyAiPromptBtn").addEventListener("click", async () => {
+      const outEl = document.getElementById("aiPromptOutput");
+      const statusEl = document.getElementById("aiPromptStatus");
+      if (!outEl.value) {
+        setInlineStatus(statusEl, "Generate the prompt first.", "error");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(outEl.value);
+        setInlineStatus(statusEl, "Copied prompt to clipboard.", "ok");
+      } catch (_) {
+        outEl.focus();
+        outEl.select();
+        let copied = false;
+        try {
+          copied = Boolean(document.execCommand && document.execCommand("copy"));
+        } catch {
+          copied = false;
+        }
+        if (copied) {
+          setInlineStatus(statusEl, "Copied prompt to clipboard.", "ok");
+        } else {
+          setInlineStatus(statusEl, "Selected prompt text — press Ctrl+C to copy.");
+        }
+      }
+    });
+    document.getElementById("exportHtmlReportBtn").addEventListener("click", exportShareableHtml);
+
+    document.getElementById("explorerFilterForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      loadExplorer(true);
+    });
+    document.getElementById("expResetBtn").addEventListener("click", () => {
+      document.getElementById("expSearchFilter").value = "";
+      document.getElementById("expPaxFilter").value = "";
+      document.getElementById("expSourceFilter").value = "";
+      document.getElementById("expQualityFilter").value = "";
+      document.getElementById("expScopeFilter").value = "";
+      document.getElementById("expReviewFilter").value = "";
+      document.getElementById("expMinCzk").value = "";
+      document.getElementById("expMaxCzk").value = "";
+      document.getElementById("expQuery").value = "";
+      loadExplorer(true);
+    });
+    document.getElementById("expPrevBtn").addEventListener("click", () => {
+      explorerState.offset = Math.max(0, explorerState.offset - explorerState.limit);
+      loadExplorer(false);
+    });
+    document.getElementById("expNextBtn").addEventListener("click", () => {
+      if (explorerState.offset + explorerState.limit < explorerState.total) {
+        explorerState.offset += explorerState.limit;
+        loadExplorer(false);
+      }
+    });
+    document.getElementById("expInspectorCloseBtn").addEventListener("click", () => {
+      document.getElementById("explorerInspectorCard").hidden = true;
+      explorerState.selectedId = null;
     });
     document.getElementById("refreshFxBtn").addEventListener("click", async () => {
       try {

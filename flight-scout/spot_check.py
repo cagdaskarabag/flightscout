@@ -7,6 +7,8 @@ a short excerpt so you can compare against the live site in ~15-20 minutes.
 
 Usage:
   .venv/bin/python spot_check.py
+  .venv/bin/python spot_check.py --cheapest-eligible --total 10
+  .venv/bin/python spot_check.py --cheapest-eligible --search-id srch_abc123 --total 10
   .venv/bin/python spot_check.py --per-source 3 --total 12 --seed 42
   .venv/bin/python spot_check.py --format markdown --output spot_check_report.md
 """
@@ -139,6 +141,24 @@ def load_db_summary(db_path: Path) -> dict[str, Any]:
         conn.close()
 
 
+def _is_cheapest_eligible_row(item: dict[str, Any]) -> bool:
+    """Apply v0.104 cheapest_eligible gate (price/scope/currency/quality; duration optional)."""
+    if bool(item.get("airport_mismatch")):
+        return False
+    scope = str(item.get("price_scope") or "").strip().upper()
+    if scope != "TOTAL_ITINERARY":
+        return False
+    if item.get("price_czk") in (None, ""):
+        return False
+    cur = str(item.get("currency_original") or "").strip().upper()
+    if cur in ("", "UNKNOWN"):
+        return False
+    quality = str(item.get("quality_level") or "UNVERIFIED").strip().upper()
+    if quality == "UNVERIFIED":
+        return False
+    return True
+
+
 def select_spot_check_offers(
     db_path: Path,
     per_source: int = 3,
@@ -146,6 +166,8 @@ def select_spot_check_offers(
     seed: Optional[int] = None,
     source_filter: Optional[str] = None,
     only_needs_review: bool = False,
+    cheapest_eligible_only: bool = False,
+    search_id: Optional[str] = None,
 ) -> list[dict[str, Any]]:
     rng = random.Random(seed)
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
@@ -156,6 +178,9 @@ def select_spot_check_offers(
         if source_filter:
             clauses.append("source_name = ?")
             params.append(source_filter)
+        if search_id:
+            clauses.append("search_id = ?")
+            params.append(search_id)
         if only_needs_review:
             clauses.append("needs_review = 1")
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
@@ -169,6 +194,8 @@ def select_spot_check_offers(
     by_source: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
         item = _row_to_dict(row)
+        if cheapest_eligible_only and not _is_cheapest_eligible_row(item):
+            continue
         src = str(item.get("source_name") or "Unknown")
         by_source.setdefault(src, []).append(item)
 
@@ -250,7 +277,9 @@ def render_spot_check_report(
             lines.append(
                 f"- **Airlines:** `{o.get('outbound_airline')}` / `{o.get('return_airline')}` "
                 f"| **Stops:** `{o.get('outbound_stops')}` / `{o.get('return_stops')}` "
-                f"| **Duration:** `{_fmt_duration(o.get('total_journey_duration_min'))}` (layover={o.get('layover_included')})"
+                f"| **Out Dur:** `{_fmt_duration(o.get('outbound_duration_min'))}` "
+                f"| **Ret Dur:** `{_fmt_duration(o.get('return_duration_min'))}` "
+                f"| **Total Dur:** `{_fmt_duration(o.get('total_journey_duration_min'))}` (layover={o.get('layover_included')})"
             )
             lines.append(f"- **Baggage:** `{o.get('baggage_info')}` | **Quality:** `{o.get('quality_level') or 'UNVERIFIED'}` (needs_review=`{bool(o.get('needs_review'))}`) | **Uncertain:** `{', '.join(o.get('uncertain_fields') or []) or 'none'}`")
             lines.append(f"- **Open to Verify ({o.get('check_url_note')}, type={o.get('source_url_type') or 'NONE'}):** {o.get('check_url')}")
@@ -284,6 +313,8 @@ def render_spot_check_report(
         lines.append(
             f"    Flight   : {o.get('outbound_airline')} / {o.get('return_airline')} | "
             f"Stops: {o.get('outbound_stops')}/{o.get('return_stops')} | "
+            f"OutDur: {_fmt_duration(o.get('outbound_duration_min'))} | "
+            f"RetDur: {_fmt_duration(o.get('return_duration_min'))} | "
             f"TotalDur: {_fmt_duration(o.get('total_journey_duration_min'))} (layover={o.get('layover_included')})"
         )
         lines.append(f"    Baggage  : {o.get('baggage_info')} | Quality: {o.get('quality_level') or 'UNVERIFIED'} | NeedsReview: {bool(o.get('needs_review'))} | Uncertain: {', '.join(o.get('uncertain_fields') or []) or 'none'}")
@@ -302,6 +333,8 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     parser.add_argument("--per-source", type=int, default=3, help="Max random offers per provider (default: 3).")
     parser.add_argument("--total", type=int, default=10, help="Max total offers to print (default: 10, 0=no cap).")
     parser.add_argument("--source", default=None, help="Filter to a single provider name (e.g. 'KAYAK').")
+    parser.add_argument("--search-id", default=None, help="Filter to a single saved search_id.")
+    parser.add_argument("--cheapest-eligible", action="store_true", help="Sample only offers passing v0.104+ cheapest_eligible gates (duration optional).")
     parser.add_argument("--only-needs-review", action="store_true", help="Sample only offers flagged needs_review=1.")
     parser.add_argument("--seed", type=int, default=None, help="Optional random seed for reproducible sampling.")
     parser.add_argument("--format", choices=("text", "markdown"), default="text", help="Output format (default: text).")
@@ -330,6 +363,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         seed=args.seed,
         source_filter=args.source,
         only_needs_review=args.only_needs_review,
+        cheapest_eligible_only=args.cheapest_eligible,
+        search_id=args.search_id,
     )
     report = render_spot_check_report(summary, offers, fmt=args.format)
     if args.output:

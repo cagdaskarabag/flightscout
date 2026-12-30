@@ -243,9 +243,9 @@ def _find_historical_comparison(
     curr_src = _norm_text(offer.source_name)
     if (
         offer.price_czk is None
-        or offer.price_scope == PriceScope.UNKNOWN.value
+        or (offer.price_scope or "").strip().upper() == PriceScope.UNKNOWN.value
         or curr_cur in ("", "UNKNOWN")
-        or curr_pax in ("", "Unknown")
+        or curr_pax.upper() in ("", "UNKNOWN")
         or not offer.origin_actual
         or not offer.destination_actual
         or not offer.departure_date
@@ -657,11 +657,18 @@ def rank_offers(offers: list[FlightOffer], value_per_hour_czk: float) -> dict[st
         reasons: list[str] = []
 
         is_mismatch = bool(o.airport_mismatch)
+        scope_upper = (o.price_scope or "").strip().upper()
+        is_unverified = (o.quality_level or "").strip().upper() == "UNVERIFIED"
         has_valid_currency = (o.currency_original or "").strip().upper() not in ("", "UNKNOWN")
         has_total_czk = (
-            o.price_scope == PriceScope.TOTAL_ITINERARY.value
+            scope_upper == PriceScope.TOTAL_ITINERARY.value
             and o.price_czk is not None
             and not is_mismatch
+        )
+        cheapest_eligible_ok = (
+            has_total_czk
+            and has_valid_currency
+            and not is_unverified
         )
         has_both_legs = (
             o.outbound_duration_min is not None
@@ -676,27 +683,25 @@ def rank_offers(offers: list[FlightOffer], value_per_hour_czk: float) -> dict[st
             and o.layover_included != "NO"
             and not is_mismatch
         )
-        fastest_eligible_ok = (
-            has_total_czk
-            and has_valid_currency
-            and o.quality_level != "UNVERIFIED"
-            and has_verified_dur
-        )
+        fastest_eligible_ok = cheapest_eligible_ok and has_verified_dur
 
         if is_mismatch:
             reasons.append(o.airport_mismatch_reason or "Airport mismatch vs requested destination; excluded from rankings.")
 
-        if o.price_scope == PriceScope.PER_PASSENGER.value:
+        if scope_upper == PriceScope.PER_PASSENGER.value:
             per_passenger_only.append(d)
             reasons.append("PER_PASSENGER scope excluded from Cheapest/Fastest/Best Balance (family total not fabricated).")
-        elif o.price_scope == PriceScope.UNKNOWN.value:
+        elif scope_upper == PriceScope.UNKNOWN.value:
             reasons.append("UNKNOWN price_scope excluded from Cheapest/Fastest/Best Balance.")
         elif o.price_czk is None:
             reasons.append("Missing CZK conversion (price or FX rate unavailable).")
         elif not has_valid_currency:
-            reasons.append("Missing or unknown currency; excluded from Fastest/Best Balance.")
+            reasons.append("Missing or unknown currency; excluded from Cheapest/Fastest/Best Balance.")
 
-        if has_total_czk:
+        if is_unverified and has_total_czk and has_valid_currency:
+            reasons.append("UNVERIFIED offer quality excluded from Cheapest/Fastest/Best Balance.")
+
+        if cheapest_eligible_ok:
             cheapest_eligible.append(d)
 
         if fastest_eligible_ok:
@@ -709,10 +714,8 @@ def rank_offers(offers: list[FlightOffer], value_per_hour_czk: float) -> dict[st
                     reasons.append("Total journey duration (incl. layovers) unavailable; excluded from Fastest/Best Balance.")
                 else:
                     reasons.append("Both outbound and return leg durations required; single-leg duration excluded from Fastest/Best Balance.")
-            elif o.quality_level == "UNVERIFIED":
-                reasons.append("UNVERIFIED offer quality excluded from Fastest/Best Balance.")
 
-        if has_total_czk and has_valid_currency and o.quality_level != "UNVERIFIED" and has_verified_dur:
+        if fastest_eligible_ok:
             duration_hours = o.total_journey_duration_min / 60.0  # type: ignore[operator]
             score = round(float(o.price_czk) + (duration_hours * value_per_hour_czk), 2)  # type: ignore[arg-type]
             entry = dict(d)
